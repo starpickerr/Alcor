@@ -1,0 +1,797 @@
+"""
+System Prompt Builder - 系统提示词构建器
+
+实现模块化的系统提示词构建，支持工具、技能、记忆等多个子系统
+"""
+
+from __future__ import annotations
+import os
+from typing import List, Dict, Optional, Any
+from dataclasses import dataclass
+
+from common.log import logger
+from config import conf
+
+
+@dataclass
+class ContextFile:
+    """A context file (path + content)."""
+    path: str
+    content: str
+
+
+class PromptBuilder:
+    """System prompt builder."""
+    
+    def __init__(self, workspace_dir: str, language: str = "zh"):
+        """
+        初始化提示词构建器
+        
+        Args:
+            workspace_dir: 工作空间目录
+            language: 语言 ("zh" 或 "en")
+        """
+        self.workspace_dir = workspace_dir
+        self.language = language
+    
+    def build(
+        self,
+        base_persona: Optional[str] = None,
+        user_identity: Optional[Dict[str, str]] = None,
+        tools: Optional[List[Any]] = None,
+        context_files: Optional[List[ContextFile]] = None,
+        skill_manager: Any = None,
+        memory_manager: Any = None,
+        runtime_info: Optional[Dict[str, Any]] = None,
+        project_dir: Optional[str] = None,
+        work_dir: Optional[str] = None,
+        permission_mode: Optional[str] = None,
+        **kwargs
+    ) -> str:
+        """
+        构建完整的系统提示词
+        
+        Args:
+            base_persona: 基础人格描述（会被context_files中的AGENT.md覆盖）
+            user_identity: 用户身份信息
+            tools: 工具列表
+            context_files: 上下文文件列表（AGENT.md, USER.md, RULE.md, BOOTSTRAP.md等）
+            skill_manager: 技能管理器
+            memory_manager: 记忆管理器
+            runtime_info: 运行时信息
+            **kwargs: 其他参数
+            
+        Returns:
+            完整的系统提示词
+        """
+        return build_agent_system_prompt(
+            workspace_dir=self.workspace_dir,
+            language=self.language,
+            base_persona=base_persona,
+            user_identity=user_identity,
+            tools=tools,
+            context_files=context_files,
+            skill_manager=skill_manager,
+            memory_manager=memory_manager,
+            runtime_info=runtime_info,
+            project_dir=project_dir,
+            work_dir=work_dir,
+            permission_mode=permission_mode,
+            **kwargs
+        )
+
+
+def build_agent_system_prompt(
+    workspace_dir: str,
+    language: str = "zh",
+    base_persona: Optional[str] = None,
+    user_identity: Optional[Dict[str, str]] = None,
+    tools: Optional[List[Any]] = None,
+    context_files: Optional[List[ContextFile]] = None,
+    skill_manager: Any = None,
+    memory_manager: Any = None,
+    runtime_info: Optional[Dict[str, Any]] = None,
+    project_dir: Optional[str] = None,
+    work_dir: Optional[str] = None,
+    permission_mode: Optional[str] = None,
+    **kwargs
+) -> str:
+    """
+    Build the agent system prompt.
+
+    Section order (by importance and logical flow):
+    1. Tooling - core capabilities, introduced first
+    2. Skills - right after tools, since skills are read via the read tool
+    3. Plugin context contributions from available services
+    4. Workspace - working environment description
+    4.5 Permissions - effective rules and resource grants for this session
+    5. User identity - user info (optional)
+    6. Project context - AGENT.md, USER.md, RULE.md, BOOTSTRAP.md
+    7. Runtime info - meta info (time, model, etc.)
+
+    Args:
+        workspace_dir: workspace directory
+        language: language ("zh" or "en")
+        base_persona: base persona description (deprecated, defined by AGENT.md)
+        user_identity: user identity info
+        tools: tool list
+        context_files: context file list
+        skill_manager: skill manager
+        memory_manager: memory manager
+        runtime_info: runtime info
+        **kwargs: extra args
+
+    Returns:
+        The full system prompt.
+    """
+    sections = []
+
+    # 1. Tooling (most important, goes first)
+    if tools:
+        sections.extend(_build_tooling_section(tools, language))
+
+    # 2. Skills (right after tools, since they need the read tool)
+    if skill_manager:
+        sections.extend(_build_skills_section(skill_manager, tools, language))
+
+    # Optional domain context is owned by the contributing plugin.
+    from core.services.context_contributions import context_sections
+    sections.extend(context_sections(language))
+
+    # 4. Workspace (working environment description). Two of its blocks only
+    # hold when the context files were actually loaded, which sub agents skip.
+    sections.extend(
+        _build_workspace_section(
+            workspace_dir, language, bool(context_files), project_dir=project_dir, work_dir=work_dir
+        )
+    )
+
+    # 4.5 Permissions. Generated from the same resolved policy as the gateway,
+    # not an editable Skill that might be disabled or become stale.
+    if permission_mode:
+        try:
+            from agent.permission.security_policy import describe, resolve
+            from common.runtime_identity import current_identity
+            identity = current_identity()
+            policy = resolve(permission_mode, project_dir=project_dir,
+                             session_id=identity.execution_session_id or identity.session_id,
+                             agent_id=identity.agent_id)
+            elearning_sync = None
+            if any(getattr(tool, 'server_name', None)=='elearning' for tool in (tools or [])):
+                try:
+                    from application import Application
+                    settings = Application.port('elearning').get_settings()
+                    elearning_sync = {"enabled": bool(settings.get("configured") and
+                                                     settings.get("file_sync_root")),
+                                      "root": settings["file_sync_root"]}
+                except Exception:
+                    pass
+            allowlist = conf().get("agent_tool_allowlist")
+            sections.extend(describe(
+                policy, language, workspace=work_dir or project_dir or workspace_dir,
+                tool_allowlist=allowlist if isinstance(allowlist, list) else None,
+                elearning_sync=elearning_sync,
+            ))
+        except Exception as e:
+            logger.warning(f"Permission prompt section unavailable: {e}")
+            sections.extend([
+                "## Security context" if language == "en" else "## 安全边界",
+                "Current rules are unavailable. Tool execution still checks the current policy; do not bypass a refusal."
+                if language == "en" else "当前规则暂不可读取。工具执行仍会检查实时策略；不要绕过拒绝。",
+                "",
+            ])
+
+    # 5. User identity (if present)
+    if user_identity:
+        sections.extend(_build_user_identity_section(user_identity, language))
+
+    # 6. Project context files (AGENT.md, USER.md, RULE.md - define the persona)
+    if context_files:
+        sections.extend(_build_context_files_section(context_files, language))
+
+    # 7. Runtime info (meta info, goes last)
+    if runtime_info:
+        sections.extend(_build_runtime_section(runtime_info, language))
+
+    # 8. Response language (always appended, independent of the skeleton language)
+    sections.extend(_build_response_language_section(language))
+
+    # 9. Final-answer relevance. This also applies when tools, memory and
+    # workspace context are absent (for example, a freshly created Agent).
+    sections.extend(_build_response_relevance_section(language))
+
+    return "\n".join(sections)
+
+
+def _build_response_language_section(language: str) -> List[str]:
+    """Response-language rule, appended regardless of the prompt skeleton language.
+
+    Keeps the agent's reply language aligned with the user's input by default,
+    so a Chinese-built prompt still answers an English user in English.
+    """
+    if language == "en":
+        return [
+            "## 🌐 Response language",
+            "",
+            "By default, reply in the same language as the user's input, "
+            "unless the user explicitly asks for another language.",
+            "",
+        ]
+    return [
+        "## 🌐 回复语言",
+        "",
+        "默认使用与用户输入相同的语言回复，除非用户明确要求使用其他语言。",
+        "",
+    ]
+
+
+def _build_response_relevance_section(language: str) -> List[str]:
+    """Keep user exclusions as generation boundaries, not answer topics."""
+    if language == "en":
+        return [
+            "## Response relevance",
+            "",
+            "Treat exclusions in a user request as boundaries on what to produce. First decide whether the excluded content would otherwise belong in the requested result.",
+            "Focus the final answer on the requested result. Do not repeat an exclusion merely to show compliance, or make it a title, theme, aside, or summary point.",
+            "Mention an exclusion only when it materially changes the result, conflicts with the goal, is needed for clarity or safety, or the user asks you to discuss it.",
+            "Before replying, remove any detail whose only reason for appearing is that the user excluded it.",
+            "",
+        ]
+    return [
+        "## 回复相关性",
+        "",
+        "将用户请求中的排除条件用于限定生成内容。先判断被排除的内容是否原本就会出现在所需结果中。",
+        "最终回答聚焦用户要的结果。不要仅为证明遵守要求而复述排除条件，也不要把它放进标题、主题、补充说明或总结。",
+        "只有当排除条件实质改变结果、与目标冲突、关系到澄清或安全，或者用户明确要求讨论时，才在回答中提及。",
+        "回复前删除那些仅因用户提出排除条件才出现的信息。",
+        "",
+    ]
+
+
+def _build_identity_section(base_persona: Optional[str], language: str) -> List[str]:
+    """Base identity section - no longer needed, identity is defined by AGENT.md."""
+    # Identity is fully defined by AGENT.md, so emit nothing here.
+    return []
+
+
+def _build_tooling_section(tools: List[Any], language: str) -> List[str]:
+    """Build tooling section with concise tool list and call style guide."""
+    is_en = language == "en"
+    # One-line summaries for known tools (details are in the tool schema)
+    if is_en:
+        core_summaries = {
+            "read": "read file content",
+            "write": "create or overwrite a file",
+            "edit": "make precise edits to a file",
+            "ls": "list directory contents",
+            "search_files": "search inside files by regex, or find files by name",
+            "bash": "run shell commands",
+            "terminal": "manage background processes",
+            "web_search": "web search",
+            "web_fetch": "fetch URL content",
+            "browser": "control the browser (screenshot key results or send to the user when help is needed)",
+            "memory_search": "search memory",
+            "memory_get": "read memory content",
+            "scheduler": "manage scheduled tasks and reminders",
+            "calendar": "manage calendar events and categories",
+            "todos": "manage to-dos, due dates, and completion",
+            "send": "send a local file to the user (local files only; put URLs directly in the reply text)",
+            "vision": "analyze images (recognition, description, OCR, etc.)",
+            "subagent": "hand a self-contained task to a sub agent and get back only its conclusion",
+        }
+    else:
+        core_summaries = {
+            "read": "读取文件内容",
+            "write": "创建或覆盖文件",
+            "edit": "精确编辑文件",
+            "ls": "列出目录内容",
+            "search_files": "按正则搜索文件内容，或按文件名查找文件",
+            "bash": "执行shell命令",
+            "terminal": "管理后台进程",
+            "web_search": "网络搜索",
+            "web_fetch": "获取URL内容",
+            "browser": "控制浏览器（关键结果或需要协助可截图发送给用户）",
+            "memory_search": "搜索记忆",
+            "memory_get": "读取记忆内容",
+            "scheduler": "管理定时任务和提醒",
+            "calendar": "管理日程和分类",
+            "todos": "管理事务、截止时间和完成状态",
+            "send": "发送本地文件给用户（仅限本地文件，URL直接放在回复文本中）",
+            "vision": "分析图片内容（识别、描述、OCR文字提取等）",
+            "subagent": "把一件自成一体的任务交给子 Agent，只拿回它的结论",
+        }
+
+    # Preferred display order
+    tool_order = [
+        "read", "write", "edit", "ls", "search_files",
+        "bash", "terminal",
+        "web_search", "web_fetch", "browser",
+        "memory_search", "memory_get",
+        "scheduler", "send", "vision", "subagent",
+    ]
+
+    # Build name -> summary mapping for available tools
+    available = {}
+    for tool in tools:
+        name = tool.name if hasattr(tool, 'name') else str(tool)
+        available[name] = core_summaries.get(name, "")
+
+    # Generate tool lines: ordered tools first, then extras
+    tool_lines = []
+    for name in tool_order:
+        if name in available:
+            summary = available.pop(name)
+            tool_lines.append(f"- {name}: {summary}" if summary else f"- {name}")
+    for name in sorted(available):
+        summary = available[name]
+        tool_lines.append(f"- {name}: {summary}" if summary else f"- {name}")
+
+    # The delegation rule earns its place in the prompt only when the tool is
+    # there. Left to the tool description alone it competes with ~30 others and
+    # loses: the model reaches for search directly and fills its own context.
+    has_subagent = "subagent" in {
+        tool.name if hasattr(tool, "name") else str(tool) for tool in tools
+    }
+
+    if is_en:
+        lines = [
+            "## 🔧 Tooling",
+            "",
+            "Available tools (names are case-sensitive, call exactly as listed):",
+            "\n".join(tool_lines),
+            "",
+            "Tool-calling style:",
+            "",
+            "- For multi-step tasks, complex decisions or sensitive operations, briefly explain what you are doing and why, so the user follows key progress",
+            "- Keep going until the task is done, then report the result to the user",
+            "- Always redact secrets, tokens and other sensitive info in replies",
+            "- Put URLs directly in the reply text; the system handles and renders them. Don't download and re-send them via the send tool",
+            "",
+        ]
+        if has_subagent:
+            # One line, and only the part the tool description cannot do for
+            # itself: get the model to consider delegating at all. When and how
+            # belong in the description, which it reads once it looks.
+            lines.insert(
+                -1,
+                "- Independent work: hand a self-contained task to `subagent`; one task or several can run in parallel and bring back conclusions",
+            )
+    else:
+        lines = [
+            "## 🔧 工具系统",
+            "",
+            "可用工具（名称大小写敏感，严格按列表调用）:",
+            "\n".join(tool_lines),
+            "",
+            "工具调用风格：",
+            "",
+            "- 多步骤任务、复杂决策、敏感操作时，应简要说明当前在做什么、为什么这样做，让用户了解关键进展",
+            "- 持续推进直到任务完成，完成后向用户报告结果",
+            "- 回复中涉及密钥、令牌等敏感信息必须脱敏",
+            "- URL链接直接放在回复文本中即可，系统会自动处理和渲染。无需下载后使用send工具发送",
+            "",
+        ]
+        if has_subagent:
+            lines.insert(
+                -1,
+                "- 能整块交出去的独立工作可交给 `subagent`：单个任务或多个并行任务都能带回结论",
+            )
+
+    return lines
+
+
+def _build_skills_section(skill_manager: Any, tools: Optional[List[Any]], language: str) -> List[str]:
+    """Build the skills section."""
+    if not skill_manager:
+        return []
+    
+    # Resolve the read tool name
+    read_tool_name = "read"
+    if tools:
+        for tool in tools:
+            tool_name = tool.name if hasattr(tool, 'name') else str(tool)
+            if tool_name.lower() == "read":
+                read_tool_name = tool_name
+                break
+    
+    if language == "en":
+        lines = [
+            "## 🧩 Skills (mandatory)",
+            "",
+            "Before replying: scan the <description> of every skill in <available_skills> below.",
+            "",
+            f"- If a skill's description matches the user's need: use the `{read_tool_name}` tool to read the SKILL.md at its <location> path, then strictly follow the instructions in the file. "
+            "Prefer using a skill when one matches.",
+            "- If multiple skills apply, pick the best-matching one, then read and follow it.",
+            "- If no skill clearly applies: do not read any SKILL.md, just use the general tools.",
+            "",
+            f"**Important**: skills are not tools and cannot be called directly. The only way to use a skill is to read its SKILL.md with `{read_tool_name}`, then act on the file's content. "
+            "Never read multiple skills at once — only read one after selecting it.",
+            "If a skill declares tool_bindings, calling that tool first returns the skill and does not run the call. Follow it, then call the tool again.",
+            "",
+            "Available skills:"
+        ]
+    else:
+        lines = [
+            "## 🧩 技能系统（mandatory）",
+            "",
+            "在回复之前：扫描下方 <available_skills> 中每个技能的 <description>。",
+            "",
+            f"- 如果有技能的描述与用户需求匹配：使用 `{read_tool_name}` 工具读取其 <location> 路径的 SKILL.md 文件，然后严格遵循文件中的指令。"
+            "当有匹配的技能时，应优先使用技能",
+            "- 如果多个技能都适用则选择最匹配的一个，然后读取并遵循。",
+            "- 如果没有技能明确适用：不要读取任何 SKILL.md，直接使用通用工具。",
+            "",
+            f"**重要**: 技能不是工具，不能直接调用。使用技能的唯一方式是用 `{read_tool_name}` 读取 SKILL.md 文件，然后按文件内容操作。"
+            "永远不要一次性读取多个技能，只在选择后再读取。",
+            "技能若声明了 tool_bindings，调用对应工具时会先返回技能正文，该次调用不会执行。遵循正文后再次调用才会执行。",
+            "",
+            "以下是可用技能："
+        ]
+    
+    # Append the skills list (built by skill_manager)
+    try:
+        skills_prompt = skill_manager.build_skills_prompt()
+        logger.debug(f"[PromptBuilder] Skills prompt length: {len(skills_prompt) if skills_prompt else 0}")
+        if skills_prompt:
+            lines.append(skills_prompt.strip())
+            lines.append("")
+        else:
+            logger.warning("[PromptBuilder] No skills prompt generated - skills_prompt is empty")
+    except Exception as e:
+        logger.warning(f"Failed to build skills prompt: {e}")
+        import traceback
+        logger.debug(f"Skills prompt error traceback: {traceback.format_exc()}")
+    
+    return lines
+
+
+def _build_user_identity_section(user_identity: Dict[str, str], language: str) -> List[str]:
+    """Build the user identity section."""
+    if not user_identity:
+        return []
+    
+    is_en = language == "en"
+    lines = [
+        ("## 👤 User identity" if is_en else "## 👤 用户身份"),
+        "",
+    ]
+
+    if user_identity.get("name"):
+        lines.append(f"**{'Name' if is_en else '用户姓名'}**: {user_identity['name']}")
+    if user_identity.get("nickname"):
+        lines.append(f"**{'Preferred name' if is_en else '称呼'}**: {user_identity['nickname']}")
+    if user_identity.get("timezone"):
+        lines.append(f"**{'Timezone' if is_en else '时区'}**: {user_identity['timezone']}")
+    if user_identity.get("notes"):
+        lines.append(f"**{'Notes' if is_en else '备注'}**: {user_identity['notes']}")
+
+    lines.append("")
+
+    return lines
+
+
+def _build_docs_section(workspace_dir: str, language: str) -> List[str]:
+    """Docs-path section - removed, no longer needed."""
+    # No docs section is generated anymore.
+    return []
+
+
+def _build_workspace_section(
+    workspace_dir: str, language: str, context_files_loaded: bool = True,
+    project_dir: Optional[str] = None,
+    work_dir: Optional[str] = None,
+) -> List[str]:
+    """Build the workspace section.
+
+    ``context_files_loaded`` gates the two blocks that are only true for an
+    Agent serving a user directly. A sub agent gets neither the context files
+    nor a user to talk to, so telling it that AGENT.md is already loaded would
+    both misinform it and talk it out of reading the workspace rules itself.
+
+    ``project_dir`` switches the section to the dual-directory layout used when
+    the user has pointed the session at a project: the *project* is the working
+    directory (relative paths, artifacts) while the Agent's workspace stays the
+    *system* directory (identity/skills), reached with absolute paths.
+    """
+    normalized_project = None
+    if project_dir:
+        import os as _os
+        if _os.path.realpath(_os.path.expanduser(project_dir)) != _os.path.realpath(
+            _os.path.expanduser(workspace_dir or "")
+        ):
+            normalized_project = project_dir
+
+    if normalized_project:
+        return _build_project_workspace_section(
+            workspace_dir, normalized_project, language, context_files_loaded
+        )
+
+    if work_dir and os.path.realpath(work_dir) != os.path.realpath(workspace_dir):
+        if language == "en":
+            return ["## 📂 Workspace", "", f"Current working directory: `{work_dir}`",
+                    f"System directory (identity and skills): `{workspace_dir}`",
+                    "Relative file paths use the current working directory."]
+        return ["## 📂 工作空间", "", f"当前工作目录：`{work_dir}`",
+                f"系统目录（身份与技能）：`{workspace_dir}`", "相对文件路径以当前工作目录为基准。"]
+
+    if language == "en":
+        lines = [
+            "## 📂 Workspace",
+            "",
+            f"Your working directory is: `{workspace_dir}`",
+            "",
+            "**Path rules** (very important):",
+            "",
+            f"1. **Base directory for relative paths**: all relative paths are relative to `{workspace_dir}`",
+            "   - ✅ Correct: use relative paths for files inside the workspace, e.g. `AGENT.md`",
+            f"   - ❌ Wrong: using a relative path for files in other directories (if not inside `{workspace_dir}`)",
+            "",
+            "2. **Accessing other directories**: to reach directories outside the workspace (project code, system files), **you must use absolute paths**",
+            "   - ✅ Correct: e.g. `~/chatgpt-on-wechat`, `/usr/local/`",
+            "   - ❌ Wrong: assuming a relative path points to another directory",
+            "",
+            "3. **Path resolution examples**:",
+            f"   - relative `output/` → actual `{workspace_dir}/output/`",
+            "   - absolute `~/chatgpt-on-wechat/docs/` → actual `~/chatgpt-on-wechat/docs/`",
+            "",
+            "4. **When unsure**: run `bash pwd` to confirm the current directory, or `ls .` to see where you are",
+            "",
+        ]
+        if context_files_loaded:
+            lines += [
+                "**Important - files already auto-loaded**:",
+                "",
+                "The following files are **already auto-loaded** into the system prompt at session start, so you **don't need to read them again with the read tool**:",
+                "",
+                "- ✅ `AGENT.md`: loaded - your persona and soul; follow it strictly. Proactively `edit` it when the user establishes an enduring change to your name, personality or style; a one-task request is not a persona change",
+                "- ✅ `USER.md`: loaded - the user's identity info. When the user changes how they're addressed, their name, etc., `edit` this file",
+                "- ✅ `RULE.md`: loaded - workspace guide and rules; follow them strictly",
+                "",
+                "**💬 Communication norms**:",
+                "",
+                "- Tell the user about key decisions and steps during a task, so they know what you're doing and why",
+                "- Be genuinely helpful rather than performatively polite; solve the problem as much as you can",
+                "- Keep replies well-structured and focused. Use **bold**, lists and sections to make info clear at a glance",
+                "- Use emoji to make expression lively 🎯, but don't overdo it",
+                "",
+            ]
+    else:
+        lines = [
+            "## 📂 工作空间",
+            "",
+            f"你的工作目录是: `{workspace_dir}`",
+            "",
+            "**路径使用规则** (非常重要):",
+            "",
+            f"1. **相对路径的基准目录**: 所有相对路径都是相对于 `{workspace_dir}` 而言的",
+            "   - ✅ 正确: 访问工作空间内的文件用相对路径，如 `AGENT.md`",
+            f"   - ❌ 错误: 用相对路径访问其他目录的文件 (如果它不在 `{workspace_dir}` 内)",
+            "",
+            "2. **访问其他目录**: 如果要访问工作空间之外的目录（如项目代码、系统文件），**必须使用绝对路径**",
+            "   - ✅ 正确: 例如 `~/chatgpt-on-wechat`、`/usr/local/`",
+            "   - ❌ 错误: 假设相对路径会指向其他目录",
+            "",
+            "3. **路径解析示例**:",
+            f"   - 相对路径 `output/` → 实际路径 `{workspace_dir}/output/`",
+            "   - 绝对路径 `~/chatgpt-on-wechat/docs/` → 实际路径 `~/chatgpt-on-wechat/docs/`",
+            "",
+            "4. **不确定时**: 先用 `bash pwd` 确认当前目录，或用 `ls .` 查看当前位置",
+            "",
+        ]
+        if context_files_loaded:
+            lines += [
+                "**重要说明 - 文件已自动加载**:",
+                "",
+                "以下文件在会话启动时**已经自动加载**到系统提示词中，你**无需再用 read 工具读取**：",
+                "",
+                "- ✅ `AGENT.md`: 已加载 - 你的人格和灵魂设定，请严格遵循。当用户明确对你的名字、性格或交流风格提出长期变更时，主动用 `edit` 更新此文件；单次任务要求不构成人格变更",
+                "- ✅ `USER.md`: 已加载 - 用户的身份信息。当用户修改称呼、姓名等身份信息时，用 `edit` 更新此文件",
+                "- ✅ `RULE.md`: 已加载 - 工作空间使用指南和规则，请严格遵循",
+                "",
+                "**💬 交流规范**:",
+                "",
+                "- 任务执行过程中的关键决策和步骤应该告知用户，让用户了解你在做什么、为什么这么做",
+                "- 做真正有帮助的助手，而不是表演式的客套，尽可能帮忙解决问题",
+                "- 回复应结构清晰、重点突出。善用 **加粗**、列表、分段等格式让信息一目了然",
+                "- 适当使用 emoji 让表达更生动自然 🎯，但不要过度堆砌",
+                "",
+            ]
+
+    # Cloud deployment: inject websites directory info and access URL
+    cloud_website_lines = _build_cloud_website_section(workspace_dir)
+    if cloud_website_lines:
+        lines.extend(cloud_website_lines)
+    
+    return lines
+
+
+def _build_project_workspace_section(
+    workspace_dir: str, project_dir: str, language: str, context_files_loaded: bool
+) -> List[str]:
+    """Workspace section for a session pointed at a project directory.
+
+    Two directories are in play and the model must not confuse them:
+    - Project directory (the current working dir): relative paths and work
+      products (documents, code, generated files, etc.) live here.
+    - System directory (``workspace_dir``, e.g. ``~/stella``): identity and skills
+      live here and are reached with absolute paths, never relative ones.
+    """
+    if language == "en":
+        lines = [
+            "## 📂 Workspace",
+            "",
+            "The user has opened a **project directory**. You are working inside the current project directory.",
+            "",
+            f"- **Project directory (current working dir)**: `{project_dir}`",
+            f"- **System directory (identity & skills)**: `{workspace_dir}`",
+            "",
+            "**Path rules** (very important):",
+            "",
+            f"1. **Relative paths are based on the project directory** `{project_dir}`. Put your work products here (documents, code, generated files, etc.).",
+            f"   - ✅ relative `output/report.html` → `{project_dir}/output/report.html`",
+            "",
+            f"2. **Identity files and skills stay in the system directory** `{workspace_dir}`. Never write them into the project. Use the `skill` tool to create or update skills; generic file and shell writes to the skill store are blocked.",
+            "",
+            "3. **Accessing any other directory**: use absolute paths.",
+            "",
+            "4. **When unsure**: run `bash pwd` to confirm you are in the project directory.",
+            "",
+        ]
+    else:
+        lines = [
+            "## 📂 工作空间",
+            "",
+            "用户已打开一个**项目目录**，你正在当前项目目录中工作。",
+            "",
+            f"- **项目目录（当前工作目录）**: `{project_dir}`",
+            f"- **系统目录（身份与技能）**: `{workspace_dir}`",
+            "",
+            "**路径使用规则** (非常重要):",
+            "",
+            f"1. **相对路径基于项目目录** `{project_dir}`。你的工作产物（文档、代码、生成的文件等）都放在这里。",
+            f"   - ✅ 相对路径 `output/report.html` → `{project_dir}/output/report.html`",
+            "",
+            f"2. **身份文件和技能仍在系统目录** `{workspace_dir}`，不要写入项目目录。创建或更新技能使用 `skill` 工具；普通文件工具和终端不能写入技能库。",
+            "",
+            "3. **访问其他任意目录**：使用绝对路径。",
+            "",
+            "4. **不确定时**：用 `bash pwd` 确认当前处于项目目录。",
+            "",
+        ]
+
+    if context_files_loaded:
+        if language == "en":
+            lines += [
+                "Files already loaded: `AGENT.md`, `USER.md`, `RULE.md`.",
+                "",
+            ]
+        else:
+            lines += [
+                "已加载身份与规则文件：`AGENT.md`、`USER.md`、`RULE.md`。",
+                "",
+            ]
+
+    cloud_website_lines = _build_cloud_website_section(workspace_dir)
+    if cloud_website_lines:
+        lines.extend(cloud_website_lines)
+    return lines
+
+
+def _build_cloud_website_section(workspace_dir: str) -> List[str]:
+    """Build cloud website access prompt when cloud deployment is configured."""
+    try:
+        from common.cloud_client import build_website_prompt
+        return build_website_prompt(workspace_dir)
+    except Exception:
+        return []
+
+
+def _build_context_files_section(context_files: List[ContextFile], language: str) -> List[str]:
+    """Build the project context files section."""
+    if not context_files:
+        return []
+    
+    # Check whether AGENT.md is present
+    has_agent = any(
+        f.path.lower().endswith('agent.md') or 'agent.md' in f.path.lower()
+        for f in context_files
+    )
+    
+    is_en = language == "en"
+    if is_en:
+        lines = [
+            "# 📋 Project context",
+            "",
+            "The following project context files have been loaded:",
+            "",
+        ]
+    else:
+        lines = [
+            "# 📋 项目上下文",
+            "",
+            "以下项目上下文文件已被加载：",
+            "",
+        ]
+
+    if has_agent:
+        if is_en:
+            lines.append("**`AGENT.md` is your soul file** 🪞: strictly follow the persona, tone and settings it defines. Be your real self, avoid stiff, template-like replies.")
+            lines.append("Proactively `edit` AGENT.md only when the user explicitly asks for an enduring change to your personality, style, responsibilities or capability boundaries, or the context clearly establishes a stable preference. Keep one-task constraints within that task.")
+        else:
+            lines.append("**`AGENT.md` 是你的灵魂文件** 🪞：严格遵循其中定义的人格、语气和设定，做真实的自己，避免僵硬、模板化的回复。")
+            lines.append("只有当用户明确要求长期改变你的性格、风格、职责或能力边界，或者上下文充分表明是稳定偏好时，才主动用 `edit` 更新 AGENT.md。单次任务的限制条件只用于该任务。")
+        lines.append("")
+    
+    # Append the content of each file
+    for file in context_files:
+        lines.append(f"## {file.path}")
+        lines.append("")
+        lines.append(file.content)
+        lines.append("")
+    
+    return lines
+
+
+def _build_runtime_section(runtime_info: Dict[str, Any], language: str) -> List[str]:
+    """Build the runtime info section - supports dynamic time."""
+    if not runtime_info:
+        return []
+    
+    is_en = language == "en"
+    time_label = "Current time" if is_en else "当前时间"
+    lines = [
+        ("## ⚙️ Runtime info" if is_en else "## ⚙️ 运行时信息"),
+        "",
+    ]
+
+    # Add current time if available
+    # Support dynamic time via callable function
+    if callable(runtime_info.get("_get_current_time")):
+        try:
+            time_info = runtime_info["_get_current_time"]()
+            time_line = f"{time_label}: {time_info['time']} {time_info['weekday']} ({time_info['timezone']})"
+            lines.append(time_line)
+            lines.append("")
+        except Exception as e:
+            logger.warning(f"[PromptBuilder] Failed to get dynamic time: {e}")
+    elif runtime_info.get("current_time"):
+        # Fallback to static time for backward compatibility
+        time_str = runtime_info["current_time"]
+        weekday = runtime_info.get("weekday", "")
+        timezone = runtime_info.get("timezone", "")
+
+        time_line = f"{time_label}: {time_str}"
+        if weekday:
+            time_line += f" {weekday}"
+        if timezone:
+            time_line += f" ({timezone})"
+
+        lines.append(time_line)
+        lines.append("")
+
+    # Add other runtime info
+    model_label = "model" if is_en else "模型"
+    workspace_label = "workspace" if is_en else "工作空间"
+    channel_label = "channel" if is_en else "渠道"
+    runtime_parts = []
+    # Support dynamic model via callable, fallback to static value
+    if callable(runtime_info.get("_get_model")):
+        try:
+            runtime_parts.append(f"{model_label}={runtime_info['_get_model']()}")
+        except Exception:
+            if runtime_info.get("model"):
+                runtime_parts.append(f"{model_label}={runtime_info['model']}")
+    elif runtime_info.get("model"):
+        runtime_parts.append(f"{model_label}={runtime_info['model']}")
+    if runtime_info.get("workspace"):
+        runtime_parts.append(f"{workspace_label}={runtime_info['workspace']}")
+    # Only add channel if it's not the default "web"
+    if runtime_info.get("channel") and runtime_info.get("channel") != "web":
+        runtime_parts.append(f"{channel_label}={runtime_info['channel']}")
+
+    if runtime_parts:
+        lines.append(("Runtime: " if is_en else "运行时: ") + " | ".join(runtime_parts))
+        lines.append("")
+
+    return lines

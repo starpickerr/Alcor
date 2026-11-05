@@ -1,0 +1,84 @@
+重构方案.md
+.DS_Store
+.idea
+.vscode
+.superpowers
+.c2cignore
+.venv
+/.venv 2/
+.vs
+__pycache__/
+venv*
+*.pyc
+python
+config.json
+QR.png
+nohup.out
+tmp
+plugins.json
+*.log
+logs/
+/workspace
+config.yaml
+user_datas.pkl
+chatgpt_tool_hub/
+plugins/**/
+!plugins/bdunit
+!plugins/dungeon
+!plugins/finish
+!plugins/godcmd
+!plugins/tool
+!plugins/banwords
+!plugins/banwords/**/
+plugins/banwords/__pycache__
+plugins/banwords/lib/__pycache__
+!plugins/hello
+!plugins/role
+!plugins/keyword
+!plugins/linkai
+!plugins/stella_cli
+client_config.json
+# HMAC key for signing /preview URLs; generated per install.
+.preview_secret
+/references/
+**/.dev.vars
+local/
+node_modules/
+/.local/
+/packages/*/lib/
+/packages/stella-elearning/server/
+/packages/stella-mail/server/
+/packages/stella-privacy/native/keychain-bridge
+
+# stella cli
+dist/
+build/
+*.egg-info/
+.stella.pid
+
+# Desktop backend packaging: keep the source files (spec/requirements/script)
+# tracked even though the generic build/ rule above ignores them, but never
+# track the build outputs or local venv.
+!desktop/build/
+desktop/build/*
+!desktop/build/stella-backend.spec
+!desktop/build/requirements-desktop.txt
+!desktop/build/build-backend.sh
+!desktop/build/build-feishu-vendor.py
+
+# Icon authoring scratch dir: intermediate assets used to produce the final
+# icons. Only the finished icons under desktop/resources/ should be committed.
+desktop/resources/.icon-work/
+
+# Bundled ripgrep binary: platform-specific, never committed.
+desktop/resources/bin/
+
+.wrangler/
+evals/reports/
+# Native build output
+packages/stella-apple-sync/python/apple_sync/StellaCalendarBridge
+packages/stella-apple-sync/python/**/__pycache__/
+packages/stella-secretary/business/**/__pycache__/
+
+# Keep native Apple sync source despite the legacy python-directory ignore.
+!/packages/stella-apple-sync/python/
