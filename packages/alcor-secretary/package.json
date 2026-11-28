@@ -140,6 +140,6 @@
     "url": "git+https://github.com/starpickerr/Alcor.git",
     "directory": "packages/alcor-secretary"
   },
-  "description": "Alcor 私人秘书：在对话中处理事务、日程、简报和账单。",
+  "description": "Alcor \u79c1\u4eba\u79d8\u4e66\uff1a\u5728\u5bf9\u8bdd\u4e2d\u5904\u7406\u4e8b\u52a1\u3001\u65e5\u7a0b\u3001\u7b80\u62a5\u548c\u8d26\u5355\u3002",
   "icon": "./icon.svg"
 }
