@@ -13,7 +13,7 @@
         "playwright": "1.52.0"
       },
       "sourceRevision": "865e98f3586c3a4a119aea86796bd3019f915fd3",
-      "pluginRevision": "3a1d230753e4ef34d55f8686aa1f7fdb09706a64"
+      "pluginRevision": "9e82c5eb6cbdd91b83bd5dea190ff2c104526a15"
     },
     {
       "repo": "dsh-email",
@@ -27,7 +27,7 @@
         "mcp": "1.30.0",
         "PyInstaller": "6.22.3"
       },
-      "pluginRevision": "5c9b60d5bade53ebcefbaf1912645cde1e39116a"
+      "pluginRevision": "025dfc72160703350f7d4313cdf88d66cc830d9a"
     }
   ]
 }
