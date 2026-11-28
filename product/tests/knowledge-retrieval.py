@@ -101,6 +101,35 @@ def check(root):
             archived = call("archive", id=source["id"], revision=source["revision"])
             call("erase_archived", id=source["id"], revision=archived["revision"])
             assert store.db.execute("SELECT count(*) FROM assets").fetchone()[0] == remaining
+        old_markdown = "# First heading\n\n**Original**\n"
+        file_args = dict(
+            filename="Shared.MD", kind="text", pages=[old_markdown],
+            content=base64.b64encode(old_markdown.encode()).decode(),
+        )
+        entry = call("store_file", title="Editable Markdown", **file_args)
+        copy = call("store_file", title="Shared original", **file_args)
+        moved = call("edit", id=entry["id"], revision=entry["revision"], title=entry["title"], text="Excerpt")
+        # Simulate history created before assets could change.
+        with store.db:
+            store.db.execute("UPDATE history SET metadata=json_remove(metadata,'$.asset_hash') WHERE source_id=?", (entry["id"],))
+        new_markdown = "# Second heading\n\nSearchableMarkdownTag\n"
+        updated = call("edit", id=entry["id"], revision=moved["revision"], title=moved["title"],
+                       text=moved["note"], markdown=new_markdown)
+        assert updated["note"] == "Excerpt"
+        assert call("read", id=entry["id"])["text"] == new_markdown
+        assert call("read", id=entry["id"], revision=entry["revision"])["text"] == old_markdown
+        assert base64.b64decode(call("original", id=entry["id"])["content"]).decode() == new_markdown
+        assert call("original", id=entry["id"], revision=entry["revision"])["content"] == file_args["content"]
+        assert call("search", query="SearchableMarkdownTag")["items"][0]["id"] == entry["id"]
+        try:
+            call("edit", id=entry["id"], revision=moved["revision"], title=moved["title"], markdown="stale")
+            raise AssertionError("a stale revision must not overwrite the saved Markdown")
+        except ValueError:
+            assert call("read", id=entry["id"])["text"] == new_markdown
+        call("delete", id=copy["id"], revision=copy["revision"])
+        assert call("read", id=entry["id"], revision=entry["revision"])["text"] == old_markdown
+        call("delete", id=entry["id"], revision=updated["revision"])
+        assert store.db.execute("SELECT count(*) FROM assets").fetchone()[0] == 0
         assert store.db.execute("pragma integrity_check").fetchone()[0] == "ok"
     finally:
         store.close()

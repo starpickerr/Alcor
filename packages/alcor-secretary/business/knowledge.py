@@ -59,7 +59,7 @@ class Knowledge:
 
     def header(self, id):
         row = self.db.execute(
-            "SELECT id,title,kind,note,url,filename,page_count,index_notice,revision,archived,updated,collection FROM sources WHERE id=?",
+            "SELECT id,title,kind,note,url,filename,asset_hash,page_count,index_notice,revision,archived,updated,collection FROM sources WHERE id=?",
             (string(id, 80, "资料编号", True),),
         ).fetchone()
         if not row:
@@ -124,22 +124,33 @@ class Knowledge:
                 integer(args.get("offset", 0), 0, 2**31 - 1),
                 integer(args.get("limit", 25), 1, 50),
             )
-        if method == "read":
-            expected = args.get("revision", source["revision"])
+        if method in ("read", "original"):
+            expected = integer(args.get("revision", source["revision"]), 1, 2**53 - 1)
             historical = expected != source["revision"]
             if historical:
                 old = self.db.execute(
-                    "SELECT metadata FROM history WHERE source_id=? AND revision=?",
-                    (source["id"], integer(expected, 1, 2**53 - 1)),
+                    "SELECT metadata FROM history WHERE source_id=? AND revision=?", (source["id"], expected)
                 ).fetchone()
                 if not old:
                     raise ValueError("此版本已不可用，请打开当前资料。")
+                asset = source["asset_hash"]
                 source = json.loads(old[0])
+                # Older revisions predate editable assets and shared the current file.
+                source.setdefault("asset_hash", asset)
+            if method == "original":
+                if not source["asset_hash"]:
+                    raise ValueError("这份资料没有原件。")
+                raw = self.db.execute("SELECT bytes FROM assets WHERE hash=?", (source["asset_hash"],)).fetchone()[0]
+                return {
+                    "filename": source["filename"], "kind": source["kind"],
+                    "content": base64.b64encode(raw).decode("ascii"),
+                }
             page = integer(args.get("page", 1), 1, source["page_count"])
-            row = self.db.execute(
-                "SELECT body FROM library_pages WHERE source_id=? AND page=?", (source["id"], page)
-            ).fetchone()
-            text = source["note"] if historical and not source["filename"] else row[0]
+            text = source["note"]
+            if source["asset_hash"]:
+                text = self.db.execute(
+                    "SELECT body FROM asset_pages WHERE hash=? AND page=?", (source["asset_hash"], page)
+                ).fetchone()[0]
             links = {}
             if args.get("include_links") is True:
                 if not source["filename"] or source["kind"] == "text":
@@ -160,16 +171,6 @@ class Knowledge:
                 "page": page,
                 "historical": historical,
                 "text": text,
-            }
-        if method == "original" and source["filename"]:
-            raw = self.db.execute(
-                "SELECT a.bytes FROM sources s JOIN assets a ON a.hash=s.asset_hash WHERE s.id=?",
-                (source["id"],),
-            ).fetchone()[0]
-            return {
-                "filename": source["filename"],
-                "kind": source["kind"],
-                "content": base64.b64encode(raw).decode("ascii"),
             }
         if method == "erase_archived":
             return self.erase(source["id"], args.get("revision"), archived_only=True)
@@ -209,6 +210,13 @@ class Knowledge:
         if revision != source["revision"]:
             raise ValueError("资料已变化，请重新打开后操作。")
         title, note, url = source["title"], source["note"], source["url"]
+        asset_hash, page_count, index_notice = source["asset_hash"], source["page_count"], source["index_notice"]
+        markdown = args.get("markdown")
+        if "markdown" in args and (
+            method != "edit" or source["kind"] != "text" or not source["filename"].lower().endswith(".md")
+            or not isinstance(markdown, str) or "\x00" in markdown or len(markdown.encode("utf-8")) > 5 * 1024 * 1024
+        ):
+            raise ValueError("仅支持编辑 5 MB 以内的 UTF-8 Markdown 文件。")
         archived = int(method == "archive")
         if method == "edit":
             title = string(args.get("title"), 240, "标题", True)
@@ -218,9 +226,26 @@ class Knowledge:
                 raise ValueError("请填写笔记或网页地址。")
         collection = string(args.get("collection", source["collection"]), 100, "资料集")
         with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            if markdown is not None:
+                if not self.db.execute(
+                    "SELECT 1 FROM sources WHERE id=? AND revision=? AND archived=0", (source["id"], revision)
+                ).fetchone():
+                    raise ValueError("资料已变化，请重新打开后操作。")
+                self.db.execute(
+                    """UPDATE history SET metadata=json_set(metadata,'$.asset_hash',?)
+                       WHERE source_id=? AND json_type(metadata,'$.asset_hash') IS NULL""",
+                    (asset_hash, source["id"]),
+                )
+                pages = [markdown[i:i + 48000] for i in range(0, len(markdown), 48000)] or [""]
+                blob = markdown.encode("utf-8")
+                index_notice = "" if any(page.strip() for page in pages) else "原件已保存。可添加文字摘录以便检索。"
+                asset_hash, pages, index_notice = self.store_asset(blob, pages, index_notice)
+                page_count = len(pages)
             cursor = self.db.execute(
                 """UPDATE sources SET title=?,note=?,url=?,archived=?,collection=?,
                 kind=CASE WHEN filename<>'' THEN kind WHEN ?='' THEN 'note' ELSE 'web' END,
+                asset_hash=?,page_count=?,index_notice=?,
                 revision=revision+1,updated=strftime('%Y-%m-%dT%H:%M:%fZ','now')
                 WHERE id=? AND revision=? AND archived=?""",
                 (
@@ -230,6 +255,9 @@ class Knowledge:
                     archived,
                     collection,
                     url,
+                    asset_hash,
+                    page_count,
+                    index_notice,
                     source["id"],
                     revision,
                     int(method == "restore"),
@@ -246,7 +274,7 @@ class Knowledge:
             if method == "edit":
                 index_references(self.db, source["id"], source["title"])
                 index_source(
-                    self.db, source["id"], metadata_only=bool(source["filename"]) or note == source["note"]
+                    self.db, source["id"], metadata_only=markdown is None and (bool(source["filename"]) or note == source["note"])
                 )
                 self.db.execute(
                     "DELETE FROM embeddings WHERE NOT EXISTS(SELECT 1 FROM chunks WHERE chunks.digest=embeddings.digest)"
@@ -315,12 +343,21 @@ class Knowledge:
             (source_id,),
         )
         self.db.execute("DELETE FROM chunks WHERE source_id=?", (source_id,))
+        assets = {source["asset_hash"]}
+        assets.update(row[0] for row in self.db.execute(
+            "SELECT DISTINCT json_extract(metadata,'$.asset_hash') FROM history WHERE source_id=?", (source_id,)
+        ))
         self.db.execute("DELETE FROM history WHERE source_id=?", (source_id,))
         # Keep existing citations from redirecting to a document with the same name.
         self.db.execute("UPDATE document_refs SET retired=1 WHERE target_id=?", (source_id,))
         self.db.execute("DELETE FROM sources WHERE id=?", (source_id,))
-        asset = source["asset_hash"]
-        if asset and not self.db.execute("SELECT 1 FROM sources WHERE asset_hash=?", (asset,)).fetchone():
+        for asset in assets - {None}:
+            if self.db.execute(
+                """SELECT 1 FROM sources WHERE asset_hash=?
+                   UNION ALL SELECT 1 FROM history WHERE json_extract(metadata,'$.asset_hash')=? LIMIT 1""",
+                (asset, asset),
+            ).fetchone():
+                continue
             self.db.execute("DELETE FROM asset_pages WHERE hash=?", (asset,))
             self.db.execute("DELETE FROM assets WHERE hash=?", (asset,))
 
@@ -361,6 +398,18 @@ class Knowledge:
             self.db.execute("DELETE FROM library_folders WHERE path=? OR substr(path,1,length(?)+1)=?||'/'", params)
             self.db.execute("DELETE FROM embeddings WHERE NOT EXISTS(SELECT 1 FROM chunks WHERE chunks.digest=embeddings.digest)")
         return {"removed": True}
+
+    def store_asset(self, blob, pages, notice):
+        asset_hash = hashlib.sha256(blob).hexdigest()
+        if self.db.execute("INSERT OR IGNORE INTO assets VALUES(?,?,?)", (asset_hash, blob, notice)).rowcount:
+            self.db.executemany(
+                "INSERT INTO asset_pages VALUES(?,?,?)",
+                ((asset_hash, i, page) for i, page in enumerate(pages, 1)),
+            )
+        else:
+            cached = self.invoke("parsed_asset", {"digest": asset_hash}, None)
+            pages, notice = cached["pages"], cached["index_notice"]
+        return asset_hash, pages, notice
 
     def save(self, args, key, file, allow_empty=False):
         title = string(args.get("title"), 240, "标题", True)
@@ -427,17 +476,7 @@ class Knowledge:
                         )
                     return {**self.header(same[0]), "existing": True}
             if asset_hash:
-                inserted_asset = self.db.execute(
-                    "INSERT OR IGNORE INTO assets VALUES(?,?,?)", (asset_hash, blob, notice)
-                )
-                if inserted_asset.rowcount:
-                    self.db.executemany(
-                        "INSERT INTO asset_pages VALUES(?,?,?)",
-                        ((asset_hash, i, p) for i, p in enumerate(pages, 1)),
-                    )
-                else:
-                    cached = self.invoke("parsed_asset", {"digest": asset_hash}, None)
-                    pages, notice = cached["pages"], cached["index_notice"]
+                _, pages, notice = self.store_asset(blob, pages, notice)
             self.db.execute(
                 """INSERT INTO sources(id,title,kind,note,url,filename,asset_hash,page_count,index_notice,collection)
                 VALUES(?,?,?,?,?,?,?,?,?,?)""",
