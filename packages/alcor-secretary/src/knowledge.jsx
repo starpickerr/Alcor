@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react'
 import {
   Button,
   Modal,
+  MarkdownText,
   IconChevronDownOutlineRegular,
   IconChevronRightOutlineRegular,
   IconCloseOutlineRegular,
@@ -13,10 +14,12 @@ import {
   IconProjectAddOutlineRegular,
   IconTrashOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives'
+import { markdownLabels } from './briefing-report.jsx'
 import { KnowledgeGraph } from './knowledge-graph.jsx'
 import { Notice } from './notice.jsx'
 import { Empty } from './business-pages.jsx'
 
+const isMarkdown = (source) => source?.kind === 'text' && /\.md$/i.test(source.filename)
 const labels = { note: '笔记', web: '网页', pdf: 'PDF', image: '图片', text: '文档' }
 const parentFolder = (path) => path.slice(0, Math.max(0, path.lastIndexOf('/')))
 const folderName = (path) => path.slice(path.lastIndexOf('/') + 1) || path
@@ -446,30 +449,26 @@ function Editor({ api, source, file, collections = [], initialCollection = '', o
   )
 }
 
-function useOriginal(api, id) {
-  const [url, setUrl] = useState(''),
-    [error, setError] = useState(''),
-    [retry, setRetry] = useState(0)
+function useOriginal(api, source) {
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+  const id = source?.filename ? source.id : undefined
+  const revision = source?.revision
   useEffect(() => {
-    let active = true,
-      objectUrl
-    setUrl('')
+    let active = true, objectUrl
     setError('')
     if (!id) return
-    call(api, 'original', { id })
+    call(api, 'original', { id, revision })
       .then((row) => {
         if (!active) return
-        const type =
-          row.kind === 'pdf'
-            ? 'application/pdf'
-            : row.kind === 'text'
-              ? 'text/plain;charset=utf-8'
-              : /\.png$/i.test(row.filename)
-                ? 'image/png'
-                : 'image/jpeg'
+        const type = row.kind === 'pdf' ? 'application/pdf'
+          : row.kind === 'text' ? 'text/plain;charset=utf-8'
+          : /\.png$/i.test(row.filename) ? 'image/png' : 'image/jpeg'
         const bytes = Uint8Array.from(atob(row.content), (c) => c.charCodeAt(0))
+        const text = isMarkdown(row) ? new TextDecoder('utf-8', { fatal: true }).decode(bytes) : undefined
         objectUrl = URL.createObjectURL(new Blob([bytes], { type }))
-        setUrl(objectUrl)
+        setResult({ id, revision, url: objectUrl, text })
       })
       .catch((e) => {
         if (active) setError(message(e))
@@ -478,8 +477,73 @@ function useOriginal(api, id) {
       active = false
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [api, id, retry])
-  return { url, error, retry: () => setRetry((n) => n + 1) }
+  }, [api, id, revision, retry])
+  const current = id && result?.id === id && result.revision === revision ? result : null
+  return { ...current, error, retry: () => setRetry((n) => n + 1) }
+}
+
+function MarkdownReader({ api, source, original, drafts, onSaved, editDetails }) {
+  const [view, setView] = useState('preview')
+  const [draft, setDraft] = useState(() => source.historical ? null : drafts.get(source.id) ?? null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const text = original.text
+  function change(next) {
+    if (next) drafts.set(source.id, next)
+    else drafts.delete(source.id)
+    setDraft(next)
+  }
+  async function save() {
+    if (!draft || busy || source.historical || draft.revision !== source.revision) return
+    setBusy(true)
+    setError('')
+    try {
+      const saved = await call(api, 'edit', {
+        id: source.id, revision: draft.revision, title: source.title, text: source.note, markdown: draft.text,
+      })
+      change(null)
+      onSaved(saved, draft.text)
+      setView('preview')
+    } catch (reason) {
+      setError(message(reason))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const stale = draft && draft.revision !== source.revision
+  return (
+    <div className="alcor-markdown-reader">
+      <div className="alcor-knowledge-meta">
+        <div className="alcor-library-views" role="group" aria-label="Markdown 视图">
+          <button type="button" aria-pressed={view === 'preview'} onClick={() => setView('preview')}>预览</button>
+          <button type="button" aria-pressed={view === 'source'} onClick={() => setView('source')}>源码</button>
+        </div>
+        {draft && <span role="status">未保存</span>}
+      </div>
+      {error && <Notice tone="error" role="alert">{error}</Notice>}
+      {original.error ? <Original source={source} original={original} /> :
+        text === undefined ? <p role="status">正在读取原件…</p> :
+        view === 'preview' ? (
+          <div className="alcor-markdown-preview">
+            {text.trim() ? <MarkdownText text={text} streaming={false} labels={markdownLabels} /> : <p>文件为空</p>}
+          </div>
+        ) : <>
+          <textarea aria-label="Markdown 源码" rows={14} readOnly={source.historical || busy}
+            value={draft?.text ?? text} onChange={(event) => {
+              const value = event.target.value
+              change(value === text ? null : { revision: draft?.revision ?? source.revision, text: value })
+            }} />
+          {stale && <Notice tone="error">资料已有新版本。请先复制草稿，或放弃修改后重新编辑。</Notice>}
+          {!source.historical && (
+            <div className="alcor-knowledge-actions">
+              <Button variant="outline" disabled={!!draft || busy} onClick={editDetails}>资料属性</Button>
+              {draft && <Button variant="outline" disabled={busy} onClick={() => { change(null); setError('') }}>放弃修改</Button>}
+              <Button variant="primary" disabled={!draft || !!stale || busy} onClick={save}>{busy ? '保存中…' : '保存'}</Button>
+            </div>
+          )}
+        </>}
+    </div>
+  )
 }
 
 function Original({ source, original }) {
@@ -504,7 +568,8 @@ function Original({ source, original }) {
   )
 }
 
-function SourceReader({ target, ...props }) {
+function SourceReader({ target, drafts, ...props }) {
+  const localDrafts = useRef(new Map())
   const [trail, setTrail] = useState([])
   const current = trail.at(-1) || target
   return (
@@ -512,6 +577,7 @@ function SourceReader({ target, ...props }) {
       key={current.id}
       {...props}
       target={current}
+      drafts={drafts ?? localDrafts.current}
       onOpen={(row) => setTrail((items) => [...items, row])}
       back={trail.length ? () => setTrail((items) => items.slice(0, -1)) : null}
     />
@@ -564,7 +630,7 @@ function DeleteLibraryEntry({ api, entry, onClose, onDeleted }) {
   )
 }
 
-function Reader({ api, target, close, onChange, collections, onOpen, back, inline, libraryRevision }) {
+function Reader({ api, target, close, onChange, collections, onOpen, back, inline, libraryRevision, drafts }) {
   const [version, setVersion] = useState(inline ? undefined : target.revision)
   const [confirmErase, setConfirmErase] = useState(false)
   const [page, setPage] = useState(target.page || 1),
@@ -572,8 +638,17 @@ function Reader({ api, target, close, onChange, collections, onOpen, back, inlin
   const [error, setError] = useState(''),
     [retry, setRetry] = useState(0),
     [editing, setEditing] = useState(false)
-  const original = useOriginal(api, source?.filename ? source.id : undefined)
-  useEffect(() => setSource(null), [api, target.id, page, version])
+  const [savedMarkdown, setSavedMarkdown] = useState(null)
+  const original = useOriginal(api, source)
+  const markdown = isMarkdown(source)
+  function markdownSaved(saved, text) {
+    setVersion(undefined)
+    setSavedMarkdown({ revision: saved.revision, text })
+    setSource((row) => ({ ...row, ...saved }))
+    setRetry((n) => n + 1)
+    onChange?.(saved)
+  }
+  useEffect(() => setSource(null), [api, target.id, page])
   useEffect(() => {
     let active = true
     setError('')
@@ -623,9 +698,9 @@ function Reader({ api, target, close, onChange, collections, onOpen, back, inlin
       </Button>)}
       {source.url && <a className="alcor-library-web-link" href={source.url} target="_blank" rel="noopener noreferrer">打开原网页 ↗</a>}
       {!source.historical && <>
-        <Button type="button" size="sm" variant="ghost" aria-label="编辑" title="编辑" onClick={() => setEditing(true)}>
+        {!markdown && <Button type="button" size="sm" variant="ghost" aria-label="编辑" title="编辑" onClick={() => setEditing(true)}>
           <IconEditOutlineRegular size={18} aria-hidden="true" />
-        </Button>
+        </Button>}
         <Button type="button" size="sm" variant="ghost" aria-label="删除资料" title="删除资料" onClick={() => setConfirmErase(true)}>
           <IconTrashOutlineRegular size={18} aria-hidden="true" />
         </Button>
@@ -658,7 +733,7 @@ function Reader({ api, target, close, onChange, collections, onOpen, back, inlin
                 </React.Fragment>
               ))}
             </span>
-            {source.page_count > 1 && (
+            {!markdown && source.page_count > 1 && (
               <div className="alcor-library-pages" role="group" aria-label="文档分页">
                 <Button size="sm" disabled={page === 1} onClick={() => setPage((n) => n - 1)}>
                   上一页
@@ -678,8 +753,13 @@ function Reader({ api, target, close, onChange, collections, onOpen, back, inlin
               </Button>
             </Notice>
           )}
-          {source.filename && <Original source={source} original={original} />}
-          {source.text && (
+          {markdown ? <MarkdownReader key={source.historical ? source.revision : 'current'}
+            api={api} source={source} drafts={drafts}
+            original={original.text === undefined && savedMarkdown?.revision === source.revision
+              ? { ...original, text: savedMarkdown.text } : original}
+            onSaved={markdownSaved} editDetails={() => setEditing(true)} />
+            : source.filename && <Original source={source} original={original} />}
+          {source.text && (!markdown || target.snippet && target.revision === source.revision) && (
             <div className="alcor-knowledge-text">
               <DocumentText
                 text={source.text}
@@ -850,6 +930,7 @@ export function KnowledgePage({ api }) {
     [error, setError] = useState('')
   const [target, setTarget] = useState(null),
     [editor, setEditor] = useState(null)
+  const markdownDrafts = useRef(new Map())
   const [naming, setNaming] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [expanded, setExpanded] = useState(new Set())
@@ -1201,7 +1282,7 @@ export function KnowledgePage({ api }) {
               <Button className="alcor-library-back" size="sm" variant="ghost" onClick={() => setTarget(null)}>返回目录</Button>
               <SourceReader key={target.id + ':' + (target.page ?? 1)} target={target} api={api} inline
                 collections={folders} close={() => setTarget(null)} onChange={documentChanged}
-                libraryRevision={revision} />
+                libraryRevision={revision} drafts={markdownDrafts.current} />
             </> : <Empty title={collection ? folderName(collection) : '选择资料'} icon={<IconDeliverDocRegular size={28} />} />}
           </section>
         </div>

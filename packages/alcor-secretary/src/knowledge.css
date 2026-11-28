@@ -736,3 +736,27 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.alcor-markdown-reader {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.alcor-markdown-reader textarea {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  padding: 10px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font: 0.9em/1.55 ui-monospace, monospace;
+}
+.alcor-markdown-preview {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.alcor-markdown-preview blockquote {
+  white-space: normal;
+}

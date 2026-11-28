@@ -88,11 +88,58 @@ def check_graph_filter(scope):
     }"""), "The folder filter must leave enough height for the selected label"
 
 
+def check_markdown_reader(page):
+    directory = page.get_by_role("navigation", name="知识库目录")
+    reader = page.get_by_role("article", name="资料详情")
+    original = "# 中文 Markdown 标题\n\n**重点**\n\n```js\nconsole.log(1)\n```\n"
+    updated = "# 已保存标题\n\n**修改已持久化**\n"
+    name = "渲染复现.MD"
+    page.locator('input[type="file"]').set_input_files({
+        "name": name, "mimeType": "text/markdown", "buffer": original.encode(),
+    })
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name="保存", exact=True).click()
+    entry = directory.get_by_role("button", name=f"文档 {name}", exact=True)
+    entry.click()
+    expect(reader.get_by_role("heading", name="中文 Markdown 标题")).to_be_visible()
+    expect(reader.get_by_role("button", name="编辑", exact=True)).to_have_count(0)
+    expect(reader.locator("strong").filter(has_text="重点")).to_be_visible()
+    expect(reader.get_by_text("console.log(1)", exact=True)).to_be_visible()
+    source = reader.get_by_role("button", name="源码", exact=True)
+    preview = reader.get_by_role("button", name="预览", exact=True)
+    source.click()
+    editor = reader.get_by_role("textbox", name="Markdown 源码")
+    expect(editor).to_have_value(original)
+    editor.fill(updated)
+    page.set_viewport_size({"width": 540, "height": 740})
+    page.get_by_role("button", name="返回目录", exact=True).click()
+    entry.click()
+    expect(preview).to_have_attribute("aria-pressed", "true")
+    source.click()
+    expect(editor).to_have_value(updated)
+    preview.click()
+    expect(reader.get_by_role("heading", name="中文 Markdown 标题")).to_be_visible()
+    expect(reader.get_by_role("heading", name="已保存标题")).to_have_count(0)
+    source.click()
+    expect(editor).to_have_value(updated)
+    reader.get_by_role("button", name="保存", exact=True).click()
+    preview.click()
+    expect(reader.get_by_role("heading", name="已保存标题")).to_be_visible()
+    page.get_by_role("button", name="返回目录", exact=True).click()
+    entry.click()
+    expect(reader.get_by_role("heading", name="已保存标题")).to_be_visible()
+    source.click()
+    expect(editor).to_have_value(updated)
+    preview.click()
+    page.set_viewport_size({"width": 1280, "height": 850})
+
+
 def check(page, docs):
     open_secretary(page)
     page.get_by_role("group", name="应用", exact=True).get_by_role("button", name="知识库").click()
     expect(page.get_by_role("heading", name="选择资料")).to_be_visible()
     expect(page.get_by_label("收藏范围")).to_have_count(0)
+    check_markdown_reader(page)
     add = page.get_by_role("button", name="导入文件", exact=True)
     dialog = page.get_by_role("dialog")
     reader = page.get_by_role("article", name="资料详情")
