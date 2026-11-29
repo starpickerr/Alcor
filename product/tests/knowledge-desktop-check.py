@@ -134,11 +134,56 @@ def check_markdown_reader(page):
     page.set_viewport_size({"width": 1280, "height": 850})
 
 
+def check_markdown_note(page):
+    directory = page.get_by_role("navigation", name="知识库目录")
+    reader = page.get_by_role("article", name="资料详情")
+    old = "    默认代码块\n\n# 原有笔记标题\n\n**已有格式**\n"
+    new = "# 已保存笔记标题\n\n**保存的内容**\n"
+    directory.get_by_role("group", name="目录操作", exact=True).get_by_role("button", name="新建文件", exact=True).click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_label("标题", exact=True).fill("Markdown 笔记验收")
+    dialog.get_by_label("笔记", exact=True).fill(old)
+    dialog.get_by_role("button", name="保存", exact=True).click()
+    entry = directory.get_by_role("button", name="笔记 Markdown 笔记验收", exact=True)
+    entry.click()
+    expect(reader.get_by_role("heading", name="原有笔记标题")).to_be_visible()
+    expect(reader.locator("strong").filter(has_text="已有格式")).to_be_visible()
+    expect(reader.locator("pre").filter(has_text="默认代码块")).to_be_visible()
+    expect(reader.get_by_role("button", name="编辑", exact=True)).to_have_count(0)
+    source = reader.get_by_role("button", name="源码", exact=True)
+    preview = reader.get_by_role("button", name="预览", exact=True)
+    source.click()
+    editor = reader.get_by_role("textbox", name="Markdown 源码")
+    expect(editor).to_have_value(old)
+    editor.fill(new)
+    preview.click()
+    expect(reader.get_by_role("heading", name="原有笔记标题")).to_be_visible()
+    source.click()
+    expect(editor).to_have_value(new)
+    reader.get_by_role("button", name="保存", exact=True).click()
+    expect(reader.get_by_role("heading", name="已保存笔记标题")).to_be_visible()
+    with page.expect_download() as download:
+        reader.get_by_role("link", name="下载 .md", exact=True).click()
+    assert download.value.suggested_filename == "Markdown 笔记验收.md"
+    assert Path(download.value.path()).read_text(encoding="utf-8") == new
+    page.set_viewport_size({"width": 540, "height": 740})
+    page.get_by_role("button", name="返回目录", exact=True).click()
+    entry.click()
+    expect(reader.get_by_role("heading", name="已保存笔记标题")).to_be_visible()
+    source.click()
+    expect(editor).to_have_value(new)
+    reader.get_by_role("button", name="删除资料", exact=True).click()
+    dialog.get_by_role("button", name="永久删除", exact=True).click()
+    expect(entry).to_have_count(0)
+    page.set_viewport_size({"width": 1280, "height": 850})
+
+
 def check(page, docs):
     open_secretary(page)
     page.get_by_role("group", name="应用", exact=True).get_by_role("button", name="知识库").click()
     expect(page.get_by_role("heading", name="选择资料")).to_be_visible()
     expect(page.get_by_label("收藏范围")).to_have_count(0)
+    check_markdown_note(page)
     check_markdown_reader(page)
     add = page.get_by_role("button", name="导入文件", exact=True)
     dialog = page.get_by_role("dialog")
@@ -469,7 +514,7 @@ def check(page, docs):
     node.press("Space")
     inspector.get_by_role("button", name="打开资料", exact=True).click()
     expect(reading.get_by_role("region", name="引用了")).to_contain_text("期末通知.png")
-    reading.locator(".alcor-knowledge-text").get_by_role("button", name="教学大纲").click()
+    reading.locator(".alcor-markdown-preview").get_by_role("link", name="教学大纲").click()
     expect(reading.get_by_role("region", name="被引用")).to_contain_text("复习提纲")
     reading.get_by_role("button", name="返回上一份资料").click()
     expect(reading.get_by_role("region", name="引用了")).to_be_visible()

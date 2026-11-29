@@ -19,7 +19,7 @@ import { KnowledgeGraph } from './knowledge-graph.jsx'
 import { Notice } from './notice.jsx'
 import { Empty } from './business-pages.jsx'
 
-const isMarkdown = (source) => source?.kind === 'text' && /\.md$/i.test(source.filename)
+const isMarkdownFile = (source) => source?.kind === 'text' && /\.md$/i.test(source.filename)
 const labels = { note: '笔记', web: '网页', pdf: 'PDF', image: '图片', text: '文档' }
 const parentFolder = (path) => path.slice(0, Math.max(0, path.lastIndexOf('/')))
 const folderName = (path) => path.slice(path.lastIndexOf('/') + 1) || path
@@ -379,7 +379,7 @@ function Editor({ api, source, file, collections = [], initialCollection = '', o
           {file || source?.filename || url ? '文字摘录' : '笔记'}
           <textarea
             ref={body}
-            placeholder="输入正文，可用 [[资料标题]] 引用收藏"
+            placeholder={file || source?.filename || url ? '输入正文，可用 [[资料标题]] 引用收藏' : '输入 Markdown，可用 [[资料标题]] 引用收藏'}
             rows={6}
             maxLength={64000}
             value={text}
@@ -453,20 +453,28 @@ function useOriginal(api, source) {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
-  const id = source?.filename ? source.id : undefined
+  const id = source?.filename || source?.kind === 'note' ? source.id : undefined
   const revision = source?.revision
+  const noteText = source?.kind === 'note' ? source.text : undefined
   useEffect(() => {
     let active = true, objectUrl
     setError('')
     if (!id) return
+    if (noteText !== undefined) {
+      objectUrl = URL.createObjectURL(new Blob([noteText], { type: 'text/markdown;charset=utf-8' }))
+      setResult({ id, revision, url: objectUrl, text: noteText })
+      return () => URL.revokeObjectURL(objectUrl)
+    }
     call(api, 'original', { id, revision })
       .then((row) => {
         if (!active) return
+        const markdown = isMarkdownFile(row)
         const type = row.kind === 'pdf' ? 'application/pdf'
+          : markdown ? 'text/markdown;charset=utf-8'
           : row.kind === 'text' ? 'text/plain;charset=utf-8'
           : /\.png$/i.test(row.filename) ? 'image/png' : 'image/jpeg'
         const bytes = Uint8Array.from(atob(row.content), (c) => c.charCodeAt(0))
-        const text = isMarkdown(row) ? new TextDecoder('utf-8', { fatal: true }).decode(bytes) : undefined
+        const text = markdown ? new TextDecoder('utf-8', { fatal: true }).decode(bytes) : undefined
         objectUrl = URL.createObjectURL(new Blob([bytes], { type }))
         setResult({ id, revision, url: objectUrl, text })
       })
@@ -477,17 +485,45 @@ function useOriginal(api, source) {
       active = false
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [api, id, revision, retry])
+  }, [api, id, revision, retry, noteText])
   const current = id && result?.id === id && result.revision === revision ? result : null
   return { ...current, error, retry: () => setRetry((n) => n + 1) }
 }
 
-function MarkdownReader({ api, source, original, drafts, onSaved, editDetails }) {
+function NotePreview({ text, references, onOpen }) {
+  if (!references?.length) return <MarkdownText text={text} streaming={false} labels={markdownLabels} />
+  const characters = Array.from(text)
+  const links = new Map()
+  let markdown = '', start = 0
+  for (const reference of references) {
+    const label = reference.label.replace(/[\\`*_{}\[\]()<>#+!|~]/g, '\\$&')
+    markdown += characters.slice(start, reference.start).join('')
+    if (reference.id) {
+      // Only links resolved by the library may open local documents.
+      const href = 'https://alcor-knowledge.invalid/reference/' + reference.start
+      links.set(href, reference)
+      markdown += `[${label}](${href})`
+    } else markdown += label
+    start = reference.end
+  }
+  markdown += characters.slice(start).join('')
+  return <div onClickCapture={(event) => {
+    const anchor = event.target.closest('a')
+    const target = links.get(anchor?.getAttribute('href'))
+    if (!target) return
+    event.preventDefault()
+    event.stopPropagation()
+    onOpen(target)
+  }}><MarkdownText text={markdown} streaming={false} labels={markdownLabels} /></div>
+}
+
+function MarkdownReader({ api, source, original, drafts, onSaved, onOpen, editDetails }) {
   const [view, setView] = useState('preview')
   const [draft, setDraft] = useState(() => source.historical ? null : drafts.get(source.id) ?? null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const text = original.text
+  const note = source.kind === 'note'
+  const text = note ? source.text : original.text
   function change(next) {
     if (next) drafts.set(source.id, next)
     else drafts.delete(source.id)
@@ -499,7 +535,8 @@ function MarkdownReader({ api, source, original, drafts, onSaved, editDetails })
     setError('')
     try {
       const saved = await call(api, 'edit', {
-        id: source.id, revision: draft.revision, title: source.title, text: source.note, markdown: draft.text,
+        id: source.id, revision: draft.revision, title: source.title,
+        ...(note ? { text: draft.text } : { text: source.note, markdown: draft.text }),
       })
       change(null)
       onSaved(saved, draft.text)
@@ -525,7 +562,8 @@ function MarkdownReader({ api, source, original, drafts, onSaved, editDetails })
         text === undefined ? <p role="status">正在读取原件…</p> :
         view === 'preview' ? (
           <div className="alcor-markdown-preview">
-            {text.trim() ? <MarkdownText text={text} streaming={false} labels={markdownLabels} /> : <p>文件为空</p>}
+            {text.trim() ? <NotePreview text={text} references={note ? source.body_links : null} onOpen={onOpen} />
+              : <p>{note ? '笔记为空' : '文件为空'}</p>}
           </div>
         ) : <>
           <textarea aria-label="Markdown 源码" rows={14} readOnly={source.historical || busy}
@@ -640,11 +678,11 @@ function Reader({ api, target, close, onChange, collections, onOpen, back, inlin
     [editing, setEditing] = useState(false)
   const [savedMarkdown, setSavedMarkdown] = useState(null)
   const original = useOriginal(api, source)
-  const markdown = isMarkdown(source)
+  const markdown = source?.kind === 'note' || isMarkdownFile(source)
   function markdownSaved(saved, text) {
     setVersion(undefined)
-    setSavedMarkdown({ revision: saved.revision, text })
-    setSource((row) => ({ ...row, ...saved }))
+    if (saved.kind !== 'note') setSavedMarkdown({ revision: saved.revision, text })
+    setSource((row) => ({ ...row, ...saved, ...(saved.kind === 'note' && { text: saved.note, body_links: [] }) }))
     setRetry((n) => n + 1)
     onChange?.(saved)
   }
@@ -687,13 +725,17 @@ function Reader({ api, target, close, onChange, collections, onOpen, back, inlin
       />
     )
   const title = source?.title || target.title || '查看资料'
-  const actions = source && (source.filename || source.url || !source.historical) && (
+  const downloadName = source?.kind === 'note'
+    ? title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/\.md$/i, '') + '.md'
+    : source?.filename
+  const downloadLabel = source?.kind === 'note' ? '下载 .md' : '下载原件'
+  const actions = source && (downloadName || source.url || !source.historical) && (
     <div className="alcor-library-tools" role="group" aria-label="资料操作">
-      {source.filename && (original.url ? (
-        <a className="alcor-library-icon-link" href={original.url} download={source.filename} aria-label="下载原件" title="下载原件">
+      {downloadName && (original.url ? (
+        <a className="alcor-library-icon-link" href={original.url} download={downloadName} aria-label={downloadLabel} title={downloadLabel}>
           <IconDownloadOutlineRegular size={18} aria-hidden="true" />
         </a>
-      ) : <Button size="sm" variant="ghost" disabled aria-label="下载原件" title="下载原件">
+      ) : <Button size="sm" variant="ghost" disabled aria-label={downloadLabel} title={downloadLabel}>
         <IconDownloadOutlineRegular size={18} aria-hidden="true" />
       </Button>)}
       {source.url && <a className="alcor-library-web-link" href={source.url} target="_blank" rel="noopener noreferrer">打开原网页 ↗</a>}
@@ -757,7 +799,7 @@ function Reader({ api, target, close, onChange, collections, onOpen, back, inlin
             api={api} source={source} drafts={drafts}
             original={original.text === undefined && savedMarkdown?.revision === source.revision
               ? { ...original, text: savedMarkdown.text } : original}
-            onSaved={markdownSaved} editDetails={() => setEditing(true)} />
+            onSaved={markdownSaved} onOpen={onOpen} editDetails={() => setEditing(true)} />
             : source.filename && <Original source={source} original={original} />}
           {source.text && (!markdown || target.snippet && target.revision === source.revision) && (
             <div className="alcor-knowledge-text">
