@@ -220,7 +220,10 @@ class Knowledge:
         archived = int(method == "archive")
         if method == "edit":
             title = string(args.get("title"), 240, "标题", True)
-            note = string(args.get("text", ""), 64000, "正文")
+            text = args.get("text", "")
+            note = string(text, 64000, "正文")
+            if source["kind"] == "note":
+                note = text
             url = source_url(args.get("url", source["url"]))
             if source["kind"] == "web" and not (note or url):
                 raise ValueError("请填写笔记或网页地址。")
@@ -447,6 +450,9 @@ class Knowledge:
                 ensure_ascii=False,
             ).encode()
         ).hexdigest()
+        if kind == "note":
+            # Keep Markdown whitespace without changing the existing retry fingerprint.
+            note = args.get("text", "")
         source_id = str(uuid4())
         asset_hash = hashlib.sha256(blob).hexdigest() if blob is not None else None
         with self.db:
