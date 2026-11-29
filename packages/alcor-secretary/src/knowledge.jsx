@@ -801,7 +801,7 @@ function Reader({ api, target, close, onChange, collections, onOpen, back, inlin
               ? { ...original, text: savedMarkdown.text } : original}
             onSaved={markdownSaved} onOpen={onOpen} editDetails={() => setEditing(true)} />
             : source.filename && <Original source={source} original={original} />}
-          {source.text && (!markdown || target.snippet && target.revision === source.revision) && (
+          {!markdown && source.text && (
             <div className="alcor-knowledge-text">
               <DocumentText
                 text={source.text}
