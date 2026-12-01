@@ -29,12 +29,11 @@ html[data-platform='darwin'] .alcor-app-rail { padding-top:50px; }
   > [class$='_centerCol']:has(:is(.alcor-desk,.dsh-message-channels)) {
   border-block-start:40px solid var(--alcor-toolbar-fill,var(--dsw-alias-bg-base));
   & :is(.alcor-app-header,.mc-settings-header,.mc-detail-header) { min-block-size:0; padding-block:8px 12px; }
-  & :is(.alcor-logs,.mc-chat-index) { padding-block-start:8px; }
+  & .mc-chat-index { padding-block-start:8px; }
 }
 [class$='_centerCol']:has(.alcor-app-header) { --alcor-toolbar-fill:var(--dsw-alias-bg-layer-1); }
 .alcor-app-rail nav { flex:1 1 auto; align-items:center; gap:12px; }
 .alcor-app-rail nav .alcor-nav-group { gap:4px; }
-.alcor-app-rail nav .alcor-nav-group:last-child { margin-top:auto; }
 .alcor-app-rail nav button {
   flex:none; justify-content:center; padding:0; width:40px; height:40px;
   border:0; border-radius:var(--dsw-radius-md,8px); color:inherit;

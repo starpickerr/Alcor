@@ -215,9 +215,16 @@ def install(page):
     print('PASS: official Desktop plugin manager installed the local Stella bundle:', result['application'])
 
 
+def open_diagnostics(page):
+    dialog = settings(page)
+    dialog.get_by_role('button', name='故障诊断', exact=True).click()
+    expect(dialog.get_by_role('heading', name='故障诊断', exact=True)).to_be_visible()
+    return dialog
+
+
 def check_settings(page):
     page.get_by_role('navigation', name='Alcor 应用导航').wait_for()
-    settings(page).get_by_role('button', name=re.compile(r'^(Close|关闭)$')).click()
+    open_diagnostics(page).get_by_role('button', name=re.compile(r'^(Close|关闭)$')).click()
 
 
 def check_application_rail(page):
@@ -250,11 +257,10 @@ def check_application_rail(page):
     sidebar.get_by_role('button', name='事务', exact=True).click()
     for width in (520, 1440):
         page.set_viewport_size({'width': width, 'height': 900})
-        logs = sidebar.get_by_role('button', name='日志', exact=True)
-        logs.focus()
-        logs.press('Enter')
-        expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible()
-        expect(logs).to_have_attribute('aria-current', 'page')
+        bills = sidebar.get_by_role('button', name='账单', exact=True)
+        bills.press('Enter')
+        expect(page.get_by_role('heading', name='账单', exact=True)).to_be_visible()
+        expect(bills).to_have_attribute('aria-current', 'page')
         page.screenshot(path=str(ARTIFACTS / f'official-app-rail-{width}.png'))
     page.emulate_media(color_scheme='dark')
     expect(page.locator('body')).to_have_attribute('data-ds-dark-theme', '')

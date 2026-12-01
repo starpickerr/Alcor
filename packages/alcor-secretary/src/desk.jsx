@@ -4,7 +4,7 @@ import { Notice } from './notice.jsx'
 import { BearLogo } from './bear-logo.jsx'
 import { SectionToggle, WorkspaceToggle, useSidebarSection } from './sidebar-sections.jsx'
 import React, { useEffect, useRef, useState } from 'react'
-import { Button, useModalLayer, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconPluginPinwheelOutlineRegular, IconFlatListOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, useModalLayer, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconPluginPinwheelOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { BusinessDesk, applicationViews } from './business.jsx'
 import { BriefingWorkspace } from './briefing.jsx'
 import { canonicalPanel } from './mode.js'
@@ -37,8 +37,7 @@ export function SecretarySidebar({ collapsed, drawer, width, navigate, startSess
   const panel = usePanelInfo(value => value.activePanelId)
   const canManagePlugins = useRemoteAccess('pluginManager/listBundles')
   const applications = [...applicationViews]
-  const system = [{ id: 'alcor-logs', label: '日志', icon: IconFlatListOutlineRegular }]
-  if (canManagePlugins) system.push({ id:'plugins', label:'插件', icon:IconPluginPinwheelOutlineRegular })
+  const system = canManagePlugins ? [{ id:'plugins', label:'插件', icon:IconPluginPinwheelOutlineRegular }] : []
   const [error, setError] = useState('')
   const sidebar = useRef()
   const nav = useRef(null)
@@ -90,9 +89,6 @@ export function ApplicationRail({navigate, startSession, usePanelInfo, pluginPan
       <div className="alcor-nav-group" role="group" aria-label="应用">
         {applicationViews.filter(item => item.id !== 'alcor-schedules').map(action)}
         <PluginPanels source={pluginPanels} wide={false} panel={panel} navigate={navigate} only="dsh-message-channel"/>
-      </div>
-      <div className="alcor-nav-group" role="group" aria-label="系统">
-        {action({id: 'alcor-logs', label: '日志', icon: IconFlatListOutlineRegular})}
       </div>
     </nav>
     {error && <Notice tone="error" role="alert">{error}</Notice>}

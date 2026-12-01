@@ -225,6 +225,23 @@ test('source tool failures keep actionable codes and exclude remote response con
   assert(!JSON.stringify(page).includes('private-content'))
 })
 
+test('default diagnostics combine warnings and failures before paginating', async t => {
+  const { ctx, logs } = await fixture(t)
+  const logger = ctx.logger('alcor-tasks')
+  logger.error('first failure')
+  for (let index = 0; index < 100; index++) {
+    logger.warn('test warning %s', index)
+    logger.info('unrelated information %s', index)
+  }
+  const first = logs.list({ category: 'diagnostic' })
+  assert.equal(first.matched, 101)
+  assert.equal(first.entries.length, 100)
+  assert(first.entries.every(row => row.level === 'warn'))
+  const second = logs.list({ category: 'diagnostic', before: first.nextBefore })
+  assert.deepEqual(second.entries.map(row => row.message), ['first failure'])
+  assert.equal(second.nextBefore, null)
+})
+
 test('old Apple existence probes become bounded debug history while direct failures remain visible', async t => {
   const message = '[worker_operation_failed] calendar.get_event · KeyError · 请求 3cc58a30-2693-4fe3-896d-61319e5455e6\n原因：event not found\n位置：worker.py:574 in apple_peer'
   const rows = Array.from({ length: 201 }, (_, index) => ({

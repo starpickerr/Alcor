@@ -16,7 +16,7 @@ import { AutomationPage, SharedAutomationPage } from './automation.jsx'
 import { registerAutomationUi } from 'alcor:automation-ui'
 import { createSpaceNavigation } from './space-navigation.js'
 import { SpacePreferences } from './space-preferences.jsx'
-import { RuntimeLogsPage } from './logs.jsx'
+import { DiagnosticsSection } from './logs.jsx'
 import logStyle from './logs.css'
 import deskBaseStyle from './desk.css'
 import businessStyle from './business-pages.css'
@@ -106,7 +106,6 @@ export async function apply(ctx) {
         ctx.layout.selectPanel('alcor-briefing')
       }}),
     }, BriefingPluginReturn))
-    ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: 'alcor-logs', inject: () => ({ api: ctx.remote.alcorSecretary }) }, RuntimeLogsPage))
     const navigate = panel => { briefingNavigation.update(null); modeController?.switchMode('alcor'); ctx.layout.selectPanel(canonicalPanel(panel)) }
     // Keep the previous entry as an alias for saved layouts and unpatched DSH clients.
     for (const panel of [...new Set([...legacyPanelIds, ...deskViews.map(view => view.id)])].filter(key => canonicalPanel(key) !== 'alcor-schedules')) ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: panel, inject: () => ({
@@ -141,6 +140,10 @@ export async function apply(ctx) {
         ctx.slots.register({ name: 'main', key: 'schedules', priority: -10, inject: () => automationProps('all', true) }, AutomationPage)
       })
     }
+    ctx.slots.inject('settings.section', () => ctx.slots.register({
+      name: 'settings.section', id: 'alcor-diagnostics', order: 30, label: () => '故障诊断',
+      inject: () => ({ api: ctx.remote.alcorSecretary }),
+    }, DiagnosticsSection))
     if (!shared) ctx.slots.inject('settings.section', () => ctx.slots.register({ name: 'settings.section', id: 'alcor', order: 5, label: () => 'Alcor' }, () => (
       spaceNavigation && <div className="alcor-settings-content"><SpacePreferences navigation={spaceNavigation} allWorkspaces={ctx.workspaces.list} allSessions={ctx.sessions.list} /></div>
     )))

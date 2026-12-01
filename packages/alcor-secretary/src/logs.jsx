@@ -4,6 +4,8 @@ import { Notice } from './notice.jsx'
 import { logCategory, logCategoryLabels, logFilterCategories, logSources } from './log-contract.js'
 
 const clock = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+const defaultCategory = 'diagnostic'
+const filterLabels = { ...logCategoryLabels, diagnostic: '故障', all: '全部', normal: '常用' }
 
 function ColumnFilter({ label, value, activeLabel, onChange, children }) {
   return <div className="alcor-log-filter" data-active={Boolean(activeLabel)} title={activeLabel || label}>
@@ -32,8 +34,8 @@ function LogDetail({ row, copy }) {
   </div>
 }
 
-export function RuntimeLogsPage({ api }) {
-  const [query, setQuery] = useState(''), [category, setCategory] = useState('normal'), [source, setSource] = useState(''), [range, setRange] = useState('all')
+export function DiagnosticsSection({ api }) {
+  const [query, setQuery] = useState(''), [category, setCategory] = useState(defaultCategory), [source, setSource] = useState(''), [range, setRange] = useState('all')
   const [page, setPage] = useState(null), [busy, setBusy] = useState(true), [error, setError] = useState('')
   const [automatic, setAutomatic] = useState(true), [feedback, setFeedback] = useState('')
   const request = useRef(0)
@@ -71,10 +73,10 @@ export function RuntimeLogsPage({ api }) {
       setFeedback('已复制')
     } catch { setFeedback('复制失败，请展开详情后手动选择文本。') }
   }
-  const filtered = query || category !== 'normal' || source || range !== 'all'
-  const reset = () => { setQuery(''); setCategory('normal'); setSource(''); setRange('all') }
-  return <section className="alcor-desk alcor-logs" aria-label="运行日志">
-    <header className="alcor-page-heading"><h1>运行日志</h1><div className="alcor-log-actions">
+  const filtered = query || category !== defaultCategory || source || range !== 'all'
+  const reset = () => { setQuery(''); setCategory(defaultCategory); setSource(''); setRange('all') }
+  return <section className="alcor-settings-content alcor-logs" aria-label="故障诊断">
+    <header className="alcor-log-toolbar"><h2>故障诊断</h2><div className="alcor-log-actions">
       <Button className="alcor-icon-action" variant="ghost" aria-label="刷新" title="刷新" onClick={() => { setAutomatic(true); void load() }} disabled={busy}><IconRefreshOutlineRegular size={16} /></Button>
       <Button variant="outline" disabled={!page?.entries.length} onClick={() => void copy(page.entries)}>复制当前结果</Button>
     </div></header>
@@ -90,7 +92,8 @@ export function RuntimeLogsPage({ api }) {
         <ColumnFilter label="时间" value={range} activeLabel={range !== 'all' && `近 ${range} 小时`} onChange={setRange}>
           <option value="all">全部时间</option><option value="24">最近 24 小时</option><option value="1">最近 1 小时</option>
         </ColumnFilter>
-        <ColumnFilter label="类别" value={category} activeLabel={category === 'all' ? '全部' : logCategoryLabels[category]} onChange={setCategory}>
+        <ColumnFilter label="类别" value={category} activeLabel={filterLabels[category]} onChange={setCategory}>
+          <option value={defaultCategory}>失败与警告</option>
           <option value="normal">常用（不含调试）</option><option value="all">全部（含调试）</option>
           {logFilterCategories.map(value => <option key={value} value={value}>{logCategoryLabels[value]}</option>)}
         </ColumnFilter>
@@ -110,7 +113,7 @@ export function RuntimeLogsPage({ api }) {
           <span className="alcor-log-message">{row.operation ?? (row.message.split('\n')[0] || '空消息')}</span></summary>
           <LogDetail row={row} copy={copy} />
         </details>
-      </li>)}</ol> : <div className="alcor-log-empty" role="status">{busy ? '正在读取日志…' : error ? '日志暂不可用' : filtered ? '没有符合条件的日志' : '暂无运行日志'}
+      </li>)}</ol> : <div className="alcor-log-empty" role="status">{busy ? '正在读取日志…' : error ? '日志暂不可用' : filtered ? '没有符合条件的日志' : '暂无失败或警告记录'}
         {!busy && filtered && <p>试试其他关键词或重置筛选。</p>}</div>}
       {page?.nextBefore && <div className="alcor-log-more"><Button variant="outline" disabled={busy} onClick={() => { setAutomatic(false); void load(page.nextBefore) }}>加载更早日志</Button></div>}
       </div>

@@ -52,14 +52,14 @@ test('collapsed plugin controls retain accessible names and an empty list adds n
 })
 
 
-test('shared window keeps applications and logs in a separate navigation without duplicating native controls',()=>{
+test('shared window keeps applications in a separate navigation without duplicating native controls',()=>{
   const props={wide:true,usePanelInfo:fn=>fn({activePanelId:'alcor-tasks'}),pluginPanels:source}
   const tree=ApplicationRail(props)
   assert.equal(elements(tree,'nav')[0].props['aria-label'],'Alcor 应用导航')
   const selected=elements(tree,'button').filter(button=>button.props['aria-current']==='page')
   assert.equal(selected[0].props['aria-label'],'事务')
-  assert.deepEqual(elements(tree,'div').filter(row=>row.props?.role==='group').map(row=>row.props['aria-label']),['应用','系统'])
-  assert(elements(tree,'button').some(button=>button.props.title==='日志'))
+  assert.deepEqual(elements(tree,'div').filter(row=>row.props?.role==='group').map(row=>row.props['aria-label']),['应用'])
+  assert(!elements(tree,'button').some(button=>button.props.title==='日志'))
   assert.equal(elements(tree,'footer').length,0)
   assert.equal(elements(tree,'span').length,0, 'icon rail keeps its labels accessible without rendering text')
   const entry=elements(tree,PluginPanels)[0]

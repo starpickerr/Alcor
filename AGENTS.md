@@ -6,7 +6,7 @@ Alcor 通过官方 DSH Desktop 的原生插件机制安装，使用 `main` 和 `
 
 默认开发目标是重构后的 **DSH 原生 Alcor**，本目录已从原临时工作树迁入新版源码。先遵循工作区 [AGENTS.md](../AGENTS.md) 及其权威规则。
 
-开始新开发任务前，依[工作区 Git 规范](../.agents/rules/git.md#分支与历史)刷新远端分支信息，核对其他开发任务的本地和远端分支是否已合入 `develop`。发现未合并分支时先请用户决定先合并还是直接开发。检查完成后，可从当前本地 `develop` 创建新分支，也可将已合入 `develop` 的开发分支快进到当前基线后复用。
+开始新开发任务前，依[工作区 Git 规范](../.agents/rules/git.md#分支与历史)刷新远端分支信息并核对未合并改动。各平台统一从 `develop` 创建或复用专用任务分支，在目标平台验证。
 
 - 产品：根 `package.json`、`packages/`、`product/`、`scripts/product/`。
 - Apple：`../dsh-apple-sync/`（原生 `@alcor/apple-sync`）；事务与日程 UI：`packages/alcor-secretary/src/`；共享业务：`packages/alcor-organizer/`。
