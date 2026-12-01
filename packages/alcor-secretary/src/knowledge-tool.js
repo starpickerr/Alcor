@@ -1,15 +1,14 @@
+import { primarySession } from '../../alcor-plugin-info/src/assignments.js'
 import { createHash } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { readKnowledgeFile } from '../../alcor-organizer/src/knowledge-files.js'
 import { qqRoute } from './spaces.js'
 
 const actions = ['collections', 'search', 'read', 'links', 'graph', 'save', 'import', 'edit', 'delete_empty_folder']
-export function knowledgeToolAllowed(agent, personalTurn) {
+export function knowledgeToolAllowed(agent, personalTurn, ctx) {
   const session = agent?.session
   return (
-    !!session?.header &&
-    !session.header.origin &&
-    !session.header.parentSession &&
+    primarySession(ctx, agent) &&
     !qqRoute(session.id) &&
     personalTurn(agent)
   )
@@ -42,7 +41,7 @@ export function registerKnowledgeTool(ctx, personalTurn) {
       async execute({ action, path, offset = 0, ...args }, execution) {
         const check = () => {
           execution.signal?.throwIfAborted()
-          if (!knowledgeToolAllowed(execution.agent, personalTurn))
+          if (!knowledgeToolAllowed(execution.agent, personalTurn, ctx))
             throw new Error('知识库仅供本人主动发起的主对话使用。')
         }
         check()

@@ -6,7 +6,7 @@ export function channelRoute(id,metadata) {
   const legacy=qqRoute(id)
   return legacy ? {sessionId:id,channel:'qq',account:'legacy',kind:legacy[1],peer:legacy[2],label:metadata?.qq?.[id] || '',channelName:'QQ'} : undefined
 }
-export const internalSession=row=>row?.projectionValues?.agentPreset==='alcor-delivery' || row?.agentPreset==='alcor-delivery'
+export const internalSession=row=>row?.origin==='subagent' || row?.projectionValues?.agentPreset==='alcor-delivery' || row?.agentPreset==='alcor-delivery'
 const presets = new Set(['alcor', 'alcor-briefing', 'stella', 'stella-briefing', 'qq-group-chat'])
 export function sessionSpace(row, fallback = 'unassigned') {
   if (qqRoute(row?.id)) return 'alcor'
