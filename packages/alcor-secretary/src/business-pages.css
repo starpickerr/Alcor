@@ -407,20 +407,19 @@
 .alcor-briefing-task-form textarea { resize:vertical; font-family:var(--dsw-font-family); }
 .alcor-briefing-task-options { padding:0 20px; border:1px solid var(--dsw-alias-border-l3); border-radius:var(--dsw-radius-lg); }
 .alcor-briefing-task-option { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 20px; padding:16px 0; }
-.alcor-briefing-task-option > span { flex-shrink:0; }
+.alcor-briefing-task-option > span { display:grid; gap:4px; }
 .alcor-briefing-task-option + .alcor-briefing-task-option { border-top:1px solid var(--dsw-alias-border-l3); }
 .alcor-briefing-task-picker { min-width:0; max-width:65%; margin-left:auto; }
-.alcor-briefing-task-picker > button { height:auto; min-height:36px; max-width:100%; padding:8px 12px; gap:10px; border-radius:24px; font:inherit; }
-.alcor-briefing-task-picker > button[data-pill] { background:var(--dsw-alias-interactive-bg-hover); }
+.alcor-briefing-task-picker > button { height:auto; min-height:36px; max-width:100%; padding:8px 12px; gap:10px; border-radius:24px; font:inherit; background:var(--dsw-alias-interactive-bg-hover); }
 .alcor-briefing-task-picker > button > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .alcor-briefing-task-picker > button > svg { flex-shrink:0; color:var(--dsw-alias-label-secondary); }
 .alcor-briefing-target-menu { min-width:min(360px,calc(100vw - 32px)); max-width:calc(100vw - 32px); padding:8px; }
 .alcor-briefing-target-choice { display:grid; gap:4px; padding:8px 4px; white-space:normal; text-align:left; }
 .alcor-briefing-target-description { color:var(--dsw-alias-label-secondary); font-size:13px; line-height:20px; }
-.alcor-briefing-task-footer { display:flex; justify-content:flex-end; gap:12px; padding-top:20px; border-top:1px solid var(--dsw-alias-border-l3); }
-.alcor-briefing-timezone { display:grid; gap:16px; margin-top:20px; }
-.alcor-briefing-timezone > input { width:100%; min-width:0; box-sizing:border-box; }
-.alcor-briefing-timezone-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.alcor-briefing-task-footer { display:flex; justify-content:flex-end; gap:12px; }
+.alcor-briefing-timezone { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex:0 1 350px; min-width:0; }
+.alcor-briefing-timezone > input { flex:1; min-width:0; }
+.alcor-briefing-timezone > button { flex-shrink:0; }
 .alcor-briefing-settings h2 { margin:0; font-size:16px; line-height:24px; font-weight:500; }
 .alcor-briefing-settings .alcor-briefing-source-option { padding:12px 0; }
 .alcor-rule-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:0; }
@@ -714,7 +713,6 @@
 .alcor-briefing-policy-row p { margin:6px 0 0; font-size:12px; line-height:1.6; color:var(--dsw-alias-label-secondary); }
 .alcor-briefing-policy-footer { display:flex; align-items:center; justify-content:flex-end; gap:16px; padding:16px 0; }
 .alcor-briefing-policy-footer > span { color:var(--dsw-alias-label-secondary); font-size:12px; }
-.alcor-briefing-task-settings > section + section { margin-top:32px; padding-top:24px; border-top:1px solid var(--dsw-alias-border-l3); }
 @media(max-width:600px) { .alcor-briefing-policy-row { flex-wrap:wrap; gap:12px; padding:16px; } .alcor-briefing-policy-row > div { flex-basis:calc(100% - 70px); order:0; } .alcor-briefing-policy-row > button { order:1; } }
 
 .alcor-briefing-policy-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }

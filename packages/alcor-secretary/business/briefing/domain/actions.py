@@ -194,8 +194,10 @@ class BriefingActions:
             if db.execute('DELETE FROM briefing_action_rules WHERE id=?', (rule_id,)).rowcount == 0:
                 raise KeyError('authorization rule not found')
 
-    def preferences(self, payload=None):
+    def preferences(self, payload=None, *, push_change=None, include_push=False):
         with self.store._conn() as db:
+            if payload is not None or push_change is not None:
+                db.execute('BEGIN IMMEDIATE')
             row = db.execute('SELECT preferences FROM briefing_preferences WHERE id=1').fetchone()
             current = {**DEFAULT_PREFERENCES, **(json.loads(row[0]) if row else {})}
             if payload is not None:
@@ -228,7 +230,12 @@ class BriefingActions:
                     validate_policy(payload['elearning_policy'])
                     payload = {**payload, 'elearning_policy': {**current.get('elearning_policy', {}), **payload['elearning_policy']}}
                 current.update(payload)
+            if push_change is not None:
+                current['_channel_push'] = push_change['value']
+            if payload is not None or push_change is not None:
                 db.execute('INSERT OR REPLACE INTO briefing_preferences VALUES (1,?)', (_json(current),))
+            if not include_push:
+                current.pop('_channel_push', None)
             return current
 
     @staticmethod

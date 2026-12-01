@@ -46,7 +46,10 @@ export function apply(ctx) {
         const messageIds = source === 'schedule'
           ? [...(previous ? turnSources.get(agent).messageIds : []), ...messages.map(message => message.id).filter(Boolean)]
           : []
-        turnSources.set(agent, { session: agent.session, start: boundary.openTurnStartSeq, turn: boundary.lastTurn, source, messageIds })
+        // DSH's session prompt omits principal for the owner and stamps it on shared-session inputs.
+        const owner = source === 'user' && (!previous || turnSources.get(agent).owner)
+          && !messages.some(({ source }) => source.kind === 'user' && source.principal !== undefined)
+        turnSources.set(agent, { session: agent.session, start: boundary.openTurnStartSeq, turn: boundary.lastTurn, source, messageIds, owner })
       } else turnSources.delete(agent)
     }
     return next()
@@ -195,7 +198,7 @@ export function apply(ctx) {
 
     ctx.tools.register(defineTool({
       name: 'alcor_business',
-      description: 'Read or change Alcor local business data through the same services as the pages. Domains: tasks (hierarchy, dependencies, completion, recurrence, checklist, categories, reminders); calendar (events, categories, recurrence, date imports); bills (ledger, reversal, statements, CSV/XLSX export); briefing (generation, revisions, item actions, rules; uses already authorized sources); automation (catalog/list/create/edit/run/history/deleteInactive, for the Automation page). Load the matching Alcor skill for workflows and argument examples. If a method is unfamiliar, call catalog; tasks/calendar/bills/briefing accept arguments.method to return only that method. Do not guess payload/patch fields. Use these tools to carry out user instructions directly; pages show the same saved objects. Do not ask the user to switch pages to do supported operations. For automation, query catalog for timing and edit examples. For an Apple conflict where the Alcor item is missing, restore_local_item accepts kind (calendar/reminders) and identity (the local item ID). It restores only the missing Alcor item from its already selected Apple source, without writing Apple or replacing existing local data. For an existing exact-bound item conflict, resolve_conflict accepts kind, alcor_id (calendar) or todo_id (reminders), and choice keep_apple (local update) or keep_alcor (specific approval before Apple update). Missing, moved, ambiguous and unknown targets are not overwritten. To delete a task, use tasks/delete_todo with its todo_id, including tasks synced to Apple Reminders. Alcor opens the concrete deletion approval when it verifies the target. Report success only after receiving the result.',
+      description: 'Read or change Alcor local business data through the same services as the pages. Domains: tasks (hierarchy, dependencies, completion, recurrence, checklist, categories, reminders); calendar (events, categories, recurrence, date imports); bills (ledger, reversal, statements, CSV/XLSX export); briefing (generation, revisions, item actions, rules; uses already authorized sources); automation (catalog/list/create/edit/run/history/deleteInactive, for the Automation page). For an explicit desktop-owner request to manage automated briefing notifications, use briefing/push_settings: arguments {} reads, {channel:"wechat"} or {channel:"qq"} enables an already-authorized channel, and {channel:null} turns it off. This never sends a message. Load the matching Alcor skill for workflows and argument examples. If a method is unfamiliar, call catalog; tasks/calendar/bills/briefing accept arguments.method to return only that method. Do not guess payload/patch fields. Use these tools to carry out user instructions directly; pages show the same saved objects. Do not ask the user to switch pages to do supported operations. For automation, query catalog for timing and edit examples. For an Apple conflict where the Alcor item is missing, restore_local_item accepts kind (calendar/reminders) and identity (the local item ID). It restores only the missing Alcor item from its already selected Apple source, without writing Apple or replacing existing local data. For an existing exact-bound item conflict, resolve_conflict accepts kind, alcor_id (calendar) or todo_id (reminders), and choice keep_apple (local update) or keep_alcor (specific approval before Apple update). Missing, moved, ambiguous and unknown targets are not overwritten. To delete a task, use tasks/delete_todo with its todo_id, including tasks synced to Apple Reminders. Alcor opens the concrete deletion approval when it verifies the target. Report success only after receiving the result.',
       parameters: {
         domain: { type: 'string', enum: ['tasks', 'calendar', 'bills', 'briefing', 'apple', 'automation'], required: true },
         method: { type: 'string', required: true },
@@ -235,6 +238,15 @@ export function apply(ctx) {
           if (!header || header.origin === 'subagent' || header.parentSession || !personalTurn(execution.agent)) throw new Error('自动化管理需要用户主动发起。')
         }
         if (domain === 'briefing' && ['configure_sources', 'configure_source_groups', 'discover_sources', 'source_options'].includes(method)) throw new Error('请在简报设置中管理来源开关，账号和范围在对应插件中管理。')
+        if (domain === 'briefing' && method === 'push_settings') {
+          const authorize = () => {
+            const header = execution.agent?.session?.header
+            return !!header && header.origin !== 'subagent' && !header.parentSession && !execution.signal.aborted
+              && turnSource(execution.agent) === 'user' && turnSources.get(execution.agent).owner
+          }
+          if (!authorize()) throw new Error('仅主人在桌面主对话中可设置简报推送。')
+          return { result: await ctx.alcorOrganizer.briefingPushForAgent(args, authorize) }
+        }
         if (domain === 'briefing' && ['generate', 'resume_generation', 'cancel_generation'].includes(method)) {
           const header = execution.agent?.session?.header
           if (!header || header.origin === 'subagent' || header.parentSession || !personalTurn(execution.agent)) throw new Error('外部来源简报仅供用户主动发起，请使用已授权的手动简报入口。')

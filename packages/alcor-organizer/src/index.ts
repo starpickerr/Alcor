@@ -27,6 +27,11 @@ const spec = defineDomain({ name: 'alcor_organizer', version: 1, tables: {
 } })
 const briefingPushChannel = z.enum(['wechat', 'qq'])
 const briefingPushSettings = z.object({ selection: z.object({ channel: briefingPushChannel, grant: z.uuid() }).strict().nullable().optional() }).strict()
+const briefingGenerationSettings = briefingPushSettings.extend({ preferences: z.object({
+  task_prompt: z.string().optional(), task_target: z.enum(['new', 'new_once', 'current']).optional(),
+  task_workspace_id: z.string().optional(), time_zone: z.string().optional(),
+}).strict().optional() })
+const agentBriefingPush = z.object({ channel: briefingPushChannel.nullable().optional() }).strict()
 
 function assertCompatibleProfile(ctx) {
   const selected = ctx.get('profileContext')?.startedBundles
@@ -185,7 +190,9 @@ export default class Organizer extends TypertRemoteService {
       await this.refreshCalendarRange(input.arguments.start, input.arguments.end)
       return this.queryCalendarRange(input)
     }
-    if (input.domain === 'briefing' && input.method === 'push_settings') return this.briefingPushPreferences(input.arguments)
+    if (input.domain === 'briefing' && ['generation_settings', 'push_settings'].includes(input.method)) {
+      return this.briefingPushPreferences(input.arguments, input.method === 'generation_settings')
+    }
     if (input.domain === 'briefing' && input.method === 'generate') return this.startBriefing({ ...input.arguments, ...(input.requestId ? { requestId: input.requestId } : {}) })
     if (input.domain === 'briefing' && input.method === 'configure_sources') {
       const sources = schemas.briefingSources.parse(input.arguments.sources)
@@ -590,8 +597,8 @@ export default class Organizer extends TypertRemoteService {
     return this.briefingGenerator.wait(input.requestId)
   }
 
-  private briefingPushPreferences(request) {
-    const { selection } = briefingPushSettings.parse(request)
+  private briefingPushPreferences(request, includePreferences) {
+    const { selection, preferences } = includePreferences ? briefingGenerationSettings.parse(request) : { ...briefingPushSettings.parse(request), preferences: undefined }
     const call = this.ctx.invocation
     if (call?.peer?.principal?.kind !== 'owner' || call.signal.aborted || call.peer.signal.aborted) {
       throw new Error('仅 DSH 客户端所有者可设置简报推送。')
@@ -600,16 +607,29 @@ export default class Organizer extends TypertRemoteService {
       call.signal.throwIfAborted()
       call.peer.signal.throwIfAborted()
       const channels = this.ctx.get('dshMessageChannels')
-      let saved
-      if (selection === undefined) {
-        saved = await this.businessWorker.call('briefing_push_settings')
-      } else {
-        const target = selection && channels?.ownerReminderTarget?.(selection.channel)
-        if (selection && target?.grant !== selection.grant) throw new Error('通道授权已变化，请重新选择。')
-        saved = await this.businessWorker.call('briefing_push_settings', { value: selection ? { channel: selection.channel, target } : null })
-      }
+      const target = selection && channels?.ownerReminderTarget?.(selection.channel)
+      if (selection && target?.grant !== selection.grant) throw new Error('通道授权已变化，请重新选择。')
+      const result = await this.businessWorker.call('briefing_push_settings', { include_preferences: includePreferences, preferences,
+        ...(selection === undefined ? {} : { value: selection ? { channel: selection.channel, target } : null }) })
+      const saved = includePreferences ? result.push : result
       const grants = Object.fromEntries(briefingPushChannel.options.map(channel => [channel, channels?.ownerReminderTarget?.(channel)?.grant ?? null]))
-      return { channel: saved?.channel ?? null, grants, ...(saved && saved.target.grant !== grants[saved.channel] ? { revoked: true } : {}) }
+      return { channel: saved?.channel ?? null, grants, ...(saved && saved.target.grant !== grants[saved.channel] ? { revoked: true } : {}),
+        ...(includePreferences ? { preferences: result.preferences } : {}) }
+    })
+  }
+
+  // The tool supplies a live owner-turn check, not a caller-controlled recipient or grant.
+  briefingPushForAgent(request, authorize: () => boolean) {
+    const { channel } = agentBriefingPush.parse(request)
+    return this.serialize(async () => {
+      if (!authorize()) throw new Error('仅主人在桌面主对话中可设置简报推送。')
+      const channels = this.ctx.get('dshMessageChannels')
+      const target = channel && channels?.ownerReminderTarget?.(channel)
+      if (channel && !target) throw new Error('所选通道未绑定主人或未授权发送。')
+      const saved = await this.businessWorker.call('briefing_push_settings',
+        channel === undefined ? {} : { value: channel ? { channel, target } : null })
+      const current = saved && channels?.ownerReminderTarget?.(saved.channel)
+      return { channel: saved?.channel ?? null, ...(saved && current?.grant !== saved.target.grant ? { revoked: true } : {}) }
     })
   }
 
