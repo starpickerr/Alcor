@@ -157,10 +157,11 @@ export class RuntimeLogs {
   list(request) {
     const { query, level, outcome, category, source, before, since } = logSchemas[0].parse(request)
     const needle = query.toLocaleLowerCase()
+    const categories = category === 'diagnostic' ? ['failure', 'warn'] : [category]
     const matches = this.entries.map(projectLog).filter(row => (!since || row.time >= since)
       && (level === 'all' || (level === 'normal' ? row.level !== 'debug' : row.level === level))
       && (outcome === 'all' || row.outcome === outcome) && (!source || row.source === source)
-      && (!category || (category === 'error' ? row.level === 'error' : logCategory(row) === category))
+      && (!category || (category === 'error' ? row.level === 'error' : categories.includes(logCategory(row))))
       && (!needle || `${row.message} ${row.source}`.toLocaleLowerCase().includes(needle))).reverse()
     const remaining = before ? matches.filter(row => row.id < before) : matches
     const entries = remaining.slice(0, 100)

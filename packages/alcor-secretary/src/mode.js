@@ -2,12 +2,12 @@ import { spaceHook, spaceOf, sessionSpace, channelRoute } from './spaces.js'
 import {modeHook} from '../../alcor-plugin-info/src/assignments.js'
 const KEY = 'alcor.product-mode.v1'
 const modes = ['alcor', 'dsh']
-const oldPanels = { stella: 'alcor-tasks', 'stella-history': 'alcor-tasks', 'stella-attention': 'alcor-tasks', 'stella-agents': 'alcor-tasks', 'stella-sources': 'alcor-briefing', 'stella-tasks': 'alcor-tasks', 'stella-calendar': 'alcor-calendar', 'stella-briefing': 'alcor-briefing', 'stella-bills': 'alcor-bills', 'stella-schedules': 'alcor-schedules' }
+const oldPanels = { stella: 'alcor-tasks', 'stella-history': 'alcor-tasks', 'stella-attention': 'alcor-tasks', 'stella-agents': 'alcor-tasks', 'stella-sources': 'alcor-briefing', 'stella-tasks': 'alcor-tasks', 'stella-calendar': 'alcor-calendar', 'stella-briefing': 'alcor-briefing', 'stella-bills': 'alcor-bills', 'stella-schedules': 'alcor-schedules', 'alcor-logs': 'alcor-tasks' }
 export const legacyPanelIds = Object.keys(oldPanels)
 const retiredPanels = new Set(['alcor-qq-history', 'alcor-persona', 'alcor-channels'])
 export const canonicalPanel = panel => retiredPanels.has(panel) ? 'alcor-tasks' : Object.hasOwn(oldPanels, panel) ? oldPanels[panel] : panel
 export const sharedPanel = panel => canonicalPanel(panel)
-const ownPanels = new Set([...Object.values(oldPanels), 'alcor-logs', 'alcor-knowledge'])
+const ownPanels = new Set([...Object.values(oldPanels), 'alcor-knowledge'])
 export function startSecretarySession(ctx, prompt) {
   return ctx.uiWorkspace.startSession(undefined, {
     agentPreset: 'alcor',

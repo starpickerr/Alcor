@@ -150,7 +150,7 @@ with fresh_test_home("alcor-official-shared-") as temp, sync_playwright() as pw:
         page.get_by_role("button", name="清单管理", exact=True).click()
         expect(page.get_by_role("dialog", name="清单管理", exact=True)).to_be_visible()
         try:
-            rail.get_by_role("button", name="日志", exact=True).click(trial=True, timeout=1000)
+            rail.get_by_role("button", name="日程", exact=True).click(trial=True, timeout=1000)
         except PlaywrightTimeout:
             pass
         else:

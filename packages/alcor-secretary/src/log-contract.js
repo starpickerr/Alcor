@@ -21,7 +21,7 @@ export const logViewEntry = logEntry.extend({
 export const logSchemas = [
   z.object({ query: z.string().trim().max(200).default(''), level: z.enum(['normal', 'all', 'error', 'warn', 'info', 'debug']).default('all'),
     outcome: z.enum(['all', 'success', 'failure']).default('all'),
-    category: z.enum(logCategories).optional(),
+    category: z.enum([...logCategories, 'diagnostic']).optional(),
     source: z.string().max(100).default(''), before: z.number().int().positive().optional(),
     since: z.string().datetime().optional(),
   }).strict(),

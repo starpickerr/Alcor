@@ -233,7 +233,7 @@ test('a destination appearing during migration takes precedence', () => {
 
 test('every legacy owned panel maps once while unrelated host panels remain unchanged', () => {
   const aliases = { stella: 'alcor-tasks', 'stella-history': 'alcor-tasks', 'stella-attention': 'alcor-tasks', 'stella-agents': 'alcor-tasks', 'stella-sources': 'alcor-briefing',
-    'stella-tasks': 'alcor-tasks', 'stella-calendar': 'alcor-calendar', 'stella-briefing': 'alcor-briefing', 'stella-bills': 'alcor-bills', 'stella-schedules': 'alcor-schedules' }
+    'stella-tasks': 'alcor-tasks', 'stella-calendar': 'alcor-calendar', 'stella-briefing': 'alcor-briefing', 'stella-bills': 'alcor-bills', 'stella-schedules': 'alcor-schedules', 'alcor-logs': 'alcor-tasks' }
   assert.deepEqual(new Set(legacyPanelIds), new Set(Object.keys(aliases)))
   for (const [old, current] of Object.entries(aliases)) {
     assert.equal(canonicalPanel(old), current)
@@ -351,6 +351,8 @@ test('host main slots register new panels and legacy aliases with equivalent des
   }
   assert.equal(calls.some(row => row.key === 'schedules'), false)
   assert.equal(calls.some(row => row.name === 'settings.section' && row.id === 'alcor'), false)
+  assert.equal(calls.filter(row => row.name === 'settings.section' && row.id === 'alcor-diagnostics').length, 1)
+  assert.equal(calls.find(row => row.key === 'alcor-logs')?.inject().view, 'alcor-tasks')
   for (const key of ['stella-schedules','alcor-schedules']) assert.equal(calls.filter(row=>row.key===key).length,1)
   const previous = globalThis.__ALCOR_CLIENT_SHELL__
   try {
@@ -367,6 +369,7 @@ test('host main slots register new panels and legacy aliases with equivalent des
   }
   assert.equal(calls.find(row => row.key === 'schedules').inject().scope, 'all')
   assert.equal(calls.filter(row => row.name === 'settings.section' && row.id === 'alcor').length, 1)
+  assert.equal(calls.filter(row => row.name === 'settings.section' && row.id === 'alcor-diagnostics').length, 1)
 })
 
 
