@@ -36,22 +36,27 @@ test('item-bound channel reminders survive Apple writes, respect completion and 
 
   function makeDue(file) {
     const db = new DatabaseSync(join(root, file))
-    try { db.prepare('UPDATE channel_reminders SET due_at=?').run(new Date(Date.now() - 30_000).toISOString()) }
+    try {
+      const due = db.prepare('UPDATE channel_reminders SET due_at=? WHERE channel=?')
+      due.run(new Date(Date.now() - 60_000).toISOString(), 'qq')
+      due.run(new Date(Date.now() - 30_000).toISOString(), 'wechat')
+    }
     finally { db.close() }
   }
   makeDue('tasks.sqlite3')
   makeDue('calendar.sqlite3')
 
-  const sent = []
+  const sent = [], diagnostics = []
   let offline = true
   const messages = { sendOwnerReminder: async (channel, target, text, id) => {
     sent.push({ channel, target, text, id })
-    return { delivery: channel === 'qq' ? 'unknown' : offline ? 'offline' : 'sent' }
+    if (channel === 'qq') throw Error('transport lost confirmation')
+    return { delivery: offline ? 'offline' : 'sent' }
   } }
   const delivery = new ReminderDelivery(worker, {
     send: () => assert.fail('no desktop alert'), channels: () => messages, serialize: work => work(),
     checkApple: async domain => ({ completed: domain === 'tasks' }),
-    diagnostic: message => assert.fail(message),
+    diagnostic: message => diagnostics.push(message),
   })
   await delivery.tick()
   assert.deepEqual(sent, [], 'an Apple category alone does not confirm the native item')
@@ -59,6 +64,7 @@ test('item-bound channel reminders survive Apple writes, respect completion and 
   await bind('calendar', 'item', event.id, { apple_id: 'native-event', group_id: 'calendar' })
   await delivery.tick()
   assert.deepEqual(sent.map(row => row.channel).sort(), ['qq', 'wechat'])
+  assert.equal(diagnostics.length, 1, 'a failed attempt does not block the next due reminder')
   assert.deepEqual(sent.map(row => row.target), [owner, owner])
   assert.ok(sent.every(row => row.text === '日程提醒：Appointment'))
   offline = false
