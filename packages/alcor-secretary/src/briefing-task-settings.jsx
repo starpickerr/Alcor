@@ -70,7 +70,9 @@ export function BriefingTaskSettings({ api, workspaces, currentSession, zoneInpu
           options={draft.task_target === 'current' ? [{ value: '', label: currentWorkspace?.title || '当前对话所在工作区' }] : [{ value: '', label: '当前工作区' }, ...list.items.map(item => ({ value: item.workspaceId, label: item.title }))]}
           onChange={task_workspace_id => setDraft({ ...draft, task_workspace_id })} />
         <TaskOption label="自动化简报推送" disabled={busy}
-          description={settings.revoked && pushSelection === undefined ? '通道授权有变，请重新选择。' : '仅自动化成功保存后通知。'}
+          description={settings.requiresChannelUpdate ? '更新信息通道插件后可发送正文。'
+            : settings.revoked && pushSelection === undefined ? '通道授权有变，请重新选择。'
+              : '仅在自动化成功保存后，以纯文本发送正文。'}
           value={(pushSelection === undefined ? settings.channel : pushSelection?.channel) ?? ''}
           options={[
             { value: '', label: '关闭' },
