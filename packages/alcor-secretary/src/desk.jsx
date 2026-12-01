@@ -4,7 +4,7 @@ import { Notice } from './notice.jsx'
 import { BearLogo } from './bear-logo.jsx'
 import { SectionToggle, WorkspaceToggle, useSidebarSection } from './sidebar-sections.jsx'
 import React, { useEffect, useRef, useState } from 'react'
-import { Button, useModalLayer, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconPluginPinwheelOutlineRegular, IconClockOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, useModalLayer, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconPluginPinwheelOutlineRegular, IconFlatListOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { BusinessDesk, applicationViews } from './business.jsx'
 import { BriefingWorkspace } from './briefing.jsx'
 import { canonicalPanel } from './mode.js'
@@ -37,7 +37,7 @@ export function SecretarySidebar({ collapsed, drawer, width, navigate, startSess
   const panel = usePanelInfo(value => value.activePanelId)
   const canManagePlugins = useRemoteAccess('pluginManager/listBundles')
   const applications = [...applicationViews]
-  const system = [{ id: 'alcor-logs', label: '日志', icon: IconClockOutlineRegular }]
+  const system = [{ id: 'alcor-logs', label: '日志', icon: IconFlatListOutlineRegular }]
   if (canManagePlugins) system.push({ id:'plugins', label:'插件', icon:IconPluginPinwheelOutlineRegular })
   const [error, setError] = useState('')
   const sidebar = useRef()
@@ -92,12 +92,19 @@ export function ApplicationRail({navigate, startSession, usePanelInfo, pluginPan
         <PluginPanels source={pluginPanels} wide={false} panel={panel} navigate={navigate} only="dsh-message-channel"/>
       </div>
       <div className="alcor-nav-group" role="group" aria-label="系统">
-        {action({id: 'alcor-logs', label: '日志', icon: IconClockOutlineRegular})}
+        {action({id: 'alcor-logs', label: '日志', icon: IconFlatListOutlineRegular})}
       </div>
     </nav>
     {error && <Notice tone="error" role="alert">{error}</Notice>}
     <WorkspaceToggle nav={nav}/>
   </aside>
+}
+
+function MessageChannelIcon({ size }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3.5 4h13A1.5 1.5 0 0 1 18 5.5v7A1.5 1.5 0 0 1 16.5 14H9l-4.5 3v-3h-1A1.5 1.5 0 0 1 2 12.5v-7A1.5 1.5 0 0 1 3.5 4Z" />
+    <path d="M6 8h8M6 11h5" />
+  </svg>
 }
 
 export function PluginPanels({source, wide, panel, navigate, only}) {
@@ -107,7 +114,7 @@ export function PluginPanels({source, wide, panel, navigate, only}) {
   if (!panels.length) return null
   return <>{panels.map(row=>{
     const label=typeof row.label==='function' ? row.label() : row.label ?? row.id
-    const Icon = row.id === 'dsh-message-channel' ? IconNewChatOutlineRegular : IconPluginPinwheelOutlineRegular
+    const Icon = row.id === 'dsh-message-channel' ? MessageChannelIcon : IconPluginPinwheelOutlineRegular
     return <button type="button" key={row.id} title={label} aria-label={label} aria-current={panel===row.id?'page':undefined} onClick={()=>navigate(row.id)}>
       <Icon size={only ? 21 : 18} />{wide && <span>{label}</span>}
     </button>
