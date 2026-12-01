@@ -2,7 +2,7 @@
 
 ## 四插件开发与打包
 
-Windows x64 使用官方 DSH Desktop `0.2.2-rc.5`、Node.js 24.9 以上和 Conda 的 Python 3.12 环境。把 `dsh-email`、`dsh-fudan-elearning` 与 `dsh-chatgpt` 放在 Alcor 检出目录旁。邮件和 eLearning 的构建输入由各自的 `requirements.lock` 与 Alcor 的来源清单核对。
+Windows x64 使用官方 DSH Desktop `0.2.2-rc.5`、Node.js 24.9 以上和 Conda 的 Python 3.12 环境。把 `dsh-email` 和 `dsh-fudan-elearning` 放在 Alcor 检出目录旁。邮件和 eLearning 的构建输入由各自的 `requirements.lock` 与 Alcor 的来源清单核对。可选的 [ChatGPT 上游插件](https://github.com/WSL043/dsh-codex-subscription)从 npm 安装，不参与本地打包。
 
 在 Alcor 根目录用 PowerShell 构建。邮件和 eLearning 的 Windows 安装包各包含一个冻结后的 MCP 程序。
 
@@ -13,14 +13,11 @@ python -m pip install PyInstaller==6.22.3
 npm ci --force --ignore-scripts
 npm ci --prefix ../dsh-email/plugin
 npm ci --prefix ../dsh-fudan-elearning/plugin
-npm ci --prefix ../dsh-chatgpt
 npm run product:pack
 npm run product:sources:pack
-$artifacts = (Resolve-Path .local/artifacts).Path
-npm pack ../dsh-chatgpt --pack-destination $artifacts
 ```
 
-在 DSH 的插件页选择 `.local/artifacts` 中对应的 `.tgz` 安装。使用 [Windows 四插件测试](tests/windows-plugin-integration.py) 可在隔离 Profile 检查四包共存、MCP 子进程和 ChatGPT 的模拟授权，并验证重启前后的账户状态。
+在 DSH 的插件页选择 `.local/artifacts` 中对应的 `.tgz` 安装。ChatGPT 使用包名 `dsh-codex-subscription@3.2.36` 安装。使用 [Windows 四插件测试](tests/windows-plugin-integration.py) 可在隔离 Profile 检查四包共存、MCP 子进程、Codex 插件加载与重启恢复，不触发真实账号授权。
 
 ## 2026-11-24 develop 适配
 

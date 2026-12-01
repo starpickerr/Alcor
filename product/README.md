@@ -2,7 +2,7 @@
 
 Alcor 作为原生插件运行在官方 DSH Desktop 中。宿主版本与产物身份以[客户端版本清单](desktop-release.lock.json)为准，插件各自发布版本。[DSH 0.2.2-rc.5 兼容验证](compatibility/dsh-0.2.2-rc.5.md) · [插件版本与发布](releases.md)。
 
-ChatGPT 订阅模型由独立的 DSH 插件提供，可在同一 Profile 的 Alcor 和 DSH 对话中使用。[dsh-chatgpt](https://github.com/starpickerr/dsh-chatgpt)
+ChatGPT 订阅是可选的第三方 DSH 集成：从上游 npm 安装 [dsh-codex-subscription](https://github.com/WSL043/dsh-codex-subscription)，在「设置 → Codex 订阅」登录后，可在同一 Profile 的 Alcor 和 DSH 对话中选择 Codex 模型。不导入其他插件的凭据。
 
 启动 DSH 后，左侧图标栏提供 Alcor 应用与日志。相邻的 DSH 侧栏提供原生会话、工作区、插件和设置。安装信息通道插件后，其入口与事务等应用并列。
 

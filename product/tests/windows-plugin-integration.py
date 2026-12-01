@@ -1,6 +1,5 @@
-"""Install four local archives on pinned Windows DSH with synthetic accounts."""
+"""Verify co-installation of three Alcor archives and the upstream Codex subscription plugin."""
 import argparse
-import importlib.util
 import json
 import tempfile
 from pathlib import Path
@@ -14,24 +13,9 @@ def call(page, endpoint, **request):
     return rpc(page, endpoint, {'request': request})
 
 
-def chatgpt_fixture(home, profile):
-    tests = ROOT.parent / 'dsh-chatgpt/tests'
-    spec = importlib.util.spec_from_file_location('chatgpt_desktop_check', tests / 'chatgpt-desktop-check.py')
-    checks = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(checks)
-    (home / 'dsh/synthetic-plan.json').write_text('{}', encoding='utf-8')
-    transport = json.dumps(str(tests / 'fixtures/chatgpt-plan.mjs'))
-    (profile / 'cordis.patch.yml').write_text(
-        f'- insert:\n    - id: synthetic-plan-transport\n      name: {transport}\n'
-        '- id: ui-settings-models\n  config:\n    credentialOnboarding: false\n',
-        encoding='utf-8',
-    )
-    return checks
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('app', 'secretary', 'mail', 'elearning', 'chatgpt'):
+    for name in ('app', 'secretary', 'mail', 'elearning'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--artifacts', type=Path, default=ROOT / '.local/windows-four-plugin-integration')
     args = parser.parse_args()
@@ -46,11 +30,11 @@ def main():
     profile.mkdir(parents=True)
     (profile / 'package.json').write_text(json.dumps({'private': True, 'dsh': {'profile': {
         'bundles': ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']}}}), encoding='utf-8')
-    checks = chatgpt_fixture(home, profile)
     plugin_cli, _ = profile_commands(app, home, env)
-    names = ('secretary', 'mail', 'elearning', 'chatgpt')
+    names = ('secretary', 'mail', 'elearning')
     for name in names:
         plugin_cli('add', getattr(args, name).resolve(strict=True), '--ignore-scripts')
+    plugin_cli('add', 'dsh-codex-subscription@3.2.36', '--save-exact', '--ignore-scripts')
 
     with sync_playwright() as pw:
         with desktop(pw, app, home, env, 'four-plugins') as page:
@@ -58,6 +42,8 @@ def main():
             for name in names:
                 plugin = catalog['@alcor/' + name]
                 assert not plugin.get('error'), plugin
+            plugin = catalog['dsh-codex-subscription']
+            assert plugin['version'] == '3.2.36' and plugin['enabled'] and not plugin.get('error'), plugin
             switch(page, 'DeepSeek Harness', 'Alcor')
             expect(page.get_by_role('heading', name='事务', exact=True)).to_be_visible()
             assert isinstance(call(page, 'alcorOrganizer/business', domain='tasks', method='list_todos'), list)
@@ -71,27 +57,19 @@ def main():
             assert school['installed'] and not school['configured']
             school = call(page, 'alcorSchool/saveElearningAccount', username='fixture', password='synthetic-school-only')
             assert school['connected'], school
-            assert not call(page, 'alcorChatgpt/accountState')['accounts']
-            checks.login(page, home)
-            assert 'plan-test' in checks.model_catalog(page)
             switch(page, 'Alcor', 'DeepSeek Harness')
             assert call(page, 'alcorMail/state')['connected']
             assert call(page, 'alcorSchool/elearningAccount')['connected']
-            assert 'plan-test' in checks.model_catalog(page)
         with desktop(pw, app, home, env, 'four-plugins-restart') as page:
             email = call(page, 'alcorMail/state')
             assert email['connected']
             assert call(page, 'alcorSchool/elearningAccount')['connected']
-            account = call(page, 'alcorChatgpt/accountState')['activeId']
-            assert account and 'plan-test' in checks.model_catalog(page)
             call(page, 'alcorMail/removeAccount', expectedRevision=email['revision'], id=email['accounts'][0]['id'])
             call(page, 'alcorSchool/removeElearningAccount')
-            call(page, 'alcorChatgpt/signOut', accountId=account)
             assert not call(page, 'alcorMail/state')['configured']
             assert not call(page, 'alcorSchool/elearningAccount')['configured']
-            assert 'plan-test' not in checks.model_catalog(page)
-    print('PASS: all four archives on official Windows DSH, both modes, frozen MCP connections, '
-          'synthetic ChatGPT authorization and model catalog, and persistence and revocation across restart.')
+    print('PASS: four plugins on official Windows DSH, both modes, frozen MCP connections, '
+          'upstream Codex bundle loading, and connector restart persistence.')
 
 
 if __name__ == '__main__':

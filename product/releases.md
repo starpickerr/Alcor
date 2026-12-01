@@ -9,3 +9,19 @@ DSH 更新后，先核对官方签名、版本与 app.asar 身份，再运行源
 复用[宿主兼容检查](tests/host-compatibility.test.mjs)和[升级检查](tests/upgrade-compatibility-check.py)。做包含秘书、Apple、eLearning、邮件的整套升级验证时，用 `ALCOR_CURRENT_ARTIFACTS` 指向本轮四个归档，`ALCOR_PREVIOUS_ARTIFACTS` 指向对应旧归档；其余程序与输出环境变量见[产品说明](README.md)。
 
 仅因 DSH 更新而无需改包时，补充兼容验证记录；涉及接口适配或精确支持范围变更时，由受影响的插件各自发布新版本。不同平台的实际验证不能互相替代。
+
+## DSH 原生版本卡
+
+公开更新源只收录 Alcor、Apple 同步、邮件和 eLearning。安装包挂在各仓库的 GitHub Releases，`plugin-registry` 分支只保存 npm 版本元数据。信息通道不发布到这个分支；ChatGPT 订阅插件直接从上游 npm 安装和更新。
+
+macOS Apple Silicon 用户在目标 DSH Profile 的 `.npmrc` 中设置下面这一行；其他 npm 包仍使用原有源：
+
+```ini
+@alcor:registry=https://raw.githubusercontent.com/starpickerr/Alcor/refs/heads/plugin-registry/macos-arm64/
+```
+
+用包名和精确版本从仓库安装，例如在 DSH「插件 → 添加插件」中输入 `@alcor/secretary@0.1.178`。已有 `file:` 安装需一次改为同包名的仓库安装，不先卸载。之后在插件详情的「版本」检查并手动更新；不接管 DSH 客户端自身的更新。未适配的平台不使用此索引。
+
+新增版本：公开对应 GitHub Release 并核对附件后，将该 Release 的 API JSON 和**同一份归档**交给 [索引脚本](../scripts/product/index-public-release.py)（Python 3.11+）：`python3 scripts/product/index-public-release.py <registry checkout>/macos-arm64 <archive> <release.json>`。核对差异只增加对应包的版本，再推送 `plugin-registry` 分支。已上线的版本不替换字节。
+
+原生升级验收：指定已通过签名校验的 `STELLA_CHECK_DESKTOP_APP`，执行 `python3 product/tests/registry_upgrade_check.py --pair <old.tgz> <new.tgz>`。可重复指定 `--pair`；[升级检查](tests/registry_upgrade_check.py)在临时 Profile 中实际点版本卡升级、重启及保留状态，不使用个人凭据。
