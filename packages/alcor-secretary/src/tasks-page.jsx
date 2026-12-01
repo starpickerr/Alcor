@@ -28,7 +28,6 @@ export function TasksPage({ commitDelete, records, edit, toggle, mutate, api, re
   const [tag, setTag] = useState('all')
   const [sort, setSort] = useState('date')
   const [childTitle, setChildTitle] = useState('')
-  const [quickTitle, setQuickTitle] = useState('')
   const [expansion, setExpansion] = useState({ scope: '', values: {} })
   const [addingChild, setAddingChild] = useState(false)
   const addChildButton = useRef(null)
@@ -53,7 +52,6 @@ export function TasksPage({ commitDelete, records, edit, toggle, mutate, api, re
   const tags = item => arrayValue(item.business?.tags)
   const focused = focusedTaskRecords(records)
   const selectedList = categories.find(group => group.id === list)
-  const listBlocked = selectedList?.apple?.can_modify === false || !!selectedList?.apple_pending?.length
   const inList = focused.filter(item => list === 'all' || item.business?.category_id === list)
   useEffect(() => { if (list !== 'all' && !selectedList) setList('all') }, [list, selectedList])
   const ordered = [...focused].sort((left, right) => sort === 'title' ? left.title.localeCompare(right.title, 'zh-CN') : sort === 'created' ? right.createdAt.localeCompare(left.createdAt) : (taskDate(left) || '9999').localeCompare(taskDate(right) || '9999') || left.createdAt.localeCompare(right.createdAt))
@@ -80,20 +78,6 @@ export function TasksPage({ commitDelete, records, edit, toggle, mutate, api, re
     const item = typeof target === 'string' ? records.find(record => record.id === target) : target
     select(item, item ? () => requestDelete(item) : undefined, trigger)
     setChildTitle('')
-  }
-  async function quickAdd(event) {
-    event.preventDefault()
-    if (!quickTitle.trim() || busy || listBlocked) return
-    const planned = view === 'today' && !selectedList?.apple
-    const saved = await mutate('create_todo', { payload: {
-      title: quickTitle.trim(),
-      ...(selectedList ? { category_id: selectedList.id } : {}),
-      ...(planned ? { planned_on: localDate(now), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } : {}),
-    } })
-    if (saved) {
-      setQuickTitle('')
-      if (!planned || !saved.planned_on) setView('all')
-    }
   }
   const removeDialog = <Modal open={!!removing} title="删除事务" closeLabel="关闭" onClose={() => { if (!busy) setRemoving(null) }} className="alcor-editor-dialog"><div className="alcor-task-delete-confirm"><p>确定删除「{removing?.title}」？</p><Notice tone="warning">{removing && taskDeleteMessage(removing)}</Notice><DeletePreview state={deletePreview} />{removeError && <Notice tone="error">{removeError}</Notice>}<div className="alcor-actions"><Button variant="outline" disabled={busy} onClick={() => setRemoving(null)}>取消</Button><Button variant="primary" disabled={busy || !deletePreview.plan} onClick={async () => { if (await commitDelete(deletePreview.plan.ticket)) { setRemoving(null); if (current?.id === removing.id || selectedRecord && recordId(selectedRecord) === removing.id) open(null) } else setRemoveError('删除未完成，请先核对 Apple 和本地状态，勿重复提交。') }}>继续确认</Button></div></div></Modal>
   function requestDelete(item) { setRemoveError(''); setRemoving({...item,id:recordId(item)}) }
@@ -192,7 +176,6 @@ export function TasksPage({ commitDelete, records, edit, toggle, mutate, api, re
       <div className="alcor-task-list-heading"><h2>{selectedList?.display_name ?? selectedList?.name ?? views.find(([key]) => key === view)?.[1]}</h2>{view === 'today' && <time dateTime={localDate(now)}>{now.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })} · {now.toLocaleDateString('zh-CN', { weekday: 'short' })}</time>}{view !== 'today' && <span>{filtered.length} 项</span>}</div>
       <SegmentedControl className="alcor-task-tabs" id="task-view" label="事务视图" value={view} onChange={setView} options={views.map(([value, label]) => ({ value, label }))} />
       <div className="alcor-task-filters"><Input icon={<IconSearchOutlineRegular size={16} />} aria-label="搜索事务" placeholder="搜索事务" value={search} onChange={event => setSearch(event.target.value)} /><select aria-label="标签筛选" value={tag} onChange={event => setTag(event.target.value)}><option value="all">全部标签</option>{[...new Set(records.flatMap(tags))].map(name => <option key={name}>{name}</option>)}</select><select aria-label="事务排序" value={sort} onChange={event => setSort(event.target.value)}><option value="date">按日期</option><option value="title">按名称</option><option value="created">按创建时间</option></select></div>
-      <form className="alcor-task-quick-add" aria-label="快速添加事务" onSubmit={quickAdd}><Input icon={<IconPlusOutlineRegular size={17} />} aria-label="快速添加事务" placeholder={listBlocked ? selectedList?.apple_pending?.length ? '清单有待处理操作' : '此清单只读，请在 Apple 中编辑' : '添加事务…'} value={quickTitle} onChange={event => setQuickTitle(event.target.value)} disabled={busy || listBlocked} /><Button type="submit" variant="ghost" size="sm" disabled={busy || !quickTitle.trim() || listBlocked}>添加事务</Button></form>
       <div id={`task-view-${view}-panel`} role="tabpanel" aria-labelledby={`task-view-${view}`}>
         {sections.map(({ group, label, rows }) => rows.length > 0 && <section className="alcor-task-group" data-group={group} key={group}><h2>{label} <small>{view === 'all' ? `${rows.length} 组` : `${rows.reduce((count, node) => count + node.matchCount, 0)} 项`}</small></h2><ul className="alcor-task-list">{rows.map(node => treeRow(node, group))}</ul></section>)}
         {!loading && !filtered.length && <Empty mascot={!error && !records.length} icon={<IconCheckOutlineRegular size={26} />} title={!records.length ? '还没有事务' : search.trim() || tag !== 'all' ? '没有符合条件的事务' : ({ today: '今天暂无事务', plan: '暂无后续计划', completed: '暂无已完成事务' }[view] || '此清单暂无事务')} />}

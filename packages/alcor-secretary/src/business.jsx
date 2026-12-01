@@ -4,7 +4,7 @@ import { OrganizerDetails } from './organizer-details.jsx'
 import { recordClipboardText, recordEditTarget, recordId, recordRepeats } from './organizer-actions.js'
 import { taskCompletion } from './task-focus.js'
 import React, { useEffect, useRef, useState } from 'react'
-import { Button, Modal, IconUsersOutlineRegular, IconFolderOpenRegular, IconChecklistOutlineRegular, IconDeliverDocRegular, IconAlarmClockOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, Menu, MenuItemButton, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Modal, IconUsersOutlineRegular, IconFolderOpenRegular, IconChecklistOutlineRegular, IconDeliverDocRegular, IconAlarmClockOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives'
 import { localDate, taskMatches } from './presentation.js'
 import { BillsPage, BillEditor } from './bills.jsx'
 import { TasksPage } from './tasks-page.jsx'
@@ -55,7 +55,6 @@ export function BusinessDesk({ view, api, currentSession, startSession, openSess
   useEffect(() => { setDetails(null) },[view])
   const [categories, setCategories] = useState([])
   const [taskCategories, setTaskCategories] = useState([])
-  const [creationMenu, setCreationMenu] = useState(false)
   const [creationType, setCreationType] = useState('event')
   const [calendarManage, setCalendarManage] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -94,7 +93,7 @@ export function BusinessDesk({ view, api, currentSession, startSession, openSess
     if (['event','task'].includes(kind) && editor !== null && editorDirty) {setPendingPanelAction({apply:action});return}
     action()
   }
-  function create(day, hour = 9, type = kind) { requestPanel(() => {setDetails(null); setCreationType(type); setCreationMenu(false); const start = day ? new Date(`${day}T${String(hour).padStart(2, '0')}:00`) : null; setEditor(start ? { title: '', details: '', start: localTime(start), end: localTime(new Date(start.getTime() + 3600000)), allDay: false } : {}) }) }
+  function create(day, hour = 9) { requestPanel(() => {setDetails(null); setCreationType(kind); const start = day ? new Date(`${day}T${String(hour).padStart(2, '0')}:00`) : null; setEditor(start ? { title: '', details: '', start: localTime(start), end: localTime(new Date(start.getTime() + 3600000)), allDay: false } : {}) }) }
   const mutate = (domain, method, arguments_, success) => run(() => api.business({ domain, method, arguments: arguments_, requestId: crypto.randomUUID() }), success)
   const commitDelete = async ticket => { const result = await run(() => api.commitPageDelete({ ticket }), '已删除'); if (result?.status === 'needs_review') setNotice(result.message || '删除结果尚未确认，请先核对。'); else if (result?.pending) setNotice('删除已确认，等待同步；可在 Apple 同步中取消此次操作。'); else if (result?.apple_unchanged) setNotice('已停止导入并删除本地分类，Apple 内容未改动。'); return result }
   function inspect(record, remove, viewTree, trigger) {requestPanel(() => {if (trigger?.isConnected) panelTrigger.current=trigger.matches('button,[tabindex]') ? trigger : trigger.querySelector('button');setEditor(null);setError('');setDetails({record,remove,viewTree})})}
@@ -171,7 +170,7 @@ export function BusinessDesk({ view, api, currentSession, startSession, openSess
       <Button className="alcor-icon-action" variant="ghost" aria-label="刷新" title="刷新" onClick={() => { setError(''); void refresh() }}><IconRefreshOutlineRegular size={16} /></Button>
       {kind === 'event' && <><Button variant="outline" disabled={busy} onClick={() => setCalendarManage('categories')}>分类管理</Button></>}
       {kind === 'task' && <Button variant="outline" disabled={busy} onClick={() => setCalendarManage('task-categories')}>清单管理</Button>}
-      {kind === 'event' && <Menu open={creationMenu} onClose={() => setCreationMenu(false)} portal autoFocus anchor={<Button variant="primary" aria-label="新建" aria-haspopup="menu" aria-expanded={creationMenu} onClick={() => setCreationMenu(!creationMenu)}><IconPlusOutlineRegular size={20} /></Button>}><MenuItemButton onSelect={() => create(undefined, 9, 'event')}>新建日程</MenuItemButton><MenuItemButton onSelect={() => create(undefined, 9, 'task')}>新建事务</MenuItemButton></Menu>}
+      {kind === 'event' && <Button variant="primary" onClick={() => create()}>新建日程</Button>}
       {primary && <Button variant="primary" icon={<IconPlusOutlineRegular size={16} />} onClick={newItem}>{primary}</Button>}
     </div></header>
     <div className="alcor-page-feedback">{loading && <Notice role="status">正在读取已保存记录…</Notice>}{error && <Notice tone="error" role="alert" className="alcor-error">{error}</Notice>}{notice && <Notice tone="success" role="status">{notice}</Notice>}</div>

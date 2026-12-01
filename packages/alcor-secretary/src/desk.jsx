@@ -88,7 +88,7 @@ export function ApplicationRail({navigate, startSession, usePanelInfo, pluginPan
         <BearLogo size={30}/>
       </button>
       <div className="alcor-nav-group" role="group" aria-label="应用">
-        {applicationViews.map(action)}
+        {applicationViews.filter(item => item.id !== 'alcor-schedules').map(action)}
         <PluginPanels source={pluginPanels} wide={false} panel={panel} navigate={navigate} only="dsh-message-channel"/>
       </div>
       <div className="alcor-nav-group" role="group" aria-label="系统">
