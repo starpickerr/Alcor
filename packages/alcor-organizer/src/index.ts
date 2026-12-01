@@ -607,13 +607,16 @@ export default class Organizer extends TypertRemoteService {
       call.signal.throwIfAborted()
       call.peer.signal.throwIfAborted()
       const channels = this.ctx.get('dshMessageChannels')
+      const supportsBriefing = typeof channels?.sendOwnerBriefing === 'function'
+      if (selection && !supportsBriefing) throw new Error('请先安装或更新信息通道插件，以发送简报正文。')
       const target = selection && channels?.ownerReminderTarget?.(selection.channel)
       if (selection && target?.grant !== selection.grant) throw new Error('通道授权已变化，请重新选择。')
       const result = await this.businessWorker.call('briefing_push_settings', { include_preferences: includePreferences, preferences,
         ...(selection === undefined ? {} : { value: selection ? { channel: selection.channel, target } : null }) })
       const saved = includePreferences ? result.push : result
-      const grants = Object.fromEntries(briefingPushChannel.options.map(channel => [channel, channels?.ownerReminderTarget?.(channel)?.grant ?? null]))
-      return { channel: saved?.channel ?? null, grants, ...(saved && saved.target.grant !== grants[saved.channel] ? { revoked: true } : {}),
+      const grants = Object.fromEntries(briefingPushChannel.options.map(channel => [channel, supportsBriefing ? channels.ownerReminderTarget?.(channel)?.grant ?? null : null]))
+      return { channel: saved?.channel ?? null, grants, ...(channels && !supportsBriefing ? { requiresChannelUpdate: true } : {}),
+        ...(supportsBriefing && saved && saved.target.grant !== grants[saved.channel] ? { revoked: true } : {}),
         ...(includePreferences ? { preferences: result.preferences } : {}) }
     })
   }
@@ -624,23 +627,27 @@ export default class Organizer extends TypertRemoteService {
     return this.serialize(async () => {
       if (!authorize()) throw new Error('仅主人在桌面主对话中可设置简报推送。')
       const channels = this.ctx.get('dshMessageChannels')
+      const supportsBriefing = typeof channels?.sendOwnerBriefing === 'function'
+      if (channel && !supportsBriefing) throw new Error('请先安装或更新信息通道插件，以发送简报正文。')
       const target = channel && channels?.ownerReminderTarget?.(channel)
       if (channel && !target) throw new Error('所选通道未绑定主人或未授权发送。')
       const saved = await this.businessWorker.call('briefing_push_settings',
         channel === undefined ? {} : { value: channel ? { channel, target } : null })
       const current = saved && channels?.ownerReminderTarget?.(saved.channel)
-      return { channel: saved?.channel ?? null, ...(saved && current?.grant !== saved.target.grant ? { revoked: true } : {}) }
+      return { channel: saved?.channel ?? null, ...(channels && !supportsBriefing ? { requiresChannelUpdate: true } : {}),
+        ...(supportsBriefing && saved && current?.grant !== saved.target.grant ? { revoked: true } : {}) }
     })
   }
 
   // Host-only: the public briefing RPC's trigger is a placement hint, not send authority.
   async generateScheduledBriefing(request, messageIds: readonly string[]) {
     const record = await this.generateBriefing(request)
+    if (!record.body.trim()) return record
     try {
       const delivery = await this.serialize(async () => {
         const saved = await this.businessWorker.call('briefing_push_settings')
         const channels = this.ctx.get('dshMessageChannels')
-        if (!saved || !channels?.sendOwnerReminder || !messageIds.length) return
+        if (!saved || !channels?.sendOwnerBriefing || !messageIds.length) return
         // Schedule change notices use the same source kind, but have no delivery receipt.
         const tasks = await this.ctx.schedule.catalog()
         if (!tasks.some(({ lastDelivery }) => lastDelivery && lastDelivery.targetSessionId === request.parentSessionId
@@ -651,8 +658,11 @@ export default class Organizer extends TypertRemoteService {
         return { channels, ...saved }
       })
       if (delivery) {
-        const outcome = await delivery.channels.sendOwnerReminder(delivery.channel, delivery.target, '今日简报已生成，可在 Alcor 的「简报」中查看。', request.requestId)
-        if (outcome.delivery !== 'sent') this.ctx.logger('alcor-briefing').warn('简报已保存，但通道未确认推送成功，不会自动重发。')
+        const outcome = await delivery.channels.sendOwnerBriefing(delivery.channel, delivery.target, record.body, request.requestId)
+        if (outcome.delivery !== 'sent') {
+          const progress = outcome.totalParts ? `（确认 ${outcome.deliveredParts}/${outcome.totalParts} 段）` : ''
+          this.ctx.logger('alcor-briefing').warn(`简报已保存，但通道未确认完整送达${progress}，不会自动重发。`)
+        }
       }
     } catch {
       this.ctx.logger('alcor-briefing').warn('简报已保存，但通道推送未能完成。')

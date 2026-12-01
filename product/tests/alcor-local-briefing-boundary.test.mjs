@@ -68,7 +68,7 @@ test('briefing source selection rechecks local settings, external scopes and acc
   await assert.rejects(started.authorize(),/账号或范围已变化/)
 })
 
-test('only a saved scheduler delivery notifies the bound owner once per briefing day', async t => {
+test('only a saved scheduler delivery sends the briefing body to the bound owner once per day', async t => {
   const organizer = await organizerFor(t)
   const root = await mkdtemp(join(tmpdir(), 'alcor-briefing-push-'))
   const worker = new BusinessWorker(root, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
@@ -78,7 +78,8 @@ test('only a saved scheduler delivery notifies the bound owner once per briefing
   let owner = { grant: randomUUID(), account: 'channel', owner: 'verified-owner' }
   const messages = {
     ownerReminderTarget: channel => channel === 'wechat' ? owner : null,
-    sendOwnerReminder: async (...args) => { sent.push(args); return { delivery: 'unknown' } },
+    sendOwnerReminder: async () => assert.fail('No completion notice instead of a report'),
+    sendOwnerBriefing: async (...args) => { sent.push(args); return { delivery: 'unknown' } },
   }
   organizer.ctx = {
     get: name => name === 'dshMessageChannels' ? messages : undefined,
@@ -87,7 +88,7 @@ test('only a saved scheduler delivery notifies the bound owner once per briefing
   }
   organizer.startBriefing = async () => {}
   const input = { requestId: randomUUID(), parentSessionId: 'automation-session', date:'2026-12-02', notes:'', trigger:'scheduled' }
-  const record = { date: '2026-12-03', body: 'Private report content' }
+  const record = { date: '2026-12-03', body: '## Private report content\n\n- Complete this task.' }
   organizer.briefingGenerator = { wait: async () => record }
   const scheduled = (args = input, ids = ['actual-delivery']) => organizer.generateScheduledBriefing(args, ids)
   const settings = (args = {}) => organizer.business({ domain: 'briefing', method: 'push_settings', arguments: args })
@@ -113,6 +114,12 @@ test('only a saved scheduler delivery notifies the bound owner once per briefing
   assert.equal((await generation()).preferences.time_zone, 'Asia/Tokyo')
   assert.equal((await settings()).channel, 'wechat')
   assert.equal(Object.hasOwn(await worker.call('invoke', { domain: 'briefing', method: 'get_preferences' }), '_channel_push'), false)
+  const availableSender = messages.sendOwnerBriefing
+  delete messages.sendOwnerBriefing
+  assert.equal((await generation()).requiresChannelUpdate, true)
+  await scheduled()
+  assert.equal(sent.length, 0, 'older channel releases cannot send a substitute notice')
+  messages.sendOwnerBriefing = availableSender
   await organizer.generateBriefing(input)
   await scheduled(input, ['schedule-change-notice'])
   await scheduled({ ...input, parentSessionId: 'other-session' })
@@ -126,7 +133,7 @@ test('only a saved scheduler delivery notifies the bound owner once per briefing
   assert.equal(sent.length, 0, 'must not send before the save completes')
   finish(record)
   assert.deepEqual(await pending, record)
-  assert.deepEqual(sent, [['wechat', owner, '今日简报已生成，可在 Alcor 的「简报」中查看。', input.requestId]])
+  assert.deepEqual(sent, [['wechat', owner, record.body, input.requestId]])
   assert.equal(warnings.length, 1, 'unknown delivery is isolated from successful generation')
 
   organizer.briefingGenerator.wait = async () => record
