@@ -29,6 +29,7 @@ def now():
     return datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
 
 
+from business import channel_reminders
 from business.briefing.domain.window import collection_window, in_window
 
 
@@ -62,7 +63,7 @@ class Business:
         self.briefing_runs = BriefingRuns(self, jsonable)
 
 
-    def invoke(self, domain, method, arguments=None, request_id=None):
+    def invoke(self, domain, method, arguments=None, request_id=None, reminders=None):
         args = arguments if isinstance(arguments, dict) else {}
         if ((domain == 'tasks' and method in ('delete_todo', 'delete_category', 'delete_external_todo'))
                 or (domain == 'bills' and method == 'delete_ledger')
@@ -71,7 +72,10 @@ class Business:
             raise PermissionError('缺少可验证的本次人工确认通道，不可恢复删除暂不可用。')
         descriptor = next((item for entry in [self.entries.get(domain)] if entry for group in entry.SERVICE_DESCRIPTORS for item in group['methods'] if item['name'] == method), None)
         if request_id and descriptor and descriptor.get('effect') == 'domainWrite':
-            fingerprint = json.dumps([domain, method, arguments or {}], sort_keys=True, ensure_ascii=False)
+            operations = [domain, method, arguments or {}]
+            if reminders is not None:
+                operations.append(reminders)
+            fingerprint = json.dumps(operations, sort_keys=True, ensure_ascii=False)
             previous = self.meta.execute('SELECT * FROM operations WHERE id=?', (request_id,)).fetchone()
             if previous:
                 if previous['fingerprint'] != fingerprint:
@@ -85,7 +89,7 @@ class Business:
             self.meta.execute('INSERT INTO operations VALUES (?,?,NULL)', (request_id, fingerprint))
             self.meta.commit()
             try:
-                value = self._invoke(domain, method, arguments, request_id)
+                value = self._invoke(domain, method, arguments, request_id, reminders)
             except (ValueError, KeyError, TypeError) as error:
                 self.meta.execute('UPDATE operations SET document=? WHERE id=?', (json.dumps({'error': str(error)}, ensure_ascii=False), request_id))
                 self.meta.commit()
@@ -93,9 +97,9 @@ class Business:
             self.meta.execute('UPDATE operations SET document=? WHERE id=?', (json.dumps({'value': value}, ensure_ascii=False), request_id))
             self.meta.commit()
             return value
-        return self._invoke(domain, method, arguments, request_id)
+        return self._invoke(domain, method, arguments, request_id, reminders)
 
-    def _invoke(self, domain, method, arguments=None, request_id=None):
+    def _invoke(self, domain, method, arguments=None, request_id=None, reminders=None):
         entry = self.entries[domain]
         if method == 'catalog':
             from business.contracts import catalog
@@ -110,6 +114,16 @@ class Business:
         allowed = {method['name'] for descriptor in entry.SERVICE_DESCRIPTORS for method in descriptor['methods']}
         if method not in allowed:
             raise ValueError('Unknown business operation')
+        if reminders is not None:
+            if (domain, method) == ('tasks', 'create_todo'):
+                return self.tasks.create_todo(arguments['payload'], _channel_reminders=reminders)
+            if (domain, method) == ('tasks', 'update_todo'):
+                return self.tasks.update_todo(arguments['todo_id'], arguments['payload'], _channel_reminders=reminders)
+            if (domain, method) == ('calendar', 'create_event'):
+                return self.calendar.create_event(arguments, _channel_reminders=reminders)
+            if (domain, method) == ('calendar', 'update_event'):
+                return self.calendar.update_event(arguments['id'], arguments['patch'], _channel_reminders=reminders)
+            raise ValueError('Invalid business operation for channel reminders')
         request = {'method': method, 'input': arguments or {}, 'idempotencyKey': request_id,
                    '_hostDataHandle': {'hubCoordinator': True, 'sourceDirectory': [], 'executionTask': (arguments or {}).get('task'),
                                        'executionSandbox': {'mode': 'core', **((arguments or {}).get('task') or {}), 'outputDirectory': str(self.root / 'executions')}}}
@@ -381,6 +395,26 @@ class Business:
             self.meta.commit()
         return True
 
+    def _reminder_service(self, domain):
+        return {'tasks': self.tasks, 'calendar': self.calendar}[domain]
+
+    def channel_reminder_settings(self, domain, item_id):
+        with self._reminder_service(domain)._connect() as db:
+            return channel_reminders.settings(db, item_id.split('@', 1)[0])
+
+    def channel_reminders_due(self):
+        now = datetime.now(timezone.utc)
+        return [{'domain': domain, 'id': delivery_id}
+                for domain in ('tasks', 'calendar')
+                for delivery_id in channel_reminders.due(self._reminder_service(domain), now)]
+
+    def channel_reminder_candidate(self, domain, id, verified=None, completed=False):
+        return channel_reminders.candidate(self._reminder_service(domain), id, datetime.now(timezone.utc),
+                                           verified=verified, completed=completed)
+
+    def finish_channel_reminder(self, domain, id, outcome):
+        channel_reminders.finish(self._reminder_service(domain), id, outcome)
+
     def due_reminders(self):
         from business.briefing.domain.outbox import dispatch_pending
         dispatch_pending(self.briefing.store, todos=self.tasks, calendar=self.calendar)
@@ -606,7 +640,8 @@ def main():
                 value = business.verify_bill_delete_replay(**request['input'])
             elif action == 'invoke':
                 value = business.invoke(**request['input'])
-            elif action in ('item_restore_peer', 'bound_conflict_peer'):
+            elif action in ('item_restore_peer', 'bound_conflict_peer', 'channel_reminder_settings',
+                            'channel_reminders_due', 'channel_reminder_candidate', 'finish_channel_reminder'):
                 value = getattr(business, action)(**request['input'])
             elif action in ('records', 'write', 'archive', 'migrate', 'local_briefing', 'generated_briefing', 'due_reminders', 'source_settings', 'source_group_settings', 'source_windows', 'source_cursors', 'calendar_agenda', 'local_source', 'apple_peer'):
                 value = getattr(business, action)(**request.get('input', {}))

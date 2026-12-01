@@ -487,6 +487,8 @@
 .alcor-editor-dialog > [role=tablist] { margin:20px 24px 0; }
 @media (max-width:600px) { .alcor-calendar-editor > .alcor-form-grid { grid-template-columns:1fr; } }
 .alcor-calendar-form-card { display:grid; gap:12px; }
+.alcor-reminder-channel { display:grid; gap:8px; min-width:0; border-top:1px solid var(--dsw-alias-border-l3); padding-top:10px; }
+.alcor-reminder-channel > span, .alcor-reminder-delivery-note { color:var(--dsw-alias-text-3); font-size:12px; }
 .alcor-calendar-editor > h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .alcor-calendar-editor .alcor-calendar-form-card { background:var(--dsw-alias-bg-layer-1,#fff); padding:14px 16px; border:1px solid var(--dsw-alias-border-l3); border-radius:16px; }
 .alcor-calendar-editor .alcor-calendar-form-card:first-of-type input { font-size:22px; font-weight:600; }
@@ -627,7 +629,7 @@
 .alcor-calendar-record-panel .alcor-inspector-title p { border:0; padding:0; }
 .alcor-calendar-record-panel .alcor-inspector-actions { flex:none; padding:16px 24px; background:var(--dsw-alias-bg-layer-1); }
 .alcor-calendar-panel-editor { display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden; }
-.alcor-calendar-panel-editor > div:not([hidden]):not(.alcor-notice) { display:flex; flex:1; min-height:0; }
+.alcor-calendar-panel-editor > .alcor-record-form:not([hidden]) { display:flex; flex:1; min-height:0; }
 .alcor-calendar-panel-editor .alcor-editor { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; gap:0; padding:0; }
 .alcor-calendar-panel-editor > [role=tablist] { margin:20px 24px 0; }
 .alcor-calendar-panel-editor .alcor-form-grid { grid-template-columns:minmax(0,1fr); }

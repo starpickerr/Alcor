@@ -11,17 +11,23 @@ async function notify(title) {
 }
 
 export class ReminderDelivery {
-  constructor(worker, { send = notify, diagnostic = () => {} } = {}) {
+  constructor(worker, { send = notify, diagnostic = () => {}, serialize, channels, checkApple } = {}) {
     this.worker = worker
     this.send = send
     this.diagnostic = diagnostic
+    this.serialize = serialize
+    this.channels = channels
+    this.checkApple = checkApple
     this.closed = false
   }
 
   tick() {
     if (this.closed) return Promise.resolve()
     if (this.pending) return this.pending
-    this.pending = this.deliver().catch(error => this.diagnostic('提醒投递失败：' + error.message)).finally(() => { this.pending = undefined })
+    this.pending = Promise.all([
+      this.deliver().catch(error => this.diagnostic('提醒投递失败：' + error.message)),
+      this.deliverChannels().catch(() => this.diagnostic('消息提醒投递未能完成，请查看提醒状态。')),
+    ]).finally(() => { this.pending = undefined })
     return this.pending
   }
 
@@ -35,6 +41,36 @@ export class ReminderDelivery {
         delivery_id: reminder.delivery_id, claim_id: reminder.claim_id, shown: !error, ...(error ? { error } : {}),
       } })
       if (error) this.diagnostic('提醒尚未送达：' + error)
+    }
+  }
+
+  async deliverChannels() {
+    if (!this.channels) return
+    for (const candidate of await this.worker.call('channel_reminders_due')) {
+      if (this.closed) break
+      const messages = this.channels()
+      if (!messages?.sendOwnerReminder) continue
+      const read = await this.worker.call('channel_reminder_candidate', candidate)
+      if (!read) continue
+      let apple
+      // The Apple worker can call back into the organizer during sync; do not hold its queue here.
+      try { apple = await this.checkApple(candidate.domain, read.native) }
+      catch { continue }
+      if (this.closed || !apple || this.channels() !== messages) continue
+      await this.serialize(async () => {
+        if (this.closed || this.channels() !== messages) return
+        const reminder = await this.worker.call('channel_reminder_candidate', { ...candidate,
+          verified: read.native, completed: apple.completed === true })
+        if (!reminder) return
+        let outcome = 'unknown'
+        try {
+          const text = `${candidate.domain === 'tasks' ? '事务提醒' : '日程提醒'}：${reminder.title}`.slice(0, 1000)
+          const result = await messages.sendOwnerReminder(reminder.channel, reminder.target, text, reminder.id)
+          if (['sent', 'rejected', 'offline'].includes(result?.delivery)) outcome = result.delivery
+        } finally {
+          await this.worker.call('finish_channel_reminder', { ...candidate, outcome })
+        }
+      })
     }
   }
 

@@ -94,7 +94,11 @@ export function BusinessDesk({ view, api, currentSession, startSession, openSess
     action()
   }
   function create(day, hour = 9) { requestPanel(() => {setDetails(null); setCreationType(kind); const start = day ? new Date(`${day}T${String(hour).padStart(2, '0')}:00`) : null; setEditor(start ? { title: '', details: '', start: localTime(start), end: localTime(new Date(start.getTime() + 3600000)), allDay: false } : {}) }) }
-  const mutate = (domain, method, arguments_, success) => run(() => api.business({ domain, method, arguments: arguments_, requestId: crypto.randomUUID() }), success)
+  const mutate = (domain, method, arguments_, success, reminderPreferences) => run(() => api.business({
+    domain, method, arguments: arguments_, requestId: crypto.randomUUID(), ...(reminderPreferences ? { reminderPreferences } : {}),
+  }), success)
+  const editorSaved = preferences => value => Object.values(preferences ?? {}).some(Boolean)
+    && (!value.apple?.apple_id || value.apple_pending?.length) ? '已保存，等待 Apple 同步后启用消息提醒' : '已保存'
   const commitDelete = async ticket => { const result = await run(() => api.commitPageDelete({ ticket }), '已删除'); if (result?.status === 'needs_review') setNotice(result.message || '删除结果尚未确认，请先核对。'); else if (result?.pending) setNotice('删除已确认，等待同步；可在 Apple 同步中取消此次操作。'); else if (result?.apple_unchanged) setNotice('已停止导入并删除本地分类，Apple 内容未改动。'); return result }
   function inspect(record, remove, viewTree, trigger) {requestPanel(() => {if (trigger?.isConnected) panelTrigger.current=trigger.matches('button,[tabindex]') ? trigger : trigger.querySelector('button');setEditor(null);setError('');setDetails({record,remove,viewTree})})}
   function editRecord(record, trigger) {requestPanel(() => {if (trigger?.isConnected) panelTrigger.current=trigger.matches('button,[tabindex]') ? trigger : trigger.querySelector('button');if (kind !== 'task' || !details || recordId(details.record) !== recordId(record)) setDetails(null);void loadEditor(record)})}
@@ -143,13 +147,13 @@ export function BusinessDesk({ view, api, currentSession, startSession, openSess
   const editorContent = <>
       {kind === 'event' && editor !== null && !editor.id && <SegmentedControl id="calendar-create-type" label="创建类型" value={creationType} onChange={setCreationType} options={[{value:'event',label:'日程'}, {value:'task',label:'事务'}]} />}
       {editor !== null && <>
-        {(kind === 'task' || kind === 'event' && (!editor.id || editor.kind === 'task')) && <div hidden={editorKind !== 'task'}><TaskEditor key={editor.id ?? 'new-task'} record={editor.id ? editor : undefined} draft={editor} calendar={kind === 'event'} categories={taskCategories} busy={busy} onDirty={() => setEditorDirty(true)} cancel={() => requestPanel(() => setEditor(null))} save={async payload => {
-          const saved = await mutate('tasks', editor.id ? 'update_todo' : 'create_todo', editor.id ? { todo_id: editor.id, payload } : { payload })
+        {(kind === 'task' || kind === 'event' && (!editor.id || editor.kind === 'task')) && <div className="alcor-record-form" hidden={editorKind !== 'task'}><TaskEditor key={editor.id ?? 'new-task'} record={editor.id ? editor : undefined} draft={editor} calendar={kind === 'event'} categories={taskCategories} api={api} busy={busy} onDirty={() => setEditorDirty(true)} cancel={() => requestPanel(() => setEditor(null))} save={async (payload, reminders) => {
+          const saved = await mutate('tasks', editor.id ? 'update_todo' : 'create_todo', editor.id ? { todo_id: editor.id, payload } : { payload }, editorSaved(reminders), reminders)
           if (!saved) return
           if (kind === 'task' && !editor.id && !taskMatches({ due: saved.due_on, business: saved }, taskView, new Date())) setTaskView('all')
           setEditor(null)
         }} /></div>}
-        {kind === 'event' && (!editor.id || editor.kind === 'event') && <div hidden={editorKind !== 'event'}><CalendarEditor key={editor.id ?? 'new-event'} record={editor.id ? editor : undefined} draft={editor} categories={categories} busy={busy} onDirty={() => setEditorDirty(true)} cancel={() => requestPanel(() => setEditor(null))} save={async payload => { if (await mutate('calendar', editor.id ? 'update_event' : 'create_event', editor.id ? { id: editor.id, patch: payload } : payload)) setEditor(null) }} /></div>}
+        {kind === 'event' && (!editor.id || editor.kind === 'event') && <div className="alcor-record-form" hidden={editorKind !== 'event'}><CalendarEditor key={editor.id ?? 'new-event'} record={editor.id ? editor : undefined} draft={editor} categories={categories} api={api} busy={busy} onDirty={() => setEditorDirty(true)} cancel={() => requestPanel(() => setEditor(null))} save={async (payload, reminders) => { if (await mutate('calendar', editor.id ? 'update_event' : 'create_event', editor.id ? { id: editor.id, patch: payload } : payload, editorSaved(reminders), reminders)) setEditor(null) }} /></div>}
         {kind === 'bill' && <BillEditor key={editor.id ?? 'new'} record={editor.id ? editor : undefined} busy={busy} cancel={() => requestPanel(() => setEditor(null))} save={async payload => { if (await mutate('bills', editor.id ? 'update_ledger' : 'create_ledger', editor.id ? { id: editor.id, patch: payload, expectedRevision: editor.business.revision } : payload)) setEditor(null) }} remove={async () => { if (billDeleteInFlight.current) return; billDeleteInFlight.current = true; const epoch = billDeleteEpoch.current; try { const result = await run(async () => {
           const preview = await unwrap(api.preparePageDelete({ domain: 'bills', kind: 'item', id: editor.id, expectedRevision: editor.business.revision }))
           if (epoch !== billDeleteEpoch.current) { void api.cancelPageDelete({ ticket: preview.ticket }).catch(() => {}); throw new Error('账单已切换，请重新确认。') }

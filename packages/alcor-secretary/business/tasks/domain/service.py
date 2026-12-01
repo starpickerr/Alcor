@@ -13,6 +13,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from business import channel_reminders
 from business.apple_contract import AppleContract, setup_apple_contract
 from business.security_receipts import read_receipt, save_receipt, validate_operation_id
 from business.object_generations import generations_for
@@ -626,7 +627,7 @@ class TodoService(AppleContract):
             db.execute("UPDATE todos SET category_id=?, list_name=? WHERE id=?", (category_id, name, todo_id))
         return self.get_todo(todo_id)
 
-    def create_todo(self, payload, *, _briefing_key=None, _external_source_key=None):
+    def create_todo(self, payload, *, _briefing_key=None, _external_source_key=None, _channel_reminders=None):
         self._ensure_migrations()
         row = self._validate_todo(payload)
         if _briefing_key and _external_source_key:
@@ -671,6 +672,7 @@ class TodoService(AppleContract):
                                        self._apple_native_reminder({**row, "source_type": source_type}) else
                                        row["remind_at"], status)
             self._apple_fields(db,todo_id,payload,bool(_external_source_key))
+            channel_reminders.save(db, self, todo_id, _channel_reminders)
         self._sync_scheduler_links()
         return self.get_todo(todo_id)
 
@@ -723,7 +725,7 @@ class TodoService(AppleContract):
         from business.reminder_sync import finalize_completion
         return finalize_completion(self, expected, operation, payload, native, previous_completion)
 
-    def update_todo(self, todo_id, payload, *, _apple=False):
+    def update_todo(self, todo_id, payload, *, _apple=False, _channel_reminders=None):
         old = self.get_todo(todo_id)
         if not _apple:
             with self._connect() as db:
@@ -762,6 +764,7 @@ class TodoService(AppleContract):
             self._queue_scheduler_link(db, old["id"], None if self._apple_native_reminder({
                 **row, "source_type": old["source_type"]}) else row["remind_at"], old["status"])
             self._apple_fields(db,old["id"],payload,_apple)
+            channel_reminders.save(db, self, old["id"], _channel_reminders)
         self._sync_scheduler_links()
         return self.get_todo(old["id"])
 
