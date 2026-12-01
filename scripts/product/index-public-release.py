@@ -12,7 +12,6 @@ from urllib.parse import quote
 PUBLIC_PACKAGES = {
     '@alcor/secretary': ('Alcor', 'secretary-v'),
     '@alcor/apple-sync': ('dsh-apple-sync', 'v'),
-    '@alcor/chatgpt': ('dsh-chatgpt', 'plugin-v'),
     '@alcor/mail': ('dsh-email', 'plugin-v'),
     '@alcor/elearning': ('dsh-fudan-elearning', 'plugin-v'),
 }

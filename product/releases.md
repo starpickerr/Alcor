@@ -12,7 +12,7 @@ DSH 更新后，先核对官方签名、版本与 app.asar 身份，再运行源
 
 ## DSH 原生版本卡
 
-公开更新源只收录 Alcor、Apple 同步、ChatGPT、邮件和 eLearning。安装包挂在各仓库的 GitHub Releases，`plugin-registry` 分支只保存 npm 版本元数据。信息通道不发布到这个分支。
+公开更新源只收录 Alcor、Apple 同步、邮件和 eLearning。安装包挂在各仓库的 GitHub Releases，`plugin-registry` 分支只保存 npm 版本元数据。信息通道不发布到这个分支；ChatGPT 订阅插件直接从上游 npm 安装和更新。
 
 macOS Apple Silicon 用户在目标 DSH Profile 的 `.npmrc` 中设置下面这一行；其他 npm 包仍使用原有源：
 
