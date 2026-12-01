@@ -14,7 +14,6 @@ import { canonicalPanel, createModeController, observeSharedMode, legacyPanelIds
 import { SecretaryDesk, SecretarySidebar, ApplicationRail, deskViews } from './desk.jsx'
 import { AutomationPage, SharedAutomationPage } from './automation.jsx'
 import { registerAutomationUi } from 'alcor:automation-ui'
-import { installPresetFilter } from './session-presets.js'
 import { createSpaceNavigation } from './space-navigation.js'
 import { SpacePreferences } from './space-preferences.jsx'
 import { RuntimeLogsPage } from './logs.jsx'
@@ -57,7 +56,6 @@ function WorkbenchHistory({navigation,begin,openSession}) {
 
 export async function apply(ctx) {
   const shared = !globalThis.__ALCOR_CLIENT_SHELL__
-  installPresetFilter(ctx)
   let storage
   try { storage = window.localStorage } catch { /* Settings remain available in memory. */ }
   ctx.effect(() => {

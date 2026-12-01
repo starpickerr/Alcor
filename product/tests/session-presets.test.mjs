@@ -1,12 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {visiblePresetStore} from '../../packages/alcor-secretary/src/session-presets.js'
+import { installPresetRoster } from '../../packages/alcor-secretary/src/session-presets.js'
 
-test('internal and transport presets disappear from the native picker', () => {
-  const options = ['standard','alcor','ptc','stella','alcor-briefing','stella-briefing','qq-group-chat','agent-hub'].map(id=>({id}))
-  const state = {current:'alcor',options}, original = {getSnapshot:()=>state,subscribe(){}}
-  const store = visiblePresetStore(original)
-  assert.deepEqual(store.getSnapshot().options.map(x=>x.id),['standard','alcor','ptc','agent-hub'])
-  assert.equal(store.getSnapshot(),store.getSnapshot())
-  assert.equal(original.getSnapshot().options.length,8)
+test('both native preset menus see only Alcor and stock modes, without unregistering saved presets', async () => {
+  const presets = ['alcor', 'standard', 'ptc', 'minimal', 'cordis', 'stella', 'alcor-briefing',
+    'stella-briefing', 'dsh-message-channel-chat', 'other-custom'].map(id => ({ id, isDefault: id === 'alcor' }))
+  const original = async () => ({ presets })
+  const registry = { remoteExportList: original, resolve: id => presets.find(item => item.id === id) }
+  let dispose
+  installPresetRoster({ agentPresets: registry, effect: setup => { dispose = setup() } })
+  assert.deepEqual(await registry.remoteExportList(), { presets: presets.slice(0, 5) })
+  assert.equal(registry.resolve('alcor-briefing').id, 'alcor-briefing')
+  assert.equal(registry.resolve('stella').id, 'stella')
+  dispose()
+  assert.equal(registry.remoteExportList, original)
 })
