@@ -4,14 +4,14 @@ import { Notice } from './notice.jsx'
 import { BearLogo } from './bear-logo.jsx'
 import { SectionToggle, WorkspaceToggle, useSidebarSection } from './sidebar-sections.jsx'
 import React, { useEffect, useRef, useState } from 'react'
-import { Button, useModalLayer, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconPluginPinwheelOutlineRegular, IconChecklistOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, useModalLayer, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconPluginPinwheelOutlineRegular, IconClockOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { BusinessDesk, applicationViews } from './business.jsx'
 import { BriefingWorkspace } from './briefing.jsx'
 import { canonicalPanel } from './mode.js'
 
 export const deskViews = applicationViews
 
-export function SecretaryDesk({ startSession, openSession, hasModeSwitch, modeNotice, view = 'alcor-tasks', business, currentSession, openPlugins, briefingView, startBriefing, workspaces }) {
+export function SecretaryDesk({ startSession, openSession, modeNotice, view = 'alcor-tasks', business, currentSession, openPlugins, briefingView, startBriefing, workspaces }) {
   const [startError, setStartError] = useState('')
   async function begin(prompt) {
     setStartError('')
@@ -30,15 +30,14 @@ export function SecretaryDesk({ startSession, openSession, hasModeSwitch, modeNo
     {view === 'alcor-briefing' && <BriefingWorkspace api={business} openSession={openSession} openPlugins={openPlugins} initialView={briefingView?.()} startBriefing={startBriefing} workspaces={workspaces} currentSession={currentSession} />}
     {view === 'alcor-knowledge' && <KnowledgePage api={business} />}
     {application && view !== 'alcor-briefing' && view !== 'alcor-knowledge' && <BusinessDesk key={view} view={view} api={business} currentSession={currentSession} startSession={begin} openSession={openSession} />}
-    {!hasModeSwitch && <Notice role="status" className="alcor-muted">当前版本暂不支持模式切换。</Notice>}
   </section>
 }
 
-export function SecretarySidebar({ collapsed, drawer, width, navigate, startSession, toggleSidebar, usePanelInfo, useRemoteAccess, renderFactorySlot, renderSlot, nativeShared=false, nativeShell=false, pluginPanels, t }) {
+export function SecretarySidebar({ collapsed, drawer, width, navigate, startSession, toggleSidebar, usePanelInfo, useRemoteAccess, renderFactorySlot, renderSlot, nativeShared=false, pluginPanels, t }) {
   const panel = usePanelInfo(value => value.activePanelId)
   const canManagePlugins = useRemoteAccess('pluginManager/listBundles')
   const applications = [...applicationViews]
-  const system = [{ id: 'alcor-logs', label: '日志', icon: IconChecklistOutlineRegular }]
+  const system = [{ id: 'alcor-logs', label: '日志', icon: IconClockOutlineRegular }]
   if (canManagePlugins) system.push({ id:'plugins', label:'插件', icon:IconPluginPinwheelOutlineRegular })
   const [error, setError] = useState('')
   const sidebar = useRef()
@@ -65,7 +64,6 @@ export function SecretarySidebar({ collapsed, drawer, width, navigate, startSess
       </div>)}</nav>
     {wide && <WorkspaceToggle nav={nav} />}
   </>
-  if(nativeShell)return <div className="alcor-sidebar-actions" data-wide={wide || undefined}>{actions}</div>
   return <aside className="alcor-sidebar" data-native-shared={nativeShared || undefined} ref={sidebar} style={{ width: wide ? width : 56 }} data-collapsed={!wide || undefined} data-shortcut-modal={drawer ? 'sidebar' : undefined} role={drawer && !collapsed ? 'dialog' : undefined} aria-modal={drawer && !collapsed ? true : undefined} tabIndex={-1} aria-label="Alcor 秘书导航">
     <div className="alcor-sidebar-brand"><span className="alcor-emblem" aria-hidden="true"><BearLogo size={32} /></span>{wide && <span>Alcor</span>}<button type="button" data-sidebar-toggle title={t(collapsed ? 'toggle.open' : 'toggle.collapse')} aria-label={t(collapsed ? 'toggle.open' : 'toggle.collapse')} onClick={toggleSidebar}><IconPanelLeftOutlineRegular size={17} /></button></div>
     {actions}
@@ -75,15 +73,43 @@ export function SecretarySidebar({ collapsed, drawer, width, navigate, startSess
 }
 
 
-export function PluginPanels({source, wide, panel, navigate}) {
+export function ApplicationRail({navigate, startSession, usePanelInfo, pluginPanels}) {
+  const panel = usePanelInfo(value => value.activePanelId)
+  const [error, setError] = useState('')
+  const nav = useRef(null)
+  const action = ({id, label, icon: Icon}) => <button key={id} type="button" title={label} aria-label={label}
+    aria-current={canonicalPanel(panel) === id ? 'page' : undefined} onClick={() => navigate(id)}>
+    <Icon size={21}/>
+  </button>
+  return <aside className="alcor-sidebar-actions alcor-app-rail" aria-label="Alcor">
+    <nav aria-label="Alcor 应用导航" ref={nav}>
+      <button type="button" title="新建 Alcor 对话" aria-label="新建 Alcor 对话" className="alcor-sidebar-chat"
+        onClick={async () => { setError(''); try { await startSession() } catch (reason) { setError(reason.message) } }}>
+        <BearLogo size={30}/>
+      </button>
+      <div className="alcor-nav-group" role="group" aria-label="应用">
+        {applicationViews.map(action)}
+        <PluginPanels source={pluginPanels} wide={false} panel={panel} navigate={navigate} only="dsh-message-channel"/>
+      </div>
+      <div className="alcor-nav-group" role="group" aria-label="系统">
+        {action({id: 'alcor-logs', label: '日志', icon: IconClockOutlineRegular})}
+      </div>
+    </nav>
+    {error && <Notice tone="error" role="alert">{error}</Notice>}
+    <WorkspaceToggle nav={nav}/>
+  </aside>
+}
+
+export function PluginPanels({source, wide, panel, navigate, only}) {
   const [entries,setEntries] = useState(() => source.list())
   useEffect(() => { const refresh=()=>setEntries(source.list()); const stop=source.subscribe(refresh); refresh(); return stop },[source])
-  const panels=entries.map(({options})=>options).filter(row=>!['plugins','schedules'].includes(row.id)).sort((a,b)=>(a.order??0)-(b.order??0))
+  const panels=entries.map(({options})=>options).filter(row=>only ? row.id === only : !['plugins','schedules'].includes(row.id)).sort((a,b)=>(a.order??0)-(b.order??0))
   if (!panels.length) return null
   return <>{panels.map(row=>{
     const label=typeof row.label==='function' ? row.label() : row.label ?? row.id
+    const Icon = row.id === 'dsh-message-channel' ? IconNewChatOutlineRegular : IconPluginPinwheelOutlineRegular
     return <button type="button" key={row.id} title={label} aria-label={label} aria-current={panel===row.id?'page':undefined} onClick={()=>navigate(row.id)}>
-      <IconPluginPinwheelOutlineRegular size={18} />{wide && <span>{label}</span>}
+      <Icon size={only ? 21 : 18} />{wide && <span>{label}</span>}
     </button>
   })}</>
 }

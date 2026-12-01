@@ -43,34 +43,51 @@ def scroll_to(page, header, row, delta=2400):
 
 
 def check_sidebar(page, home):
-    open_secretary(page)
     page.set_viewport_size({'width': 1130, 'height': 690})
+    rail = page.get_by_role('navigation', name='Alcor 应用导航')
+    expect(rail).to_be_visible()
+    expect(page.get_by_role('button', name=re.compile('切换使用模式'))).to_have_count(0)
+    rail.get_by_role('button', name='日志', exact=True).click()
+    expect(rail.get_by_role('button', name='日志', exact=True)).to_have_attribute('aria-current', 'page')
+    open_secretary(page)
     target_id = seed_workspace_history(page, home)
-    apps = page.get_by_role('button', name='应用', exact=True)
-    system = page.get_by_role('button', name='系统', exact=True)
     work = page.get_by_role('button', name='工作区', exact=True)
     header = page.locator('[data-sidebar-workspace-header]')
     tree = page.get_by_role('tree', name='会话')
-    tasks = page.get_by_role('button', name='事务', exact=True)
-    logs = page.get_by_role('button', name='日志', exact=True)
-
-    for toggle in [apps, system, work]:
-        expect(toggle).to_have_attribute('aria-expanded', 'true')
+    tasks = rail.get_by_role('button', name='事务', exact=True)
+    logs = rail.get_by_role('button', name='日志', exact=True)
+    rail_box = page.get_by_role('complementary', name='Alcor', exact=True)
+    workspace_box = header.locator('xpath=ancestor::*[contains(@class,"_sidebarCol")][1]')
+    expect(work).to_have_attribute('aria-expanded', 'true')
+    tasks.click()
+    application = page.locator('.alcor-desk')
+    left, middle, right = [element.bounding_box() for element in [rail_box, workspace_box, application]]
+    assert 0 <= left['x'] < 1 and left['x'] + left['width'] <= middle['x'] + 1, (left, middle)
+    assert middle['x'] + middle['width'] <= right['x'] + 1, (middle, right)
+    assert left['width'] < middle['width']
+    # Compare resolved host colors so a theme change cannot leave a flat strip beside the native gradient.
+    for theme in ['dark', 'light']:
+        page.emulate_media(color_scheme=theme)
+        if theme == 'dark':
+            expect(page.locator('body')).to_have_attribute('data-ds-dark-theme', '')
+        else:
+            expect(page.locator('body')).not_to_have_attribute('data-ds-dark-theme', '')
+        paint = '(el) => [getComputedStyle(el).backgroundImage, getComputedStyle(el).backgroundColor]'
+        assert rail_box.evaluate(paint) == workspace_box.evaluate(paint), theme
+        expect(tasks).to_have_attribute('aria-current', 'page')
+        assert tasks.evaluate('(el) => getComputedStyle(el).backgroundColor !== getComputedStyle(el).color')
+        if theme == 'dark':
+            page.screenshot(path=str(desktop.ARTIFACTS / 'alcor-left-rail-dark.png'), scale='css')
+    page.screenshot(path=str(desktop.ARTIFACTS / 'alcor-left-rail-desktop.png'), scale='css')
+    page.locator('[data-sidebar-toggle]:visible').first.click()
+    expect(rail).to_be_in_viewport()
+    logs.click()
+    expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible()
+    page.locator('[data-sidebar-opener]:visible, [data-sidebar-toggle]:visible').first.click()
+    expect(header).to_be_visible()
     list_area = page.locator('[data-sidebar-list-area]')
     def geometry():
         return list_area.evaluate('el=>({height:el.clientHeight, maxScrollTop:el.scrollHeight-el.clientHeight, scrollTop:el.scrollTop})')
-    initial_top = header.bounding_box()['y']
-    print('690px initial workspace list:', geometry(), flush=True)
-    apps.focus()
-    apps.press('Space')
-    expect(apps).to_have_attribute('aria-expanded', 'false')
-    expect(tasks).to_be_hidden()
-    expect(logs).to_be_visible()
-    assert header.bounding_box()['y'] < initial_top - 30
-    print('690px applications folded:', geometry(), flush=True)
-    system.press('Enter')
-    expect(logs).to_be_hidden()
-    expect(tree).to_be_visible()
     work.press('Space')
     expect(work).to_have_attribute('aria-expanded', 'false')
     expect(tree).to_be_hidden()
@@ -78,8 +95,7 @@ def check_sidebar(page, home):
         expect(header.get_by_role('button', name=label, exact=True)).to_be_in_viewport()
 
     page.reload()
-    for toggle in [apps, system, work]:
-        expect(toggle).to_have_attribute('aria-expanded', 'false')
+    expect(work).to_have_attribute('aria-expanded', 'false')
     search = header.get_by_role('button', name='搜索会话', exact=True)
     for folded in (True, False):
         if work.get_attribute('aria-expanded') != str(not folded).lower():
@@ -94,8 +110,6 @@ def check_sidebar(page, home):
     expect(tree).to_be_visible()
 
     page.set_viewport_size({'width': 1130, 'height': 520})
-    apps.click()
-    system.click()
     expect(tasks).to_be_visible()
     expect(logs).to_be_visible()
     expect(work).to_be_in_viewport()
@@ -105,12 +119,10 @@ def check_sidebar(page, home):
     scroll_to(page, header, old_workspace)
     expect(work).to_be_in_viewport()
     expect(footer).to_be_in_viewport()
-    print('520px all sections open after wheel:', geometry(), flush=True)
+    print('520px workspace after wheel:', geometry(), flush=True)
     page.screenshot(path=str(desktop.ARTIFACTS / 'sidebar-short-open.png'), scale='css')
-    scroll_to(page, header, tree.get_by_role('treeitem', name='测试工作区-17', exact=True), delta=-2400)
+    scroll_to(page, header, tree.get_by_role('treeitem', name=re.compile(r'^测试工作区-17')), delta=-2400)
     expect(work).to_be_in_viewport()
-    apps.click()
-    system.click()
 
     scroll_to(page, header, old_workspace)
     if old_workspace.get_attribute('aria-expanded') == 'false':
@@ -124,17 +136,28 @@ def check_sidebar(page, home):
     expect(session_row).to_have_attribute('aria-selected', 'true')
 
     page.set_viewport_size({'width': 720, 'height': 620})
+    expect(rail).to_be_in_viewport()
+    logs.click()
+    expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible()
     opener = page.locator('[data-sidebar-opener]')
     opener.click()
-    expect(apps).to_be_in_viewport()
-    apps.click()
-    expect(tasks).to_be_in_viewport()
+    expect(work).to_be_in_viewport()
     work.click()
     expect(tree).to_be_hidden()
     work.click()
     expect(tree).to_be_visible()
-    page.screenshot(path=str(desktop.ARTIFACTS / 'sidebar-narrow-drawer.png'), scale='css')
+    page.screenshot(path=str(desktop.ARTIFACTS / 'alcor-left-rail-drawer.png'), scale='css')
     page.keyboard.press('Escape')
+    expect(page.locator('[data-shortcut-modal="sidebar"][aria-modal="true"]')).to_have_count(0)
+    tasks.click()
+    expect(page.get_by_role('heading', name='事务', exact=True)).to_be_visible()
+    page.set_viewport_size({'width': 1130, 'height': 690})
+    desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': '@alcor/secretary', 'enabled': False})
+    expect(rail).to_have_count(0)
+    expect(tree).to_be_visible()
+    desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': '@alcor/secretary', 'enabled': True})
+    expect(rail).to_be_visible()
+    expect(tree).to_be_visible()
 
 
 def main():

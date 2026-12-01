@@ -22,7 +22,7 @@ const accounts=JSON.parse(process.env.ALCOR_EMAIL_CREDENTIAL).accounts;
 for await (const line of createInterface({input:process.stdin})) {
  const r=JSON.parse(line); if(r.id===undefined) continue; let result;
  if(r.method==='initialize') result={protocolVersion:r.params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:'synthetic-mail',version:'1'}};
- else if(r.method==='tools/list') result={tools:['list_sources','test_connection','list_folders','get_cursors','fetch_messages'].map(name=>({name,inputSchema:{type:'object',additionalProperties:true}}))};
+ else if(r.method==='tools/list') result={tools:['list_sources','test_connection','list_folders','get_cursors','fetch_messages','download_attachment','send_email'].map(name=>({name,inputSchema:{type:'object',additionalProperties:true}}))};
  else result={content:[],structuredContent:{value:r.params.name==='test_connection'?(accounts.find(a=>a.id===r.params.arguments.payload.id)?.folder==='AuthFailure'?{connected:false,folder_accessible:false,error_code:'auth_failed'}:{connected:true,folder_accessible:true}):accounts.map(a=>({user:a.user}))}};
  process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:r.id,result})+'\\n');
 }`, { mode: 0o700 })
@@ -45,17 +45,22 @@ for await (const line of createInterface({input:process.stdin})) {
   assert(!JSON.stringify(state).includes(account.password))
   assert(!JSON.stringify(config).includes(account.password))
   assert.equal((await ctx.alcorMailConnection.check({ id: first.id })).status, 'ready')
-  // Every mailbox-reading tool must respect the same account switch, not only fetch_messages.
+  const operations = [
+    ['test_connection', { payload: { id: first.id } }],
+    ...['list_folders', 'get_cursors', 'fetch_messages'].map(name => [name, { account_id: first.id }]),
+    ['download_attachment', { account_id: first.id, attachment_id: 'synthetic-attachment' }],
+    ['send_email', { account_id: first.id, to: ['recipient@example.test'], subject: 'test', body: 'test' }],
+  ]
   state = await ctx.alcorMailConnection.save({ expectedRevision: state.revision, account: { ...first, password: '', enabled: false } })
-  for (const [name, args] of [['test_connection', { payload: { id: first.id } }], ['list_folders', { account_id: first.id }], ['get_cursors', { account_id: first.id }], ['fetch_messages', { account_id: first.id }]]) {
+  for (const [name, args] of operations) {
     const result = await ctx.tools.execute({ signal: AbortSignal.timeout(5000), calls: [{ type: 'tool-call', id: 'disabled-' + name, name: 'mcp__email__' + name, arguments: JSON.stringify(args) }] })
     assert.equal(result.results[0].result.isError, true)
     assert(JSON.stringify(result).includes('邮箱未开启'))
   }
   state = await ctx.alcorMailConnection.save({ expectedRevision: state.revision, account: { ...first, password: '', enabled: true } })
   assert.equal((await ctx.alcorMailConnection.check({ id: first.id })).status, 'ready')
-  for (const name of ['list_folders', 'get_cursors', 'fetch_messages']) {
-    const result = await ctx.tools.execute({ signal: AbortSignal.timeout(5000), calls: [{ type: 'tool-call', id: 'enabled-' + name, name: 'mcp__email__' + name, arguments: JSON.stringify({ account_id: first.id }) }] })
+  for (const [name, args] of operations) {
+    const result = await ctx.tools.execute({ signal: AbortSignal.timeout(5000), calls: [{ type: 'tool-call', id: 'enabled-' + name, name: 'mcp__email__' + name, arguments: JSON.stringify(args) }] })
     assert.equal(result.results[0].result.isError, false)
   }
   const stale = state.revision

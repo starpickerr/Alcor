@@ -13,8 +13,6 @@ with fresh_test_home('alcor-runtime-logs-') as temp, sync_playwright() as pw:
         pass
     d.native_cli(home, 'logs-install', 'add', str(d.PACK), '--ignore-scripts')
     with d.desktop(pw, home, 'logs') as (page, errors):
-        page.get_by_role('button', name='切换使用模式，当前 DeepSeek Harness').click()
-        page.get_by_role('menuitem', name='Alcor', exact=True).click()
         system = page.get_by_role('group', name='系统', exact=True)
         system.get_by_role('button', name='日志', exact=True).click()
         expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible()
@@ -130,13 +128,12 @@ with fresh_test_home('alcor-runtime-logs-') as temp, sync_playwright() as pw:
             reset.click()
             expect(category).to_have_value('normal')
         page.set_viewport_size({'width': 1280, 'height': 900})
-        page.get_by_role('button', name='切换使用模式，当前 Alcor').click()
-        page.get_by_role('menuitem', name='DeepSeek Harness', exact=True).click()
-        page.get_by_role('button', name='切换使用模式，当前 DeepSeek Harness').click()
-        page.get_by_role('menuitem', name='Alcor', exact=True).click()
+        page.get_by_role('button', name=re.compile('^(插件|Plugins)$')).click()
+        system.get_by_role('button', name='日志', exact=True).click()
         expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible()
         assert not errors, errors
     with d.desktop(pw, home, 'logs-restart') as (page, errors):
+        page.get_by_role('button', name='日志', exact=True).click()
         expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible(timeout=30000)
         page.get_by_role('searchbox', name='搜索', exact=True).fill('worker_operation_failed')
         expect(page.get_by_role('list', name='日志记录').locator('summary').filter(has_text='tasks.get_todo')).to_be_visible()

@@ -1,4 +1,4 @@
-import { spaceHook, spaceOf, qqRoute, channelRoute } from './spaces.js'
+import { spaceHook, spaceOf, sessionSpace, channelRoute } from './spaces.js'
 import {modeHook} from '../../alcor-plugin-info/src/assignments.js'
 const KEY = 'alcor.product-mode.v1'
 const modes = ['alcor', 'dsh']
@@ -13,6 +13,29 @@ export function startSecretarySession(ctx, prompt) {
     agentPreset: 'alcor',
     ...(prompt ? { prompt, whenDraftExists: 'append' } : {}),
   })
+}
+
+// The shared window follows the selected page or conversation for scoped plugin settings.
+export function observeSharedMode(ctx) {
+  let mode = 'dsh'
+  const controller = { getSnapshot: () => mode }
+  const changed = () => globalThis.dispatchEvent?.(new Event('alcor-mode-changed'))
+  const update = () => {
+    const panel = canonicalPanel(ctx.layout.panelInfo.getSnapshot().activePanelId)
+    const session = ctx.uiWorkspace.selection.getSnapshot().sessionId
+    const next = ownPanels.has(panel) || panel === 'dsh-message-channel' ? 'alcor'
+      : panel === null || panel === 'conversation' ? sessionSpace(ctx.sessions.list.getSnapshot().byId?.[session], 'dsh')
+      : panel === 'plugins' ? mode : 'dsh'
+    if (next !== mode) { mode = next; changed() }
+  }
+  globalThis[modeHook] = controller
+  const stops = [ctx.layout.panelInfo, ctx.uiWorkspace.selection, ctx.sessions.list].map(store => store.subscribe(update))
+  update()
+  changed()
+  return () => {
+    for (const stop of stops) stop()
+    if (globalThis[modeHook] === controller) { delete globalThis[modeHook]; changed() }
+  }
 }
 
 function loadModeState(storage) {
