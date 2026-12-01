@@ -65,6 +65,19 @@ def check_sidebar(page, home):
     assert 0 <= left['x'] < 1 and left['x'] + left['width'] <= middle['x'] + 1, (left, middle)
     assert middle['x'] + middle['width'] <= right['x'] + 1, (middle, right)
     assert left['width'] < middle['width']
+    # Compare resolved host colors so a theme change cannot leave a flat strip beside the native gradient.
+    for theme in ['dark', 'light']:
+        page.emulate_media(color_scheme=theme)
+        if theme == 'dark':
+            expect(page.locator('body')).to_have_attribute('data-ds-dark-theme', '')
+        else:
+            expect(page.locator('body')).not_to_have_attribute('data-ds-dark-theme', '')
+        paint = '(el) => [getComputedStyle(el).backgroundImage, getComputedStyle(el).backgroundColor]'
+        assert rail_box.evaluate(paint) == workspace_box.evaluate(paint), theme
+        expect(tasks).to_have_attribute('aria-current', 'page')
+        assert tasks.evaluate('(el) => getComputedStyle(el).backgroundColor !== getComputedStyle(el).color')
+        if theme == 'dark':
+            page.screenshot(path=str(desktop.ARTIFACTS / 'alcor-left-rail-dark.png'), scale='css')
     page.screenshot(path=str(desktop.ARTIFACTS / 'alcor-left-rail-desktop.png'), scale='css')
     page.locator('[data-sidebar-toggle]:visible').first.click()
     expect(rail).to_be_in_viewport()

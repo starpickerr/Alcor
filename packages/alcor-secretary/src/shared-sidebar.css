@@ -11,6 +11,17 @@ div:has(> [data-shell-overlay] .alcor-app-rail) [class$='_panelList'] button:has
   border-inline-end:1px solid var(--dsw-alias-border-l3); background:var(--dsw-specific-sidebar-fill);
   color:var(--dsw-alias-label-secondary); pointer-events:auto; -webkit-app-region:no-drag;
 }
+/* DSH's macOS desktop sidebar uses its theme's vertical wash over the window material. */
+html[data-platform='darwin'] div:not([data-sidebar-drawer]) > [data-shell-overlay] .alcor-app-rail {
+  background:linear-gradient(to bottom, var(--dsw-specific-sidebar-wash-top,transparent),
+    var(--dsw-specific-sidebar-wash-top-clear,transparent) 35%, var(--dsw-specific-sidebar-wash-bottom-clear,transparent) 68%,
+    var(--dsw-specific-sidebar-wash-bottom,transparent)), var(--dsw-specific-sidebar-tint,var(--dsw-specific-sidebar-fill));
+}
+@media (prefers-reduced-transparency:reduce) {
+  html[data-platform='darwin'] div:not([data-sidebar-drawer]) > [data-shell-overlay] .alcor-app-rail {
+    background:color-mix(in srgb, var(--dsw-specific-sidebar-fill) 90%, transparent);
+  }
+}
 html[data-platform='darwin']:not([data-fullscreen]) .alcor-app-rail { padding-top:40px; }
 .alcor-app-rail nav { flex:1 1 auto; align-items:center; gap:12px; }
 .alcor-app-rail nav .alcor-nav-group { gap:4px; }
