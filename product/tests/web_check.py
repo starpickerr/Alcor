@@ -87,28 +87,20 @@ def open_page(context, url):
     page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
     page.add_locator_handler(page.get_by_role('button', name='Continue', exact=True), lambda button: button.click())
     page.goto(url)
-    page.get_by_role('button', name=re.compile('切换使用模式')).wait_for()
+    page.locator('.alcor-app-rail, .alcor-sidebar').first.wait_for()
     wait_secretary(page)
     return page, errors
 
 
 def open_secretary(page, brand='Alcor'):
-    mode = page.get_by_role('button', name=re.compile('切换使用模式'))
-    if mode.count():
-        if mode.get_attribute('aria-label').endswith('DeepSeek Harness'):
-            mode.click()
-            page.get_by_role('menuitem', name=brand, exact=True).click()
     page.get_by_role('button', name='事务', exact=True).click()
     page.get_by_role('heading', name='事务', exact=True).wait_for()
 
 
 def wait_secretary(page):
-    mode = page.get_by_role('button', name=re.compile('切换使用模式'))
-    mode.or_(page.get_by_role('button', name='Account menu', exact=True)).first.wait_for()
     if page.get_by_role('button', name='Continue', exact=True).count():
         page.get_by_role('button', name='Continue', exact=True).click()
-    if mode.count() and mode.get_attribute('aria-label').endswith('Alcor'):
-        page.locator('.alcor-sidebar, .alcor-sidebar-actions').first.wait_for()
+    page.locator('.alcor-sidebar, .alcor-app-rail').first.wait_for()
     dialog = settings(page)
     dialog.get_by_role('button', name=re.compile(r'^(Close|关闭)$')).click()
 

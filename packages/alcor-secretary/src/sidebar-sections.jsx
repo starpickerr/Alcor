@@ -26,7 +26,7 @@ export function WorkspaceToggle({ nav }) {
   const [header, setHeader] = useState(null)
   useEffect(() => {
     // The native workspace owns its toolbar and can remount it when the sidebar changes layout.
-    const root = nav.current?.closest('.alcor-sidebar') ?? nav.current?.closest('[class$="_newSessionRow"]')?.parentElement
+    const root = nav.current?.closest('.alcor-sidebar') ?? nav.current?.closest('[data-shell-overlay]')?.parentElement?.querySelector('[class$="_sidebarCol"]')
     if (!root) return
     let current
     const bind = () => {

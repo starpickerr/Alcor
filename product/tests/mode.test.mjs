@@ -2,7 +2,7 @@ import { automationUiPlugin } from '../../scripts/product/automation-ui.mjs'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createModeController, readModeState, startSecretarySession, canonicalPanel, legacyPanelIds } from '../../packages/alcor-secretary/src/mode.js'
+import { createModeController, observeSharedMode, readModeState, startSecretarySession, canonicalPanel, legacyPanelIds } from '../../packages/alcor-secretary/src/mode.js'
 import {uiMode,modeHook} from '../../packages/alcor-plugin-info/src/assignments.js'
 
 function fixture(initial = null) {
@@ -426,4 +426,21 @@ test('shared settings follow the actual product mode without a partitioned works
   assert.equal(uiMode(),'dsh')
   c.dispose()
   assert.equal(globalThis[modeHook],undefined)
+})
+
+test('the unified window follows selection without changing the host default preset or moving the user', () => {
+  const f = fixture()
+  const stop = observeSharedMode(f.ctx)
+  assert.deepEqual(f.changes, [])
+  assert.equal(uiMode(), 'dsh')
+  assert.equal(f.preset, undefined)
+  f.ctx.layout.selectPanel('alcor-tasks')
+  assert.equal(uiMode(), 'alcor')
+  f.ctx.layout.selectPanel('plugins')
+  assert.equal(uiMode(), 'alcor')
+  f.ctx.layout.selectPanel(null)
+  assert.equal(uiMode(), 'dsh')
+  stop()
+  assert.equal(f.listeners.size, 0)
+  assert.equal(globalThis[modeHook], undefined)
 })

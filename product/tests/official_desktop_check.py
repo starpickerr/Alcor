@@ -216,46 +216,15 @@ def install(page):
 
 
 def check_settings(page):
-    page.get_by_role('button', name=re.compile(r'^切换使用模式，当前 ')).wait_for()
+    page.get_by_role('navigation', name='Alcor 应用导航').wait_for()
     settings(page).get_by_role('button', name=re.compile(r'^(Close|关闭)$')).click()
 
 
-def check_mode_menu_region(page):
-    menu = page.locator('.alcor-mode-menu')
-    menu.wait_for()
-    assert menu.evaluate('''menu => {
-      if (document.querySelector('#root')?.contains(menu)) return false;
-      if (getComputedStyle(menu).webkitAppRegion !== 'no-drag') return false;
-      const box = menu.getBoundingClientRect();
-      return [...document.querySelectorAll('[data-window-drag], .alcor-mode-bar')].every(row => {
-        const rect = row.getBoundingClientRect();
-        const overlaps = rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top;
-        return !overlaps || !!(row.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING);
-      });
-    }'''), 'Mode menu must exclude native window dragging after all overlapping chrome rows'
-
-
-def check_modes(page):
-    mode = page.get_by_role('button', name=re.compile(r'^切换使用模式，当前 '))
-    mode.wait_for()
-    if mode.get_attribute('aria-label').endswith('Alcor'):
-        mode.click()
-        page.get_by_role('menuitem', name='DeepSeek Harness', exact=True).click()
-    # Give both modes a distinct location and verify the same renderer restores each.
-    page.get_by_role('button', name=re.compile(r'^(Plugins|插件)$')).click()
-    page.get_by_role('heading', name=re.compile(r'^(Plugins|插件)$')).wait_for()
-    mode.click()
-    check_mode_menu_region(page)
-    expect(page.get_by_role('menuitem', name='DeepSeek Harness', exact=True)).to_have_attribute('aria-current', 'page')
-    page.get_by_role('menuitem', name='Alcor', exact=True).click()
-    expect(mode).to_have_attribute('aria-label', '切换使用模式，当前 Alcor')
-    sidebar = page.get_by_role('complementary', name='Alcor 秘书导航', exact=True)
-    expect(sidebar.locator('.alcor-sidebar-brand')).to_contain_text('Alcor')
-    assert sidebar.evaluate('''sidebar => {
-      const style = getComputedStyle(sidebar);
-      return style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundImage === 'none'
-        && getComputedStyle(document.body).getPropertyValue('--alcor-sidebar').trim() !== '';
-    }'''), 'Stella must render its scoped sidebar palette without a decorative gradient'
+def check_application_rail(page):
+    sidebar = page.get_by_role('navigation', name='Alcor 应用导航')
+    expect(sidebar).to_be_visible()
+    expect(page.get_by_role('button', name=re.compile('切换使用模式'))).to_have_count(0)
+    expect(page.get_by_role('button', name=re.compile(r'^(Plugins|插件)$'))).to_be_visible()
     for title in ('事务', '日程', '简报', '账单'):
         sidebar.get_by_role('button', name=title, exact=True).click()
         page.get_by_role('heading', name=title, exact=True).wait_for()
@@ -263,18 +232,11 @@ def check_modes(page):
     sidebar.get_by_role('button', name='自动化', exact=True).click()
     expect(page.get_by_text('当前 DSH 版本尚未提供共用自动化页面接口。', exact=False)).to_have_count(0)
     page.get_by_role('heading', level=1, name=re.compile(r'自动化')).wait_for()
-    sidebar.get_by_role('button', name='账单', exact=True).click()
-    mode.click()
-    expect(page.get_by_role('menuitem', name='Alcor', exact=True)).to_have_attribute('aria-current', 'page')
-    page.get_by_role('menuitem', name='DeepSeek Harness', exact=True).click()
-    expect(mode).to_have_attribute('aria-label', '切换使用模式，当前 DeepSeek Harness')
+    page.get_by_role('button', name=re.compile(r'^(Plugins|插件)$')).click()
     page.get_by_role('heading', name=re.compile(r'^(Plugins|插件)$')).wait_for()
-    mode.click()
-    page.get_by_role('menuitem', name='Alcor', exact=True).click()
-    page.get_by_role('heading', name='账单', exact=True).wait_for()
     sidebar.get_by_role('button', name='事务', exact=True).click()
     page.get_by_role('heading', name='事务', exact=True).wait_for()
-    assert len([item for item in page.context.pages if item.url.startswith('dsh-app://app/')]) == 1, 'Mode switches must reuse the same official Desktop renderer'
+    assert len([item for item in page.context.pages if item.url.startswith('dsh-app://app/')]) == 1, 'Both sidebars must reuse the same official Desktop renderer'
     assert page.locator('.alcor-app-header > div > p').count() == 0, 'Page titles must not carry introductory subtitles'
     def business(method, args):
         return rpc(page, 'alcorOrganizer/business', {'request': {'domain': 'briefing', 'method': method, 'arguments': args}})
@@ -288,22 +250,15 @@ def check_modes(page):
     sidebar.get_by_role('button', name='事务', exact=True).click()
     for width in (520, 1440):
         page.set_viewport_size({'width': width, 'height': 900})
-        # Let the native sidebar finish its drawer/collapse transition before capturing it.
-        page.wait_for_timeout(400)
-        mode.focus()
-        mode.press('ArrowDown')
-        check_mode_menu_region(page)
-        page.screenshot(path=str(ARTIFACTS / f'official-mode-menu-{width}.png'))
-        page.get_by_role('menuitem', name='Alcor', exact=True).press('ArrowDown')
-        expect(page.get_by_role('menuitem', name='DeepSeek Harness', exact=True)).to_be_focused()
-        page.get_by_role('menuitem', name='DeepSeek Harness', exact=True).press('Escape')
-        expect(mode).to_be_focused()
-        expect(page.locator('.alcor-mode-menu')).to_have_count(0)
+        logs = sidebar.get_by_role('button', name='日志', exact=True)
+        logs.focus()
+        logs.press('Enter')
+        expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible()
+        expect(logs).to_have_attribute('aria-current', 'page')
+        page.screenshot(path=str(ARTIFACTS / f'official-app-rail-{width}.png'))
     page.emulate_media(color_scheme='dark')
     expect(page.locator('body')).to_have_attribute('data-ds-dark-theme', '')
-    mode.click()
-    page.screenshot(path=str(ARTIFACTS / 'official-mode-menu-dark.png'))
-    mode.press('Escape')
+    page.screenshot(path=str(ARTIFACTS / 'official-app-rail-dark.png'))
     page.emulate_media(color_scheme='light')
     expect(page.locator('body')).not_to_have_attribute('data-ds-dark-theme', '')
 
@@ -314,7 +269,7 @@ def main():
     group.add_argument('--baseline', action='store_true', help='Only launch the unmodified Desktop without installing Stella')
     group.add_argument('--install-only', action='store_true', help='Verify cold native installation and settings only')
     group.add_argument('--hot-install', action='store_true', help='Exercise live native UI installation; any renderer error fails this separate check')
-    group.add_argument('--mode-only', action='store_true', help='Check the installed mode menu and native drag-region ordering without the full lifecycle')
+    group.add_argument('--mode-only', action='store_true', help='Check the installed application rail without the full lifecycle')
     args = parser.parse_args()
     assert APP.is_dir(), 'Download and mount the official supported Desktop first'
     assert args.baseline or PACK.is_file(), 'Build the native Stella tarball first'
@@ -344,7 +299,7 @@ def main():
                 with desktop(playwright, home, 'installed-restart') as (page, errors):
                     check_settings(page)
                     if not args.install_only:
-                        check_modes(page)
+                        check_application_rail(page)
                     page.screenshot(path=str(ARTIFACTS / 'official-stella-installed.png'))
                     print('PASS: native settings open without a redundant Alcor section', flush=True)
                     if not args.install_only:
@@ -355,24 +310,24 @@ def main():
                     assert not errors, errors
                 if not args.install_only and not args.mode_only:
                     with desktop(playwright, home, 'persisted-restart') as (page, errors):
-                        page.get_by_role('button', name='切换使用模式，当前 Alcor', exact=True).wait_for()
+                        page.get_by_role('button', name='事务', exact=True).click()
                         page.get_by_role('heading', name='事务', exact=True).wait_for()
                         assert not errors, errors
                     select_bundle(home, False)
                     with desktop(playwright, home, 'disabled-restart') as (page, errors):
-                        expect(page.get_by_role('button', name=re.compile(r'^切换使用模式，当前 '))).to_have_count(0)
+                        expect(page.get_by_role('navigation', name='Alcor 应用导航')).to_have_count(0)
                         page.locator('[data-composer-input]').wait_for()
                         assert not errors, errors
                     select_bundle(home, True)
                     with desktop(playwright, home, 'enabled-restart') as (page, errors):
-                        page.get_by_role('button', name='切换使用模式，当前 Alcor', exact=True).wait_for()
+                        page.get_by_role('button', name='事务', exact=True).click()
                         page.get_by_role('heading', name='事务', exact=True).wait_for()
                         rows = rpc(page, 'alcorOrganizer/business', {'request': {'domain': 'tasks', 'method': 'list_todos'}})
                         assert any(row['id'] == task['id'] for row in rows)
                         assert not errors, errors
                     native_cli(home, 'uninstall', 'remove', '@alcor/secretary')
                     with desktop(playwright, home, 'uninstalled-restart') as (page, errors):
-                        expect(page.get_by_role('button', name=re.compile(r'^切换使用模式，当前 '))).to_have_count(0)
+                        expect(page.get_by_role('navigation', name='Alcor 应用导航')).to_have_count(0)
                         page.locator('[data-composer-input]').wait_for()
                         assert (profile / 'alcor/business/tasks.sqlite3').is_file()
                         assert (patch.read_bytes() if patch.is_file() else None) == owner_patch, 'Owner profile configuration changed'
@@ -382,14 +337,14 @@ def main():
                     native_cli(home, 'reinstall', 'add', str(PACK), '--ignore-scripts')
                     with desktop(playwright, home, 'reinstalled-restart') as (page, errors):
                         check_settings(page)
-                        check_modes(page)
+                        check_application_rail(page)
                         rows = rpc(page, 'alcorOrganizer/business', {'request': {'domain': 'tasks', 'method': 'list_todos'}})
                         assert sum(row['id'] == task['id'] for row in rows) == 1, 'Reinstallation must preserve existing business records without duplication'
                         assert (patch.read_bytes() if patch.is_file() else None) == owner_patch
                         assert not errors, errors
                 assert not installation_errors, installation_errors
             print('PASS: downloaded official Desktop, isolated native profile, onboarding without credentials' +
-                  ('' if args.baseline else ', native Stella install and restart/settings' + (', mode menu and five apps' if args.mode_only else '' if args.install_only else ', five apps, official Python, persisted modes/data, disable/enable/uninstall/reinstall recovery')))
+                  ('' if args.baseline else ', native Stella install and restart/settings' + (', application rail and apps' if args.mode_only else '' if args.install_only else ', five apps, official Python, persisted data, disable/enable/uninstall/reinstall recovery')))
     finally:
         verify_release()
         assert digest(archive) == original, 'Official app.asar changed during plugin installation'

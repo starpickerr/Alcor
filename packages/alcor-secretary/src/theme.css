@@ -72,11 +72,6 @@ body[data-ds-dark-theme]:has(.alcor-sidebar,.alcor-sidebar-actions) {
   --alcor-shadow:0 2px 8px #0002,0 12px 32px #0001;
 }
 
-body:has(.alcor-sidebar,.alcor-sidebar-actions) .alcor-mode-bar {
-  background:var(--alcor-sidebar);
-  border-bottom:1px solid var(--alcor-line);
-}
-
 body:has(.alcor-sidebar,.alcor-sidebar-actions) :is(.alcor-desk,.alcor-agenthub) {
   background:var(--alcor-canvas);
 }

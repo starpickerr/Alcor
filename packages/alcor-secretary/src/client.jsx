@@ -1,6 +1,5 @@
 import { KnowledgeCitations } from './knowledge.jsx'
 import knowledgeStyle from './knowledge.css'
-import {sidebarOwner} from './sidebar-owner.js'
 import {withModeView} from '../../alcor-plugin-info/src/mode-view.jsx'
 import {applicationEnvironment} from '../../alcor-plugin-info/src/assignments.js'
 import noticeStyle from '../../alcor-plugin-info/src/notice.css'
@@ -9,11 +8,10 @@ import sharedSidebarStyle from './shared-sidebar.css'
 import { Notice } from './notice.jsx'
 import { PluginBriefingSources, BriefingPluginReturn } from './briefing-sources.jsx'
 import { startBriefingRun } from './briefing-task.js'
-import { BearLogo } from './bear-logo.jsx'
-import React, { useEffect, useState, useSyncExternalStore } from 'react'
+import React, { useState, useSyncExternalStore } from 'react'
 import { remote } from './remote.js'
-import { canonicalPanel, sharedPanel, createModeController, legacyPanelIds, startSecretarySession } from './mode.js'
-import { SecretaryDesk, SecretarySidebar, deskViews } from './desk.jsx'
+import { canonicalPanel, createModeController, observeSharedMode, legacyPanelIds, startSecretarySession } from './mode.js'
+import { SecretaryDesk, SecretarySidebar, ApplicationRail, deskViews } from './desk.jsx'
 import { AutomationPage, SharedAutomationPage } from './automation.jsx'
 import { registerAutomationUi } from 'alcor:automation-ui'
 import { installPresetFilter } from './session-presets.js'
@@ -28,38 +26,9 @@ import connectionStyle from '../../alcor-plugin-info/src/connection-settings.css
 import themeStyle from './theme.css'
 const deskStyle = deskBaseStyle + businessStyle + billStyle + connectionStyle + themeStyle + noticeStyle + automationAnchorStyle + sharedSidebarStyle + logStyle + knowledgeStyle
 import { remote as organizerRemote } from '../../alcor-organizer/src/remote.js'
-import { Button, Menu, MenuItemButton, FishLogo, IconPanelLeftOutlineRegular, IconFolderOpenRegular, IconNewChatOutlineRegular, IconCheckOutlineRegular, IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, FishLogo, IconFolderOpenRegular, IconNewChatOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 
 export const inject = ['locale','loader','configForms','slots', 'remote', 'layout', 'uiWorkspace', 'uiSession', 'sessions', 'workspaces']
-
-function ModeSwitch({ useMode, switchMode, getNotice, onReady }) {
-  const mode = useMode(value => value)
-  const [open, setOpen] = useState(false)
-  const close = () => setOpen(false)
-  // Register mode contributions after the native sidebar seats have mounted.
-  useEffect(() => { onReady?.() }, [onReady])
-  if(globalThis.__ALCOR_CLIENT_SHELL__)return null
-  if(applicationEnvironment()==='alcor')return <div className="alcor-mode-bar"><BearLogo size={20}/><span>Alcor</span>
-    {getNotice() && <Notice role="status" tone="warning" className="alcor-mode-notice">{getNotice()}</Notice>}</div>
-  return <div className="alcor-mode-bar">
-    {/* Portal after native chrome: Electron drag regions follow DOM order, not z-index. */}
-    <Menu open={open} onClose={close} portal autoFocus className="alcor-mode-picker" listClassName="alcor-mode-menu"
-      anchor={<Button variant="ghost" size="sm" title="切换 Alcor / DeepSeek Harness" aria-label={`切换使用模式，当前 ${mode === 'alcor' ? 'Alcor' : 'DeepSeek Harness'}`}
-        aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(value => !value)}
-        onKeyDown={event => { if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true) } }}>
-        {mode === 'alcor' ? <BearLogo size={20} /> : <FishLogo size={18} />}
-        <span>{mode === 'alcor' ? 'Alcor' : 'DeepSeek Harness'}</span><IconChevronDownOutlineRegular size={12} />
-      </Button>}>
-      {['alcor', 'dsh'].map(value => <MenuItemButton key={value} current={mode === value}
-        icon={value === 'alcor' ? <BearLogo size={22} /> : <FishLogo size={18} />}
-        onSelect={() => { switchMode(value); close() }}>
-        <span className="alcor-mode-choice"><span>{value === 'alcor' ? 'Alcor' : 'DeepSeek Harness'}</span>
-          {mode === value && <IconCheckOutlineRegular size={14} />}</span>
-      </MenuItemButton>)}
-    </Menu>
-    {getNotice() && <Notice role="status" tone="warning" className="alcor-mode-notice">{getNotice()}</Notice>}
-  </div>
-}
 
 function Workbench({ navigation, startSession, openSession }) {
   const [error,setError]=useState('')
@@ -122,7 +91,6 @@ export async function apply(ctx) {
       if (panel !== expected) briefingNavigation.update(null)
     }))
     const startSession = prompt => { modeController?.switchMode('alcor'); return startSecretarySession(ctx, prompt) }
-    const openWorkspace = workspaceId => { modeController?.switchMode('alcor'); return ctx.uiWorkspace.openWorkspace(workspaceId, undefined, { agentPreset: 'alcor' }) }
     const briefingContext = () => {
       const current = ctx.uiSession.adapter.current.getSnapshot().props.sessionId
       const workspace = ctx.workspaces.list.getSnapshot().items.find(item => item.sessionIds.includes(current)) || ctx.workspaces.list.getSnapshot().items[0]
@@ -141,7 +109,7 @@ export async function apply(ctx) {
       }}),
     }, BriefingPluginReturn))
     ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: 'alcor-logs', inject: () => ({ api: ctx.remote.alcorSecretary }) }, RuntimeLogsPage))
-    const navigate = panel => { briefingNavigation.update(null); modeController?.switchMode('alcor'); ctx.layout.selectPanel(shared ? sharedPanel(panel) : canonicalPanel(panel)) }
+    const navigate = panel => { briefingNavigation.update(null); modeController?.switchMode('alcor'); ctx.layout.selectPanel(canonicalPanel(panel)) }
     // Keep the previous entry as an alias for saved layouts and unpatched DSH clients.
     for (const panel of [...new Set([...legacyPanelIds, ...deskViews.map(view => view.id)])].filter(key => canonicalPanel(key) !== 'alcor-schedules')) ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: panel, inject: () => ({
       startSession,
@@ -160,7 +128,6 @@ export async function apply(ctx) {
         else ctx.layout.selectPanel('plugins')
       },
       currentSession: () => ctx.uiSession.adapter.current.getSnapshot().props.sessionId,
-      hasModeSwitch: !!modeController,
       modeNotice: () => modeController?.notice,
     }) }, SecretaryDesk))
     const automationProps = (scope, available = false) => ({ scope, api: ctx.remote.alcorOrganizer, schedule: ctx.remote.schedule,
@@ -180,58 +147,36 @@ export async function apply(ctx) {
       spaceNavigation && <div className="alcor-settings-content"><SpacePreferences navigation={spaceNavigation} allWorkspaces={ctx.workspaces.list} allSessions={ctx.sessions.list} /></div>
     )))
     if(applicationEnvironment()!=='alcor')ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: 'dsh', inject: () => ({ navigation:spaceNavigation, startSession:id => spaceNavigation ? spaceNavigation.startSession(id) : ctx.uiWorkspace.startSession(id), openSession:id => ctx.uiWorkspace.openSession(id) }) }, Workbench))
-    ctx.slots.inject(globalThis.__ALCOR_CLIENT_SHELL__ ? 'shell.top' : 'shell.overlay', () => {
-      const controller = createModeController(ctx, storage, { shared })
+    const pluginPanels = {
+      list: () => ctx.slots.entriesOfSlot('sidebar.panellist'),
+      subscribe: listener => ctx.slots.subscribe('sidebar.panellist', listener),
+    }
+    if (shared) {
+      ctx.effect(() => observeSharedMode(ctx))
+      ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+        name: 'shell.overlay', id: 'alcor-applications',
+        inject: () => ({ navigate, startSession, pluginPanels }),
+      }, ApplicationRail))
+      return
+    }
+    ctx.slots.inject('shell.top', () => {
+      const controller = createModeController(ctx, storage)
       modeController = controller
-      const navigation = shared ? null : createSpaceNavigation(ctx, controller)
-      spaceNavigation = navigation
-      let releaseSidebar, sharedOwner, ownerReady=false
+      spaceNavigation = createSpaceNavigation(ctx, controller)
+      let releaseSidebar
       const syncSidebar = () => {
-        if (shared) { if(ownerReady) sharedOwner?.select(controller.getSnapshot()==='alcor').catch(error=>console.error('Alcor sidebar transition failed',error)); return }
         if (controller.getSnapshot() === 'alcor' && !releaseSidebar) {
           releaseSidebar = ctx.slots.register({ name: 'sidebar', priority: -10, locale: 'sidebar', inject: () => ({
-            navigate,
-            startSession,
-            pluginPanels: { list: () => ctx.slots.entriesOfSlot('sidebar.panellist'), subscribe: listener => ctx.slots.subscribe('sidebar.panellist',listener) },
-            toggleSidebar: () => ctx.layout.toggleSidebar(),
+            navigate, startSession, pluginPanels, toggleSidebar: () => ctx.layout.toggleSidebar(),
           }) }, SecretarySidebar)
         } else if (controller.getSnapshot() !== 'alcor' && releaseSidebar) {
           releaseSidebar(); releaseSidebar = undefined
         }
       }
-      if (shared) {
-        sharedOwner=sidebarOwner(ctx.slots,({wide,...props})=> <SecretarySidebar {...props} nativeShell collapsed={!wide} drawer={false}
-          navigate={navigate} startSession={startSession} toggleSidebar={()=>ctx.layout.toggleSidebar()}
-          pluginPanels={{list:()=>ctx.slots.entriesOfSlot('sidebar.panellist'),subscribe:listener=>ctx.slots.subscribe('sidebar.panellist',listener)}}
-          />,()=> <BearLogo size={32}/>)
-        ctx.effect(()=>()=>sharedOwner.dispose())
-      }
-      const activateSidebar=()=>{ownerReady=true;syncSidebar()}
       syncSidebar()
-      const stopSidebar = controller.subscribe(syncSidebar)
-      if(!globalThis.__ALCOR_CLIENT_SHELL__)ctx.slots.register({ name: 'shell.overlay', id: 'alcor-mode', inject: () => ({ hooks: { mode: controller }, switchMode: controller.switchMode, getNotice: () => controller.notice, onReady:activateSidebar }) }, ModeSwitch)
-      ctx.effect(() => {
-        const style = document.createElement('style')
-        style.textContent = `
-          /* Official hosts expose shell.overlay; reserve the same header row as the isolated client. */
-          div:has(> [data-shell-overlay] .alcor-mode-bar) { padding-top:calc(var(--dsh-frame-chrome-top, 0px) + 44px); }
-          div:has(> [data-shell-overlay] .alcor-mode-bar) > [data-shell-leading] { margin-top:44px; }
-          div[data-sidebar-drawer]:has(> [data-shell-overlay] .alcor-mode-bar) > :has(> [data-shortcut-modal='sidebar']) { top:calc(var(--dsh-frame-chrome-top, 0px) + 44px); }
-          .alcor-mode-bar { position:absolute; top:var(--dsh-frame-chrome-top, 0px); left:0; right:0; display:flex; align-items:center; gap:12px; height:44px; padding:6px 16px; border-bottom:1px solid var(--dsw-alias-border-base, #ddd); background:var(--dsw-specific-sidebar-fill, #f7f7f8); box-sizing:border-box; color:var(--dsw-alias-label-primary); font-family:var(--dsw-font-family); -webkit-app-region:drag; pointer-events:auto; }
-          html[data-platform='darwin']:not([data-fullscreen]) .alcor-mode-bar { padding-left:88px; }
-          .alcor-mode-picker { position:relative; -webkit-app-region:no-drag; }
-          .alcor-mode-bar button { -webkit-app-region:no-drag; gap:7px; height:30px; padding:0 9px; border-radius:var(--dsw-radius-md); font-family:inherit; font-size:13px; font-weight:500; }
-          .alcor-mode-bar button > svg:last-child { margin-left:3px; color:var(--dsw-alias-label-tertiary); }
-          .alcor-mode-bar button[aria-expanded=true] { background:var(--dsw-alias-interactive-bg-hover); }
-          .alcor-mode-bar button:focus-visible { outline:var(--dsw-focus-ring-width) solid var(--dsw-alias-state-business-primary); outline-offset:2px; }
-          .alcor-mode-menu { min-width:230px; font-family:var(--dsw-font-family); }
-          .alcor-mode-menu [role=menuitem] { min-height:40px; font-size:13px; }
-          .alcor-mode-choice { display:flex; align-items:center; justify-content:space-between; gap:20px; }
-          .alcor-mode-choice > svg { flex-shrink:0; color:var(--dsw-alias-label-secondary); }
-          .alcor-mode-bar [role=status] { font-size:12px; color:var(--dsw-alias-label-secondary); }
-        `
-        document.head.append(style)
-        return () => { stopSidebar(); releaseSidebar?.(); navigation?.dispose(); modeController = undefined; style.remove(); controller.dispose() }
+      const stop = controller.subscribe(syncSidebar)
+      ctx.effect(() => () => {
+        stop(); releaseSidebar?.(); spaceNavigation.dispose(); modeController = undefined; controller.dispose()
       })
     })
   })

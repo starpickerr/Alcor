@@ -4,13 +4,13 @@
 
 [English](README.md) · [中文](product/README.md) · [繁體中文（舊版）](docs/zh/README-Hant.md) · [日本語（旧版）](docs/ja/README.md)
 
-Alcor is a personal assistant plugin for the official DeepSeek Harness (DSH) desktop app. It adds tasks, a calendar, bills, briefings and automation, with its own bear branding and sidebar. Use the top-left menu to switch between Alcor and the native DSH interface in the same window.
+Alcor is a personal assistant plugin for the official DeepSeek Harness (DSH) desktop app. It adds tasks, a calendar, bills, briefings and automation, with its own bear branding and sidebar. Its leftmost icon rail opens Alcor apps and logs next to the native DSH workspace sidebar.
 
 Both views share the same running host, profile, models, conversations, workspaces, configuration and plugin directory. Alcor installs through the standard plugin manager and leaves the official app, signature and updater intact. DSH can update independently; compatibility is checked for each supported release.
 
 ## A look inside
 
-Alcor keeps its application and system groups; switching back restores the official DSH sidebar. The workspace named `shared-workspace` below is the same workspace in both views.
+The two captures below show the earlier switchable interface and its shared workspace.
 
 | Alcor | Official DSH |
 | --- | --- |
@@ -26,7 +26,7 @@ Alcor 0.1.104 has been exercised on official DSH 0.2.2-rc.1 and rc.2 on macOS Ap
 
 1. Open the plugin manager in an initialized DSH profile and install the `@alcor/secretary` bundle from its `.tgz` file.
 2. Install any optional plugins you need from the table below.
-3. Quit and reopen DSH, then select **Alcor** in the top-left mode menu. Switching views is immediate and keeps the same background host.
+3. Reopen DSH to see the Alcor icon rail at the far left and the DSH workspace sidebar beside it in the same window.
 
 Use the plugin manager to enable, disable or uninstall Alcor, then reopen DSH. Existing Stella or separate Alcor environments need a backed-up, verified migration before reuse; installing a bundle does not automatically transfer their data. See the [installation and data guide](product/README.md#安装与数据).
 

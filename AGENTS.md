@@ -2,7 +2,7 @@
 
 本目录是 **Alcor** 产品仓。原生包源码位于 `packages/alcor-*`，验证过的 DSH 客户端见[版本清单](product/desktop-release.lock.json)。现有 Preset、工具 ID、数据目录及凭据键属于运行兼容契约。
 
-Alcor 通过官方 DSH Desktop 的原生插件机制安装，使用 `main`、`sidebar` 和 `shell.overlay` 公开插槽提供同窗顶部切换。Alcor 和 DSH 共用 Host、Profile 与配置。Alcor 自动化沿用官方调度服务，并提供插件自己的管理界面。
+Alcor 通过官方 DSH Desktop 的原生插件机制安装，使用 `main` 和 `shell.overlay` 公开插槽提供同窗双层侧栏。Alcor 和 DSH 共用 Host、Profile 与配置。Alcor 自动化沿用官方调度服务，并提供插件自己的管理界面。
 
 默认开发目标是重构后的 **DSH 原生 Alcor**，本目录已从原临时工作树迁入新版源码。先遵循工作区 [AGENTS.md](../AGENTS.md) 及其权威规则。
 
@@ -15,7 +15,7 @@ Alcor 通过官方 DSH Desktop 的原生插件机制安装，使用 `main`、`si
 - `desktop/`、`agent/`、`application/`、`channel/`、`core/` 属于保留的旧运行路径；仅在用户明确要求旧版维护或读取迁移来源时使用。不要把旧版同名组件当作新版入口。
 - 修改前核对 Git 分支、原生包清单、实际 UI 注册和已安装包路径。若目标文件仅被旧版引用，重新定位新版 owner；不要通过旧 Python / React 测试证明新版完成。
 - 客户端构建会拒绝从旧 `desktop/`、`agent/`、`application/`、`channel/`、`core/` 引入代码；需要复用时将所需实现迁入原生包。新版 CI 是 `.github/workflows/native-product.yml`；保留的旧版 CI 不能代替它。旧环境安装／检查显式使用 `make setup-legacy` / `make check-legacy`；其余旧维护目标不作为新版验收。
-- 在已验证的官方 DSH Desktop 安装本地打包的原生插件，检查同窗顶部切换、重启恢复、插件作用域及数据保留，按实际验收环境记录结果。
+- 在已验证的官方 DSH Desktop 安装本地打包的原生插件，检查双层侧栏、重启恢复、插件作用域及数据保留，按实际验收环境记录结果。
 - 沿用官方客户端、运行组件和更新器。宿主接口变更时适配插件，并核验配置、数据及插件生命周期。
 - DSH 更新兼容是交付底线：插件不得安装或覆盖宿主的 `@deepseek-ai/*` 运行组件；SDK 使用宿主提供的可选 peer。扩展支持版本前，验证官方版本身份、旧 Profile 升级、配置与业务数据保留及插件不兼容时原生 DSH 仍可启动。不能用放宽 `engines.dsh` 或关闭兼容检查代替验收；入口为 `product/tests/host-compatibility.test.mjs` 与 `product/tests/upgrade-compatibility-check.py`。
 - 验收区分源码、打包产物、已安装 DSH Profile 与真实 Apple 账号。使用隔离 Profile 和合成 EventKit；默认不运行个人账号同步。
