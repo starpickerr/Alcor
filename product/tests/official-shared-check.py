@@ -53,7 +53,10 @@ with fresh_test_home("alcor-official-shared-") as temp, sync_playwright() as pw:
     (
         fixture / "client.js"
     ).write_text("""window.__ModuleLoader__.load({id:'alcor-shared-panel-fixture',factory(require){
-      const React=require('react');return {inject:['slots'],apply(ctx){
+      const React=require('react');return {inject:['slots','layout'],apply(ctx){
+        const openAutomation = () => ctx.layout.selectPanel('alcor-schedules');
+        window.addEventListener('alcor-fixture-open-automation', openAutomation);
+        ctx.effect(() => () => window.removeEventListener('alcor-fixture-open-automation', openAutomation));
         ctx.slots.inject('sidebar.panellist',()=>ctx.slots.register({name:'sidebar.panellist',id:'shared-panel-fixture',label:()=> 'Ecosystem fixture'},()=>null));
         ctx.slots.inject('main',()=>ctx.slots.register({name:'main',key:'shared-panel-fixture'},()=>React.createElement('h1',null,'Shared ecosystem page')));
       }};}});""")
@@ -68,6 +71,7 @@ with fresh_test_home("alcor-official-shared-") as temp, sync_playwright() as pw:
         workspace = d.rpc(page, "workspace/create", workspace_request)["workspace"]
         rail = page.get_by_role("navigation", name="Alcor 应用导航", exact=True)
         expect(rail).to_be_visible()
+        expect(rail.get_by_role('button', name='自动化', exact=True)).to_have_count(0)
         expect(page.get_by_role("button", name=re.compile("切换使用模式"))).to_have_count(0)
         tasks = rail.get_by_role("button", name="事务", exact=True)
         tasks.focus()
@@ -87,7 +91,7 @@ with fresh_test_home("alcor-official-shared-") as temp, sync_playwright() as pw:
             'timing': {'kind': 'at', 'at': '2099-01-01T00:00:00.000Z'},
             'target': {'kind': 'new_once'},
         }})
-        rail.get_by_role('button', name='自动化', exact=True).click()
+        page.evaluate("window.dispatchEvent(new Event('alcor-fixture-open-automation'))")
         expect(page.get_by_role('heading', name='自动化任务', exact=True)).to_be_visible()
         expect(page.get_by_text('Shared native fixture', exact=True)).to_be_visible()
         scope = page.get_by_role('button', name='自动化范围', exact=True)
@@ -134,7 +138,7 @@ with fresh_test_home("alcor-official-shared-") as temp, sync_playwright() as pw:
         expect(page.get_by_text('Shared Alcor template fixture', exact=True)).to_be_visible()
         expect(page.get_by_text('Shared native fixture', exact=True)).to_be_visible()
         expect(page.get_by_role('button', name='自动化范围')).to_have_count(0)
-        rail.get_by_role('button', name='自动化', exact=True).click()
+        page.evaluate("window.dispatchEvent(new Event('alcor-fixture-open-automation'))")
         expect(page.get_by_role('button', name='自动化范围')).to_be_visible()
         tasks.click()
         d.check_settings(page)
@@ -175,7 +179,7 @@ with fresh_test_home("alcor-official-shared-") as temp, sync_playwright() as pw:
             expect(rail).to_have_count(int(enabled))
             expect(ecosystem).to_be_visible()
             expect(workspace_tree).to_be_visible()
-        rail.get_by_role('button', name='自动化', exact=True).click()
+        page.evaluate("window.dispatchEvent(new Event('alcor-fixture-open-automation'))")
         expect(page.get_by_text('Shared native fixture', exact=True)).to_be_visible()
         assert not errors, errors
     with d.desktop(pw, home, "shared-restart") as (page, errors):

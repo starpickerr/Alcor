@@ -42,6 +42,21 @@ def scroll_to(page, header, row, delta=2400):
     expect(row).to_be_in_viewport(timeout=5000)
 
 
+def check_collapsed_controls(page, rail):
+    leading = page.locator('[data-shell-leading]')
+    opener, new_chat = leading.locator('[data-sidebar-opener]'), leading.get_by_role('button').nth(1)
+    rail_box = rail.bounding_box()
+    for control in (opener, new_chat):
+        expect(control).to_be_in_viewport()
+        box = control.bounding_box()
+        assert rail_box['x'] <= box['x'] and box['x'] + box['width'] <= rail_box['x'] + rail_box['width'], (rail_box, box)
+        assert control.evaluate("""el => {
+            const {x, y, width, height} = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        }""")
+    return opener, new_chat
+
+
 def check_sidebar(page, home):
     page.set_viewport_size({'width': 1130, 'height': 690})
     rail = page.get_by_role('navigation', name='Alcor 应用导航')
@@ -87,9 +102,11 @@ def check_sidebar(page, home):
     expect(rail).to_be_in_viewport()
     logs.click()
     expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible()
-    # macOS clips the collapsed column and mounts its interactive opener in shell.leading.
-    opener = page.locator('[data-shell-leading] [data-sidebar-opener]')
-    expect(opener).to_be_in_viewport()
+    opener, new_chat = check_collapsed_controls(page, rail_box)
+    expect(page.locator('[data-sidebar-collapsed][data-animating]')).to_have_count(0)
+    page.screenshot(path=str(desktop.ARTIFACTS / 'alcor-rail-collapsed.png'), scale='css')
+    new_chat.click()
+    expect(page.locator('[data-composer-input]')).to_be_visible()
     opener.click()
     expect(header).to_be_visible()
     list_area = page.locator('[data-sidebar-list-area]')
@@ -146,7 +163,9 @@ def check_sidebar(page, home):
     expect(rail).to_be_in_viewport()
     logs.click()
     expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible()
-    opener = page.locator('[data-sidebar-opener]')
+    expect(header).to_be_hidden()
+    opener, _ = check_collapsed_controls(page, rail_box)
+    page.screenshot(path=str(desktop.ARTIFACTS / 'alcor-rail-drawer-closed.png'), scale='css')
     opener.click()
     expect(work).to_be_in_viewport()
     work.click()

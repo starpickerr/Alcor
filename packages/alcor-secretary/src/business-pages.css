@@ -32,9 +32,6 @@
 
 .alcor-task-filters { display:grid; grid-template-columns:minmax(120px,1fr) auto auto; gap:8px; margin:18px 0; }
 .alcor-task-filters select { font-size:12px; border-color:transparent; background:var(--dsw-alias-bg-layer-2); }
-.alcor-task-quick-add { display:flex; align-items:center; gap:8px; padding:8px 0; border-top:1px solid var(--dsw-alias-border-l3); border-bottom:1px solid var(--dsw-alias-border-l3); }
-.alcor-task-quick-add > :first-child { flex:1; min-width:0; background:transparent; box-shadow:none; }
-.alcor-task-quick-add > button { color:var(--alcor-brand); flex:none; }
 .alcor-task-group { margin:24px 0 0; }
 .alcor-task-group > h2 { display:flex; align-items:center; gap:8px; color:var(--dsw-alias-label-secondary); font-size:12px; font-weight:600; margin:0; padding:0 0 8px; border-bottom:1px solid var(--dsw-alias-border-l3); }
 .alcor-task-group[data-group=overdue] > h2 { color:var(--dsw-alias-state-error-primary); }
@@ -673,7 +670,6 @@
   .alcor-task-list-heading h2 { font-size:22px; }
   .alcor-task-tabs { gap:18px; }
   .alcor-task-tabs [role=tab] { flex:none; }
-  .alcor-task-quick-add { gap:4px; }
 }
 
 .alcor-task-group > .alcor-notice { margin:12px 0; }
