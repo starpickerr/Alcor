@@ -475,14 +475,15 @@ class Business:
         row = self.meta.execute('SELECT document FROM settings WHERE key=?', ('sources',)).fetchone()
         return json.loads(row[0]) if row else []
 
-    def briefing_push_settings(self, **changes):
-        if 'value' in changes:
-            value = changes['value']
-            with self.meta:
-                self.meta.execute('INSERT OR REPLACE INTO settings VALUES (?,?)', ('briefing_push', json.dumps(value)))
-            return value
-        row = self.meta.execute('SELECT document FROM settings WHERE key=?', ('briefing_push',)).fetchone()
-        return json.loads(row[0]) if row else None
+    def briefing_push_settings(self, include_preferences=False, preferences=None, **changes):
+        current = self.briefing.actions.preferences(preferences, push_change=changes or None, include_push=True)
+        if '_channel_push' in current:
+            saved = current.pop('_channel_push')
+        else:
+            # 0.1.180 stores the choice in projection; an explicit off in preferences takes precedence.
+            row = self.meta.execute('SELECT document FROM settings WHERE key=?', ('briefing_push',)).fetchone()
+            saved = json.loads(row[0]) if row else None
+        return {'preferences': current, 'push': saved} if include_preferences else saved
 
     def claim_briefing_push(self, date, request_id):
         # Claim before sending so an unknown result or a restart cannot duplicate the notification.

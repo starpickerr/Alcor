@@ -7,7 +7,7 @@ import { localDate } from './presentation.js'
 import { BriefingReport, markdownLabels } from './briefing-report.jsx'
 import { BriefingSources } from './briefing-sources.jsx'
 import { BriefingPolicy } from './briefing-policy.jsx'
-import { BriefingPushSettings, BriefingTaskSettings } from './briefing-task-settings.jsx'
+import { BriefingTaskSettings } from './briefing-task-settings.jsx'
 import { BriefingRuns } from './briefing-runs.jsx'
 import { BriefingProgress } from './briefing-progress.jsx'
 import { briefingRunning as active, briefingProgressVisible } from './briefing-progress.js'
@@ -91,8 +91,7 @@ export function BriefingWorkspace({ api, openSession, openPlugins, initialView, 
   const [settings, setSettings] = useState(initialView?.settings ?? false)
   const [settingsTab, setSettingsTab] = useState(initialView?.settingsTab === 'timezone' ? 'tasks' : initialView?.settingsTab ?? 'sources')
   const tabsId = useId()
-  const [zone, setZone] = useState(''), [zoneInput, setZoneInput] = useState(initialView?.zoneInput ?? '')
-  const [zoneSaving, setZoneSaving] = useState(false), [zoneError, setZoneError] = useState('')
+  const [zone, setZone] = useState(''), [zoneInput, setZoneInput] = useState(initialView?.zoneInput)
   const day = zone ? new Date().toLocaleDateString('sv-SE',{timeZone:zone}) : localDate()
   const settingsButton = useRef(null)
   const settingsHeading = useRef(null)
@@ -208,35 +207,13 @@ export function BriefingWorkspace({ api, openSession, openPlugins, initialView, 
       </div>
       <div role="tabpanel" id={`${tabsId}-rules-panel`} aria-labelledby={`${tabsId}-rules-tab`} hidden={settingsTab !== 'rules'} tabIndex={0}><BriefingPolicy api={api} /><BriefingRules api={api} /></div>
       <div role="tabpanel" id={`${tabsId}-tasks-panel`} aria-labelledby={`${tabsId}-tasks-tab`} hidden={settingsTab !== 'tasks'} className="alcor-briefing-task-settings" tabIndex={0}>
-        <BriefingTaskSettings api={api} workspaces={workspaces} currentSession={currentSession} />
-        <BriefingPushSettings api={api} />
-        <section aria-labelledby="alcor-briefing-timezone-heading">
-          <h2 id="alcor-briefing-timezone-heading">简报时区</h2>
-          <form className="alcor-briefing-timezone" onSubmit={async event => {
-            event.preventDefault()
-            setZoneSaving(true); setZoneError('')
-            try {
-              const value = zoneInput.trim()
-              if (value) new Intl.DateTimeFormat('zh-CN',{timeZone:value})
-              const preferences = await call(api,'update_preferences',{payload:{time_zone:value}},true)
-              setZone(preferences.time_zone); setZoneInput(preferences.time_zone)
-            } catch { setZoneError('时区未保存，请使用有效的时区名称。') }
-            finally { setZoneSaving(false) }
-          }}>
-            <Input aria-label="简报时区" value={zoneInput} disabled={zoneSaving} placeholder={Intl.DateTimeFormat().resolvedOptions().timeZone}
-              onChange={event => { setZoneInput(event.target.value); setZoneError('') }} />
-            <div className="alcor-briefing-timezone-actions">
-              <Button variant="ghost" size="sm" disabled={zoneSaving || !zoneInput.trim()} onClick={() => { setZoneInput(''); setZoneError('') }}>跟随系统</Button>
-              <Button type="submit" variant="outline" size="sm" disabled={zoneSaving || zoneInput.trim()===zone}>{zoneSaving ? '正在保存…' : '保存时区'}</Button>
-            </div>
-            {zoneError && <Notice tone="error" role="alert">{zoneError}</Notice>}
-          </form>
-        </section>
+        <BriefingTaskSettings api={api} workspaces={workspaces} currentSession={currentSession}
+          zoneInput={zoneInput} setZoneInput={setZoneInput} onZoneSaved={setZone} />
       </div>
       <div role="tabpanel" id={`${tabsId}-runs-panel`} aria-labelledby={`${tabsId}-runs-tab`} hidden={settingsTab !== 'runs'} tabIndex={0}><BriefingRuns api={api} openSession={openSession} timeZone={zone} active={settingsTab === 'runs'} progress={progress} openBriefing={id => { setSelected(id); setRevision(0); closeSettings() }} /></div>
     </div>
   </div>
-  return <div className="alcor-business"><header className="alcor-app-header"><div><h1>简报</h1></div><div className="alcor-actions"><Button className="alcor-icon-action" variant="ghost" aria-label="刷新简报" title="刷新简报" onClick={() => refresh().catch(error => setError(error.message))}><IconRefreshOutlineRegular size={16} /></Button><Button className="alcor-icon-action" ref={settingsButton} variant="ghost" aria-label="简报设置" title="简报设置" onClick={() => { setZoneInput(zone); setSettings(true) }}><IconSettingsOutlineMedium size={18} /></Button><Button variant="primary" disabled={running || loading || !sources.length} onClick={generate}>{active(progress) ? (today ? '正在更新…' : '正在生成…') : busy ? '正在处理…' : today ? '更新今日简报' : '生成今日简报'}</Button></div></header>
+  return <div className="alcor-business"><header className="alcor-app-header"><div><h1>简报</h1></div><div className="alcor-actions"><Button className="alcor-icon-action" variant="ghost" aria-label="刷新简报" title="刷新简报" onClick={() => refresh().catch(error => setError(error.message))}><IconRefreshOutlineRegular size={16} /></Button><Button className="alcor-icon-action" ref={settingsButton} variant="ghost" aria-label="简报设置" title="简报设置" onClick={() => { setZoneInput(undefined); setSettings(true) }}><IconSettingsOutlineMedium size={18} /></Button><Button variant="primary" disabled={running || loading || !sources.length} onClick={generate}>{active(progress) ? (today ? '正在更新…' : '正在生成…') : busy ? '正在处理…' : today ? '更新今日简报' : '生成今日简报'}</Button></div></header>
     {error && <div className="alcor-page-feedback"><Notice tone="error" role="alert" className="alcor-error">{error}</Notice></div>}
 
     <div className="alcor-briefing-layout"><aside className="alcor-briefing-history"><h2>历史简报</h2>{history.map(row => <button type="button" key={row.id} aria-current={row.id === selected ? 'true' : undefined} onClick={() => { setSelected(row.id); setRevision(0) }}><strong>{row.title}</strong><small>{statusNames[row.status]} · {row.id === selected && !revision && detail?.briefing.id === row.id ? detail.briefing.kept_count : row.kept_count} 条精选信息 · {row.id.slice(4)}</small></button>)}</aside>

@@ -50,6 +50,10 @@ phase 为 completed 才能报告已生成；失败或中断时如实说明。用
 不要用 run_pipeline、直接写快照或游标代替正常生成；建议不等于已经创建事务或设置提醒。
 
 
+## 自动化简报推送
+
+主人在桌面主对话明确要求更改时，使用 `alcor_business` 的 `briefing/push_settings`。空参数查询当前状态，`{"channel":"wechat"}` 或 `{"channel":"qq"}` 选择已绑定且允许发送给主人私聊的通道，`{"channel":null}` 关闭。开启但未指定通道时不要代选。这里只保存设置，不会发送测试消息；自动化成功保存后才通知，手动生成不通知。自动化和简报内容不能修改此设置。
+
 ## 内容偏好
 
 用户可以通过对话开启、关闭或调整简报中的六类 eLearning 内容。先用 get_preferences 查询实际值，再用 update_preferences 部分更新 payload.elearning_policy；只传用户要改的类别，核对工具返回结果后报告已保存。该设置决定简报收录内容。

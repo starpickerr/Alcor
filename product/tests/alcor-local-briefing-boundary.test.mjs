@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
@@ -96,8 +97,22 @@ test('only a saved scheduler delivery notifies the bound owner once per briefing
   const { signal } = new AbortController()
   organizer.ctx.invocation = { signal, peer: { signal, principal: { kind: 'owner' } } }
   assert.deepEqual(await settings(), { channel: null, grants: { wechat: owner.grant, qq: null } })
+  const generation = (args = {}) => organizer.business({ domain: 'briefing', method: 'generation_settings', arguments: args })
+  const push = { channel: 'wechat', grant: owner.grant }
+  await assert.rejects(generation({ preferences: { time_zone: 'Invalid/Timezone' }, selection: push }), /无效的简报时区/)
+  assert.equal((await settings()).channel, null)
+  const projection = new DatabaseSync(join(root, 'projection.sqlite3'))
+  try {
+    projection.prepare('INSERT INTO settings VALUES (?, ?)').run('briefing_push', JSON.stringify({ channel: 'wechat', target: owner }))
+  } finally { projection.close() }
+  await worker.call('invoke', { domain: 'briefing', method: 'update_preferences', arguments: { payload: { time_zone: 'Asia/Shanghai' } } })
+  assert.equal((await generation()).preferences.time_zone, 'Asia/Shanghai')
+  assert.equal((await generation()).channel, 'wechat', 'preserve the existing 0.1.180 selection')
   await assert.rejects(settings({ selection: { channel: 'wechat', grant: randomUUID() } }), /授权已变化/)
-  await settings({ selection: { channel: 'wechat', grant: owner.grant } })
+  await generation({ preferences: { time_zone: 'Asia/Tokyo' }, selection: push })
+  assert.equal((await generation()).preferences.time_zone, 'Asia/Tokyo')
+  assert.equal((await settings()).channel, 'wechat')
+  assert.equal(Object.hasOwn(await worker.call('invoke', { domain: 'briefing', method: 'get_preferences' }), '_channel_push'), false)
   await organizer.generateBriefing(input)
   await scheduled(input, ['schedule-change-notice'])
   await scheduled({ ...input, parentSessionId: 'other-session' })
@@ -121,7 +136,12 @@ test('only a saved scheduler delivery notifies the bound owner once per briefing
   organizer.briefingGenerator.wait = async () => ({ ...record, date: '2026-12-04' })
   await scheduled()
   assert.equal(sent.length, 1, 'owner grant rotation requires deliberate re-selection')
-  await settings({ selection: null })
+  const asAgent = async (args, authorized = true) => organizer.briefingPushForAgent(args, () => authorized)
+  await assert.rejects(asAgent({ channel: null }, false), /主人/)
+  await assert.rejects(asAgent({ channel: 'qq' }), /授权/)
+  await assert.rejects(asAgent({ channel: 'wechat', recipient: 'not-the-owner' }), /recipient/)
+  assert.deepEqual(await asAgent({ channel: 'wechat' }), { channel: 'wechat' })
+  assert.deepEqual(await asAgent({ channel: null }), { channel: null })
   assert.equal((await settings()).channel, null)
 
   organizer.briefingGenerator.wait = async () => { throw Error('generation failed') }
