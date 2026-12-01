@@ -10,17 +10,15 @@ Both views share the same running host, profile, models, conversations, workspac
 
 ## A look inside
 
-The two captures below show the earlier switchable interface and its shared workspace.
-
-| Alcor | Official DSH |
+| Tasks | Message channels |
 | --- | --- |
-| ![Alcor task page with application groups and the shared workspace](docs/images/alcor-shared-tasks.png) | ![Native DSH interface with the same shared workspace](docs/images/dsh-shared-workspace.png) |
+| ![Alcor tasks beside the native workspace](docs/images/alcor-tasks-sidebar.png) | ![QQ and WeChat channels beside the same workspace](docs/images/alcor-channel-sidebar.png) |
 
-These are real renderer captures from official DSH 0.2.2-rc.2 with Alcor 0.1.104 in a disposable test profile. All visible records are synthetic. See the [product guide](product/README.md#自动化) for the automation view.
+Both captures are from official DSH 0.2.2-rc.5 on macOS with Alcor 0.1.172, the message channel plugin and a disposable test profile.
 
 ## Desktop installation
 
-Current macOS Apple Silicon candidate: Alcor 0.1.134, Apple Sync 0.1.27, eLearning 0.1.23 and Mail 0.1.17 support official DSH 0.2.2-rc.5. AgentHub and its plugin source have been removed. See [compatibility evidence](product/compatibility/dsh-0.2.2-rc.5.md) and [independent release versions](product/releases.md). The following older results retain their original scope.
+The dual sidebar has been verified on official DSH 0.2.2-rc.5 for macOS Apple Silicon with Alcor 0.1.172 and Message Channels 0.13.0. Earlier component versions are documented in the [rc.5 compatibility record](product/compatibility/dsh-0.2.2-rc.5.md) and [release history](product/releases.md).
 
 Alcor 0.1.104 has been exercised on official DSH 0.2.2-rc.1 and rc.2 on macOS Apple Silicon and Windows x64. On rc.3, the current five Alcor bundles have passed macOS Apple Silicon host/package upgrade validation; Secretary 0.1.105 and AgentHub 0.1.5 have also passed Windows x64 upgrade and shared-window checks. Optional bundles have their own platform and host-version requirements; see the [tested scope](product/README.md#平台与验证范围) and [official release identities](product/desktop-release.lock.json).
 
@@ -35,9 +33,10 @@ Use the plugin manager to enable, disable or uninstall Alcor, then reopen DSH. E
 | `@alcor/secretary` | Manage tasks and subtasks, view events, record bills, generate briefings and schedule updates. |
 | `@alcor/apple-sync` | Sync events and tasks with Apple Calendar and Reminders after selecting and authorizing sources. |
 | `@alcor/elearning` | Connect a Fudan eLearning account to read courses, assignments and announcements. |
-| `@alcor/mail` | Connect IMAP mailboxes for read-only queries and briefing sources. |
+| `@alcor/mail` | Read IMAP mail, download attachments and send mail over SMTP. |
+| `dsh-message-channel` | Open QQ and WeChat conversations and configure their accounts in the app rail. |
 
-Apple sync, school and mail bundles currently target macOS. QQ and the desktop pet are separate AuraBot plugins; see the [channel guide](product/channels.md) and [bear artwork](assets/desktop-pet/README.md).
+The optional AuraBot desktop pet has its own package; see the [channel guide](product/channels.md) and [bear artwork](assets/desktop-pet/README.md).
 
 ## Local development
 
