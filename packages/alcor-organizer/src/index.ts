@@ -51,6 +51,7 @@ export default class Organizer extends TypertRemoteService {
   private knowledgeWorker?: BusinessWorker
   private createKnowledgeWorker: () => BusinessWorker
   private briefingGenerator
+  private briefingPushRevision = Symbol()
   private active = true
   private queue = Promise.resolve()
   private calendarPageSyncs = new Map<string, Promise<unknown>>()
@@ -611,6 +612,7 @@ export default class Organizer extends TypertRemoteService {
       if (selection && !supportsBriefing) throw new Error('请先安装或更新信息通道插件，以发送简报正文。')
       const target = selection && channels?.ownerReminderTarget?.(selection.channel)
       if (selection && target?.grant !== selection.grant) throw new Error('通道授权已变化，请重新选择。')
+      if (selection !== undefined) this.briefingPushRevision = Symbol()
       const result = await this.businessWorker.call('briefing_push_settings', { include_preferences: includePreferences, preferences,
         ...(selection === undefined ? {} : { value: selection ? { channel: selection.channel, target } : null }) })
       const saved = includePreferences ? result.push : result
@@ -631,6 +633,7 @@ export default class Organizer extends TypertRemoteService {
       if (channel && !supportsBriefing) throw new Error('请先安装或更新信息通道插件，以发送简报正文。')
       const target = channel && channels?.ownerReminderTarget?.(channel)
       if (channel && !target) throw new Error('所选通道未绑定主人或未授权发送。')
+      if (channel !== undefined) this.briefingPushRevision = Symbol()
       const saved = await this.businessWorker.call('briefing_push_settings',
         channel === undefined ? {} : { value: channel ? { channel, target } : null })
       const current = saved && channels?.ownerReminderTarget?.(saved.channel)
@@ -655,10 +658,13 @@ export default class Organizer extends TypertRemoteService {
         const target = channels.ownerReminderTarget?.(saved.channel)
         if (target?.grant !== saved.target.grant || target?.account !== saved.target.account || target?.owner !== saved.target.owner) return
         if (!await this.businessWorker.call('claim_briefing_push', { date: record.date, request_id: request.requestId })) return
-        return { channels, ...saved }
+        // Re-enabling a channel must not resume a document that was already stopped.
+        const revision = this.briefingPushRevision
+        const stillEnabled = () => this.active && revision === this.briefingPushRevision && this.ctx.get('dshMessageChannels') === channels
+        return { channels, ...saved, stillEnabled }
       })
-      if (delivery) {
-        const outcome = await delivery.channels.sendOwnerBriefing(delivery.channel, delivery.target, record.body, request.requestId)
+      if (delivery?.stillEnabled()) {
+        const outcome = await delivery.channels.sendOwnerBriefing(delivery.channel, delivery.target, record.body, request.requestId, delivery.stillEnabled)
         if (outcome.delivery !== 'sent') {
           const progress = outcome.totalParts ? `（确认 ${outcome.deliveredParts}/${outcome.totalParts} 段）` : ''
           this.ctx.logger('alcor-briefing').warn(`简报已保存，但通道未确认完整送达${progress}，不会自动重发。`)

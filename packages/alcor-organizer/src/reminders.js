@@ -67,6 +67,8 @@ export class ReminderDelivery {
           const text = `${candidate.domain === 'tasks' ? '事务提醒' : '日程提醒'}：${reminder.title}`.slice(0, 1000)
           const result = await messages.sendOwnerReminder(reminder.channel, reminder.target, text, reminder.id)
           if (['sent', 'rejected', 'offline'].includes(result?.delivery)) outcome = result.delivery
+        } catch {
+          this.diagnostic('消息提醒未确认送达，不会自动重发。')
         } finally {
           await this.worker.call('finish_channel_reminder', { ...candidate, outcome })
         }

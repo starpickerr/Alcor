@@ -75,11 +75,17 @@ test('only a saved scheduler delivery sends the briefing body to the bound owner
   t.after(async () => { await worker.close(); await rm(root, { recursive: true, force: true }) })
   organizer.businessWorker = worker
   const sent = [], warnings = []
+  const continuation = []
+  let whileSending
   let owner = { grant: randomUUID(), account: 'channel', owner: 'verified-owner' }
   const messages = {
     ownerReminderTarget: channel => channel === 'wechat' ? owner : null,
     sendOwnerReminder: async () => assert.fail('No completion notice instead of a report'),
-    sendOwnerBriefing: async (...args) => { sent.push(args); return { delivery: 'unknown' } },
+    sendOwnerBriefing: async (channel, target, body, id, stillEnabled) => {
+      sent.push([channel, target, body, id])
+      if (stillEnabled) await whileSending?.(stillEnabled)
+      return { delivery: 'unknown' }
+    },
   }
   organizer.ctx = {
     get: name => name === 'dshMessageChannels' ? messages : undefined,
@@ -127,6 +133,15 @@ test('only a saved scheduler delivery sends the briefing body to the bound owner
 
   let finish
   organizer.briefingGenerator.wait = () => new Promise(resolve => { finish = resolve })
+  whileSending = async stillEnabled => {
+    continuation.push(stillEnabled())
+    await generation({ preferences: { time_zone: 'Asia/Shanghai' } })
+    continuation.push(stillEnabled())
+    await settings({ selection: null })
+    continuation.push(stillEnabled())
+    await settings({ selection: push })
+    continuation.push(stillEnabled())
+  }
   const pending = scheduled()
   await Promise.resolve()
   await Promise.resolve()
@@ -134,6 +149,7 @@ test('only a saved scheduler delivery sends the briefing body to the bound owner
   finish(record)
   assert.deepEqual(await pending, record)
   assert.deepEqual(sent, [['wechat', owner, record.body, input.requestId]])
+  assert.deepEqual(continuation, [true, true, false, false], 'turning off push stops the in-flight document, and re-enabling only applies to later runs')
   assert.equal(warnings.length, 1, 'unknown delivery is isolated from successful generation')
 
   organizer.briefingGenerator.wait = async () => record
