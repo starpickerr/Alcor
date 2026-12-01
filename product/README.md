@@ -15,16 +15,17 @@ Alcor 使用官方插件接口和公开 UI 插槽，不修改或覆盖官方程�
 1. 安装官方 DSH，完成目标 Profile 的初始化。已验证的桌面版本和产物身份见[版本清单](desktop-release.lock.json)，各插件仍须满足自身 `engines.dsh` 和平台声明。
 2. 在 DSH 的「插件」页选择「添加插件」，安装从当前源码构建的秘书插件包。构建方法见[开发与打包](#开发与打包)。安装不需要单独的 Alcor 客户端或修改官方文件。
 3. 重新打开 DSH，从最左侧图标栏选择事务、日程或其他应用。
-4. 按需安装下表中的独立插件，账号与插件设置由 DSH 原生插件页管理。
+4. 按需安装下表中的独立插件，QQ 和微信账号在「信息通道」内配置。
 
 | 安装标识 | 用途与范围 |
 | --- | --- |
-| `@alcor/secretary` | Alcor 事务、日程、简报、账单、自动化与专用对话；本轮已验 macOS Apple Silicon 和 Windows x64。 |
+| `@alcor/secretary` | Alcor 事务、日程、简报、账单、自动化与专用对话；双层侧栏已在 macOS Apple Silicon 验证。 |
 | `@alcor/apple-sync` | Apple 日历和提醒事项的 DSH 独立插件，安装 Alcor 后可选双向同步。源码及权限说明见 [dsh-apple-sync](https://github.com/starpickerr/dsh-apple-sync)。 |
 | `@alcor/elearning` | 复旦 eLearning 课程、作业与公告；当前安装包仅 macOS，见[MCP 接入](mcp-connections.md)。 |
-| `@alcor/mail` | IMAP 邮件只读查询与简报来源；当前安装包仅 macOS，见[MCP 接入](mcp-connections.md)。 |
+| `@alcor/mail` | 通过 IMAP 查信、下载附件，使用 SMTP 发送邮件，也可作为简报来源。 |
+| `dsh-message-channel` | QQ 与微信的通道会话、Agent 处理过程与账号设置。 |
 
-QQ 与桌宠来自独立 AuraBot 社区插件。秘书不加载社交人格、长期社交记忆或主动交流队列；小熊形象包与安装边界见[桌宠说明](../assets/desktop-pet/README.md)，通道设置见[QQ 社交与秘书业务](channels.md)。
+桌宠来自独立 AuraBot 社区插件。秘书不加载社交人格、长期社交记忆或主动交流队列；小熊形象包与安装边界见[桌宠说明](../assets/desktop-pet/README.md)，通道设置见[QQ 社交与秘书业务](channels.md)。
 
 秘书业务库位于目标 Profile 的 `alcor/business/`。停用或卸载不应作为清空数据的方法；重新安装验收核对原工作区和事务 ID 保留。桌面使用官方 DSH 提供的 Python 解释器，普通用户无需为秘书另装 Python。
 
@@ -32,11 +33,11 @@ QQ 与桌宠来自独立 AuraBot 社区插件。秘书不加载社交人格、�
 
 ## 界面与共享关系
 
-以下截图为 0.1.114 使用的顶部切换布局，见[修复说明](sidebar-activation-fix.md)。
+官方 DSH 0.2.2-rc.5 上的事务页与信息通道页共用同一工作区。截图取自 macOS 的隔离测试 Profile。
 
-| Alcor 事务页 | 官方 DSH |
+| 事务 | 信息通道 |
 | --- | --- |
-| ![Alcor 原侧栏、事务页和共享工作区](../docs/images/alcor-shared-tasks.png) | ![官方 DSH 原侧栏和同一共享工作区](../docs/images/dsh-shared-workspace.png) |
+| ![Alcor 事务与原生工作区](../docs/images/alcor-tasks-sidebar.png) | ![信息通道与同一工作区](../docs/images/alcor-channel-sidebar.png) |
 
 Alcor 将左侧图标栏挂载到宿主的 `shell.overlay` 插槽。窗口较窄时，图标栏常驻，工作区沿用 DSH 的原生抽屉。图标栏顶部的小熊创建 Alcor 会话，工作区的「新会话」沿用 DSH 的默认 Agent。会话的工具权限、审批和凭据由 DSH 管理。
 
@@ -82,7 +83,9 @@ npm test
 
 ## 平台与验证范围
 
-以下记录针对 2026-11-12 的秘书 0.1.104。运行检查与真实个人安装分别记录；绿色 CI 不替代桌面交互验收。
+本次已在官方 macOS Apple Silicon 0.2.2-rc.5 验证双层侧栏、深浅色渐变、窄窗抽屉和共享工作区。安装信息通道后，原生工作区列表及搜索均保留普通会话，并隐藏通道工作会话。当前双层侧栏的 Windows 验收留待后续。
+
+以下历史记录针对 2026-11-12 的秘书 0.1.104。运行检查与真实个人安装分别记录；绿色 CI 不替代桌面交互验收。
 
 | 环境 | 已验证范围 |
 | --- | --- |
@@ -94,9 +97,9 @@ npm test
 
 **尚未验证**：Mac 真实标题栏拖动与右侧分栏实际拖动，以及本轮 AgentHub 实际开发会话创建。Windows 的最小化／最大化／关闭按钮仅做命中测试，未逐项点击；DSH 模式 1180px 宽窗口的真实拖动未验。当前结果不构成所有插件、所有交互或未来 DSH 版本的兼容保证。
 
-复现入口为 `product/tests/official-shared-check.py`（Mac）与 `product/tests/official_shared_windows.py`（Windows）；后者的安装和环境参数见[Windows 验证说明](windows-native.md)。测试必须使用可丢弃的独立 HOME／DSH_HOME、合成数据和已核验的官方程序，不连接个人账号。最终产物同时核对官方签名、归档身份及运行结果。
+Mac 的共享宿主与插件生命周期验收使用 `product/tests/official-shared-check.py` 和 `product/tests/official_desktop_check.py`，布局、深浅色与窄窗交互使用 `product/tests/sidebar-sections-check.py`。脚本使用已核验的官方程序、可丢弃的独立 Profile 和合成数据。[Windows 验证说明](windows-native.md)记录先前版本的运行环境。
 
-本页及根 README 的三张截图来自官方 Mac rc.2、秘书 0.1.104 的合成 Profile 验收，已逐张查看，未包含个人数据或凭据。`alcor-shared-tasks.png`、`dsh-shared-workspace.png`、`alcor-automation-template.png` 分别为验收原图 `shared.png`、`dsh-top.png`、`alcor-automation-template.png` 的原样副本；不代表 Windows 原生窗口外观。
+本页的自动化模板图保留自秘书 0.1.104 在官方 Mac rc.2 的合成 Profile 验收。
 
 ## DSH 更新与兼容边界
 
@@ -112,7 +115,7 @@ npm test
 
 `product/tests/upgrade-compatibility-check.py` 使用四个旧包复现宿主升级后的不兼容状态，再安装当前四个包，核对插件服务、重启、工作区和事务唯一 ID、启用列表及 owner 文件保留。先构建秘书、Apple、学校／邮件包，再设置 `ALCOR_PREVIOUS_DESKTOP_APP`（已验证的旧官方程序）、`ALCOR_PREVIOUS_ARTIFACTS`（不支持新宿主的四个旧包目录）、`STELLA_CHECK_DESKTOP_APP`（新官方程序）和 `STELLA_CHECK_ARTIFACTS`（验证输出目录）执行该脚本；两个程序都必须匹配版本清单。测试只使用独立 Profile 和合成数据。
 
-公开 SDK 的使用也不意味着模块名、插槽 ID、DOM 标记和标题栏布局永久稳定。Alcor 的顶部入口和侧栏仍有版本耦合，发生上游变更时适配插件并重新验证。入口与自动化实现的过程证据见[顶部入口记录](top-overlay-status.md)；更早检查点见[实施记录](official-shared-plan.md)，其中历史状态不替代本页的交付范围。
+公开 SDK 的使用也不意味着模块名、插槽 ID、DOM 标记和标题栏布局永久稳定。Alcor 图标栏和原生工作区的布局依赖宿主插槽，发生上游变更时适配插件并重新验证。入口与自动化实现的过程证据见[顶部入口记录](top-overlay-status.md)；更早检查点见[实施记录](official-shared-plan.md)，其中历史状态不替代本页的交付范围。
 
 ## 来源说明
 
