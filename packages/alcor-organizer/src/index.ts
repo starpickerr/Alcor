@@ -75,7 +75,19 @@ export default class Organizer extends TypertRemoteService {
     this.briefingGenerator = new BriefingGenerator(this.ctx, this.businessWorker)
     try { await this.briefingGenerator.repairLegacyWorkspaces() }
     catch (error) { reportHostFailure(this.ctx, 'briefing', 'briefing.repairWorkspace', error, '读取或保存历史简报工作区修复进度失败，下次启动时重试。') }
-    const reminders = new ReminderDelivery(this.businessWorker, { python: await resolveBusinessPython(), diagnostic: message => this.ctx.logger.warn(message) })
+    const reminders = new ReminderDelivery(this.businessWorker, {
+      diagnostic: message => this.ctx.logger.warn(message),
+      serialize: work => this.serialize(work),
+      channels: () => this.ctx.get('dshMessageChannels'),
+      checkApple: (domain, native) => {
+        const apple = appleSyncForAlcor(this.ctx)
+        if (!apple) return null
+        const args = domain === 'tasks'
+          ? { kind: 'reminders', list_id: native.group, reminder_id: native.item }
+          : { kind: 'calendar', calendar_id: native.group, event_id: native.item }
+        return apple.invoke({ method: 'lookup_item', arguments: args })
+      },
+    })
     const reminderTimer = setInterval(() => { void reminders.tick() }, 30000)
     void reminders.tick()
     this.ctx.typert.register({ package: '@alcor/organizer', face: 'host', schemas: [], invocations: remote.descriptors, model: { services: [], events: [], objects: [] } })
@@ -117,6 +129,36 @@ export default class Organizer extends TypertRemoteService {
         || (input.domain === 'calendar' && (['delete_category', 'exclude_occurrence'].includes(input.method)
           || (input.method === 'delete_event' && !(input.arguments.scope === 'future' && typeof input.arguments.occurrence_on === 'string'))))) {
       throw new Error('缺少可验证的本次人工确认通道，不可恢复删除暂不可用。')
+    }
+    if (input.method === 'reminder_channels' || input.reminderPreferences) {
+      const call = this.ctx.invocation
+      if (call?.peer?.principal?.kind !== 'owner' || call.signal.aborted || call.peer.signal.aborted) {
+        throw new Error('仅 DSH 客户端所有者可设置消息提醒。')
+      }
+      if (input.domain !== 'tasks' && input.domain !== 'calendar') throw new Error('此项目不支持消息提醒。')
+      const channels = this.ctx.get('dshMessageChannels')
+      const apple = !!appleSyncForAlcor(this.ctx)
+      const target = channel => channels?.ownerReminderTarget?.(channel)
+      if (input.method === 'reminder_channels') {
+        const id = z.string().min(1).max(200).optional().parse(input.arguments.id)
+        const items = id ? await this.businessWorker.call('channel_reminder_settings', { domain: input.domain, item_id: id }) : []
+        return { items, apple, grants: Object.fromEntries(['wechat', 'qq'].map(channel => [channel, target(channel)?.grant ?? null])) }
+      }
+      if (!(input.domain === 'tasks' ? ['create_todo', 'update_todo'] : ['create_event', 'update_event']).includes(input.method)) {
+        throw new Error('消息提醒须与事务或日程一起保存。')
+      }
+      return this.serialize(() => {
+        const reminders = Object.fromEntries(Object.entries(input.reminderPreferences).map(([channel, rule]) => {
+          if (rule === null) return [channel, null]
+          const owner = target(channel)
+          if (!apple || !owner || owner.grant !== rule.grant) {
+            throw new Error('Apple 同步或消息通道授权已变化，请重新打开编辑。')
+          }
+          return [channel, { at: rule.at, target: owner }]
+        }))
+        return this.businessWorker.call('invoke', { domain: input.domain, method: input.method, arguments: input.arguments,
+          request_id: input.requestId, reminders })
+      })
     }
     if (input.domain === 'knowledge') {
       this.assertActive()

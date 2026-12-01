@@ -11,6 +11,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from business import channel_reminders
 from business.apple_contract import AppleContract, setup_apple_contract
 from business.security_receipts import read_receipt, save_receipt, validate_operation_id
 from business.object_generations import ensure_object_generations, generations_for
@@ -353,7 +354,7 @@ class CalendarService(AppleContract):
             candidate += timedelta(days=1)
         return results
 
-    def create_event(self, payload, *, _briefing_key=None, _apple=False):
+    def create_event(self, payload, *, _briefing_key=None, _apple=False, _channel_reminders=None):
         if payload.get('category_id') and not _apple:
             with self._connect() as db:
                 self._apple_guard(db,'category',payload['category_id'],'can_modify')
@@ -374,6 +375,7 @@ class CalendarService(AppleContract):
                 (event_id, row["title"], row["description"], row["start_at"], row["end_at"], row["all_day"],
                  row["location"], row.get("category_id"), "briefing" if _briefing_key else None, _briefing_key, "", 0, row["repeat_frequency"], row["repeat_days"], row["repeat_until"], row["repeat_timezone"], now, now))
             self._apple_fields(db,event_id,payload,_apple)
+            channel_reminders.save(db, self, event_id, _channel_reminders)
         return self.get_event(event_id)
 
     def upsert_external_event(self, provider, source_key, payload, event_id=None, reconciled=False):
@@ -414,7 +416,7 @@ class CalendarService(AppleContract):
             self._apple_fields(db,return_id,payload,True)
         return self.get_event(return_id)
 
-    def update_event(self, event_id, payload, *, _apple=False):
+    def update_event(self, event_id, payload, *, _apple=False, _channel_reminders=None):
         if '@' in event_id and not _apple:
             identity,day = event_id.rsplit('@',1)
             old = self.get_event(identity)
@@ -435,6 +437,7 @@ class CalendarService(AppleContract):
                     raise ValueError('请先同步重复日程后选择编辑本次或将来日程')
                 self._apple_guard(db,'category',fields['category_id'],'can_modify')
                 self._apple_queue(db,'item',identity,'edit',{'occurrence_on':day,'scope':scope,'patch':payload})
+                channel_reminders.save(db, self, identity, _channel_reminders)
             return self.get_event(identity)
         old = self.get_event(event_id)
         if old["source_type"] == "china_holiday":
@@ -450,6 +453,7 @@ class CalendarService(AppleContract):
                 (row["title"], row["description"], row["start_at"], row["end_at"], row["all_day"],
                  row["location"], row.get("category_id"), row["repeat_frequency"], row["repeat_days"], row["repeat_until"], row["repeat_timezone"], _now(), event_id))
             self._apple_fields(db,event_id,payload,_apple)
+            channel_reminders.save(db, self, event_id, _channel_reminders)
         return self.get_event(event_id)
 
     @staticmethod

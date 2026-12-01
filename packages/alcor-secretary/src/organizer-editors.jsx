@@ -1,6 +1,6 @@
 import { Notice } from './notice.jsx'
 import { repeatDraft, repeatPayload, repeatOptions } from './task-frequency.js'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Button, Input, Checkbox } from '@deepseek-ai/dsh-client-ui-primitives'
 import { Field } from './business-pages.jsx'
 import { arrayValue, dateTimeDraft, dateTimeInZone, calendarDraftTimes, midnight } from './organizer-forms.js'
@@ -24,12 +24,94 @@ function Repetition({ value, set }) {
   return <><Field label="重复频率"><select value={value.repeat_frequency} onChange={event => set('repeat_frequency', event.target.value)}>{Object.entries(repeats).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></Field>{value.repeat_frequency !== 'none' && <><Field label="重复截止日期"><Input type="date" value={value.repeat_until ?? ''} onChange={event => set('repeat_until', event.target.value)} /></Field>{value.repeat_frequency === 'weekly' && <fieldset className="alcor-repeat-days"><legend>每周重复日（留空沿用开始日期）</legend>{['周一', '周二', '周三', '周四', '周五', '周六', '周日'].map((label, index) => <Checkbox key={label} label={label} checked={value.repeat_days.includes(index)} onChange={checked => set('repeat_days', checked ? [...value.repeat_days, index] : value.repeat_days.filter(day => day !== index))} />)}</fieldset>}</> }</>
 }
 
-function AppleFields({raw,value,set}) {
-  const alarms = value.alarms ?? []
-  return <section className="alcor-calendar-form-card"><Field label="URL"><Input type="url" value={value.url} onChange={event => set('url',event.target.value)} /></Field><CalendarSwitch label="浮动时间（跟随当前时区）" checked={value.floating} onChange={checked => {set('floating',checked); if (checked) set(Object.hasOwn(value,'repeat_timezone') ? 'repeat_timezone' : 'timezone',zone)}} /><details><summary>提醒（{alarms.length}）</summary>{alarms.map((alarm,index) => <div className="alcor-form-grid" key={index}>{alarm.location ? <Notice>位置提醒 · {alarm.location.title || '已保存位置'}（请在 Apple 中编辑）</Notice> : alarm.absolute ? <Field label="提醒时间"><Input type="datetime-local" value={dateTimeDraft(alarm.absolute,zone)} onChange={event => set('alarms',alarms.map((item,i) => i===index ? {absolute:dateTimeInZone(event.target.value.slice(0,10),event.target.value.slice(11),zone)} : item))} /></Field> : <Field label="提前分钟（负数表示之后）"><Input type="number" value={-(alarm.offset ?? 0)/60} onChange={event => set('alarms',alarms.map((item,i) => i===index ? {offset:-Number(event.target.value)*60} : item))} /></Field>}{!alarm.location && <Button type="button" variant="ghost" onClick={() => set('alarms',alarms.filter((_,i) => i!==index))}>移除提醒</Button>}</div>)}<Button type="button" variant="outline" disabled={alarms.length>=50} onClick={() => set('alarms',[...alarms,{offset:-900}])}>添加提醒</Button></details>{raw.attendees?.length > 0 && <details><summary>受邀人（只读）</summary>{raw.attendees.map((person,index) => <p key={index}>{person.name || person.url}</p>)}</details>}{raw.native_recurrence?.frequency && raw.native_recurrence.frequency !== 'none' && <Notice>Apple 重复：{repeats[raw.native_recurrence.frequency] ?? raw.native_recurrence.frequency} · 规则已保留{raw.native_recurrence.count ? ` · 共 ${raw.native_recurrence.count} 次` : ''}；复杂规则请在 Apple 中编辑。</Notice>}{raw.apple?.issues?.map(issue => <Notice role="status" key={issue}>{issue}</Notice>)}</section>
+const channelLabels = { wechat: '微信通道', qq: 'QQ 通道' }
+const appleAlarmChanges = (alarms, original) => JSON.stringify(alarms) === JSON.stringify(original ?? []) ? {} : { alarms }
+const deliveryLabels = { pending: '待发送', sending: '发送中', sent: '已发送', failed: '未发送', unknown: '结果未知', expired: '已过期', cancelled: '已取消' }
+
+function useChannelReminders(api, domain, id, onDirty) {
+  const [loaded, setLoaded] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [edits, setEdits] = useState({})
+  useEffect(() => {
+    let active = true
+    api.business({ domain, method: 'reminder_channels', arguments: id ? { id } : {} })
+      .then(result => {
+        if (!result.ok) throw new Error('消息提醒配置不可用')
+        if (active) setLoaded(result.value)
+      })
+      .catch(() => { if (active) setFailed(true) })
+    return () => { active = false }
+  }, [api, domain, id])
+  return {
+    loaded,
+    failed,
+    edits,
+    change(channel, value) {
+      onDirty?.()
+      setEdits(previous => ({ ...previous, [channel]: value }))
+    },
+    preferences() {
+      if (!Object.keys(edits).length) return undefined
+      return Object.fromEntries(Object.entries(edits).map(([channel, local]) => [channel, local === null ? null : {
+        at: dateTimeInZone(local.slice(0, 10), local.slice(11), zone),
+        grant: loaded.grants[channel],
+      }]))
+    },
+  }
 }
 
-export function TaskEditor({ record, draft, categories = [], calendar = false, save, cancel, busy, onDirty }) {
+function ReminderFields({raw, value, set, channels}) {
+  const alarms = value.alarms ?? []
+  const waitingForApple = !raw.apple?.apple_id || raw.apple.planned || raw.apple_pending?.length
+  return <section className="alcor-calendar-form-card">
+    <h3>链接与提醒</h3>
+    <Field label="URL"><Input type="url" value={value.url} onChange={event => set('url', event.target.value)} /></Field>
+    <CalendarSwitch label="浮动时间（跟随当前时区）" checked={value.floating} onChange={checked => {
+      set('floating', checked)
+      if (checked) set(Object.hasOwn(value, 'repeat_timezone') ? 'repeat_timezone' : 'timezone', zone)
+    }} />
+    <div className="alcor-reminder-channel" role="group" aria-label="Apple 提醒">
+      <div className="alcor-calendar-switch-row">
+        <strong>Apple 提醒</strong>
+        <Button type="button" variant="outline" disabled={alarms.length>=50}
+          onClick={() => set('alarms', [...alarms, {offset:-900}])}>添加 Apple 提醒</Button>
+      </div>
+      {alarms.map((alarm,index) => <div className="alcor-form-grid" key={index}>
+        {alarm.location ? <Notice>位置提醒 · {alarm.location.title || '已保存位置'}（请在 Apple 中编辑）</Notice>
+          : alarm.absolute ? <Field label="Apple 提醒时间"><Input type="datetime-local" value={dateTimeDraft(alarm.absolute,zone)}
+            onChange={event => set('alarms', alarms.map((item,i) => i === index ?
+              {absolute:dateTimeInZone(event.target.value.slice(0,10),event.target.value.slice(11),zone)} : item))} /></Field>
+          : <Field label="提前分钟（负数表示之后）"><Input type="number" value={-(alarm.offset ?? 0)/60}
+            onChange={event => set('alarms', alarms.map((item,i) => i === index ? {offset:-Number(event.target.value)*60} : item))} /></Field>}
+        {!alarm.location && <Button type="button" variant="ghost" onClick={() => set('alarms', alarms.filter((_,i) => i !== index))}>移除提醒</Button>}
+      </div>)}
+    </div>
+    {Object.entries(channelLabels).map(([channel, label]) => {
+      const saved = channels.loaded?.items.find(item => item.channel === channel)
+      const edited = Object.hasOwn(channels.edits, channel)
+      const local = edited ? channels.edits[channel] : saved ? dateTimeDraft(saved.due_at, zone) : null
+      const available = channels.loaded?.apple && !!channels.loaded.grants[channel]
+      return <div className="alcor-reminder-channel" key={channel}>
+        <CalendarSwitch label={label} checked={local !== null} disabled={!available && local === null}
+          onChange={checked => channels.change(channel, checked ? '' : null)} />
+        {local !== null && <Field label={label + '提醒时间'}>
+          <Input required type="datetime-local" value={local} disabled={!available}
+            onChange={event => channels.change(channel, event.target.value)} />
+        </Field>}
+        {!edited && saved && <span>{saved.status === 'pending' && waitingForApple ? '等待 Apple 同步' : deliveryLabels[saved.status]}</span>}
+        {channels.loaded?.apple && !available && <span>先绑定主人并允许发送</span>}
+      </div>
+    })}
+    {Object.values(channels.loaded?.grants ?? {}).some(Boolean) && <span className="alcor-reminder-delivery-note">消息只发送至已绑定的主人私聊。</span>}
+    {channels.failed && <Notice tone="error">消息提醒配置读取失败，请重新打开编辑。</Notice>}
+    {channels.loaded && !channels.loaded.apple && <Notice>消息提醒需要启用 Apple 同步。</Notice>}
+    {raw.attendees?.length > 0 && <details><summary>受邀人（只读）</summary>{raw.attendees.map((person,index) => <p key={index}>{person.name || person.url}</p>)}</details>}
+    {raw.native_recurrence?.frequency && raw.native_recurrence.frequency !== 'none' && <Notice>Apple 重复：{repeats[raw.native_recurrence.frequency] ?? raw.native_recurrence.frequency} · 规则已保留；复杂规则请在 Apple 中编辑。</Notice>}
+    {raw.apple?.issues?.map(issue => <Notice role="status" key={issue}>{issue}</Notice>)}
+  </section>
+}
+
+export function TaskEditor({ record, draft, categories = [], calendar = false, api, save, cancel, busy, onDirty }) {
   const raw = record?.business ?? {}
   const readOnly = raw.apple?.can_modify === false || !!raw.apple_pending?.length || !!raw.apple_history
   const [value, setValue] = useState({ url: raw.url ?? '', alarms: raw.alarms ?? [], floating: !!raw.floating, edit_scope:'this', title: record?.title ?? '', notes: record?.details ?? '', due_on: record?.due ?? (calendar ? draft?.start?.slice(0, 10) ?? localDate() : ''), due_time: raw.due_time ?? (calendar ? draft?.start?.slice(11, 16) ?? '' : ''), category_id: raw.category_id ?? categories.find(item => item.apple?.default && item.apple.can_modify)?.id ?? categories.find(item => item.apple?.can_modify !== false)?.id ?? '__default__', timezone: raw.timezone || zone, flagged: !!raw.flagged, priority: raw.priority ?? 0, tags: arrayValue(raw.tags).join(', '), ...repeatDraft(raw) })
@@ -38,7 +120,9 @@ export function TaskEditor({ record, draft, categories = [], calendar = false, s
   const canSchedule = !calendar && !apple && value.repeat_mode === 'none'
   const routine = !calendar && !apple && value.repeat_mode !== 'none' && !value.due_time && !raw.planned_on
   const planned = value.planned_on ?? raw.planned_on ?? draft?.planned_on ?? ''
-  return <form className={`alcor-editor alcor-task-editor${calendar ? ' alcor-calendar-editor' : ''}`} aria-label={record ? '编辑事务' : '新增事务'} onSubmit={event => { event.preventDefault(); const { repeat_mode,category_id,planned_on, ...fields } = value; void save({ ...fields, ...repeatPayload(value), timezone: value.timezone, ...(category_id==='__default__' ? {} : {category_id}), ...(canSchedule ? {planned_on: planned || null} : {}), due_on: value.due_on || null, due_time: value.due_time || null, tags: value.tags.split(/[,，]/).map(tag => tag.trim()).filter(Boolean) }) }}>
+  const channels = useChannelReminders(api, 'tasks', record?.id, onDirty)
+  const [error, setError] = useState('')
+  return <form className={`alcor-editor alcor-task-editor${calendar ? ' alcor-calendar-editor' : ''}`} aria-label={record ? '编辑事务' : '新增事务'} onSubmit={async event => { event.preventDefault(); setError(''); const { repeat_mode,category_id,planned_on,alarms, ...fields } = value; try { await save({ ...fields, ...appleAlarmChanges(alarms, raw.alarms), ...repeatPayload(value), timezone: value.timezone, ...(category_id==='__default__' ? {} : {category_id}), ...(canSchedule ? {planned_on: planned || null} : {}), due_on: value.due_on || null, due_time: value.due_time || null, tags: value.tags.split(/[,，]/).map(tag => tag.trim()).filter(Boolean) }, channels.preferences()) } catch (failure) { setError(failure.message) } }}>
     <h2>{record ? '编辑事务' : '新增事务'}</h2>
     {readOnly && <Notice role="status">此项目只读或等待 Apple 确认。内容已保留。</Notice>}<fieldset className="alcor-editor-fields" disabled={readOnly || busy}><section className="alcor-calendar-form-card"><Field label="标题"><Input className="alcor-task-title-input" data-modal-autofocus required placeholder="新建事务" value={value.title} onChange={event => set('title', event.target.value)} /></Field><Field label="事务详情"><textarea rows={calendar ? 2 : 4} placeholder="备注" value={value.notes} onChange={event => set('notes', event.target.value)} /></Field></section>
     <section className="alcor-calendar-form-card">
@@ -50,18 +134,19 @@ export function TaskEditor({ record, draft, categories = [], calendar = false, s
       <Field label="事务清单"><select required value={value.category_id} onChange={event => set('category_id', event.target.value)}>{!categories.length && <option value="__default__">新建“提醒事项”清单</option>}{categories.map(item => <option key={item.id} value={item.id} disabled={item.apple?.can_modify === false}>{item.display_name ?? item.name}{item.apple?.source_name ? ` · ${item.apple.source_name}` : ''}</option>)}</select></Field>
     </section>
     <section className="alcor-calendar-form-card"><TaskRepetition value={value} set={set} disabled={busy || !!raw.parent_id || raw.subtask_count > 0} /></section>
-    <details className="alcor-calendar-form-card"><summary>链接与提醒</summary><AppleFields raw={raw} value={value} set={set} /></details></fieldset><div className="alcor-actions"><Button type="submit" variant="primary" disabled={busy || readOnly}>保存事务</Button><Button type="button" variant="outline" disabled={busy} onClick={cancel}>取消编辑</Button></div>
+    <ReminderFields raw={raw} value={value} set={set} channels={channels} /></fieldset>{error && <Notice tone="error">{error}</Notice>}<div className="alcor-actions"><Button type="submit" variant="primary" disabled={busy || readOnly}>保存事务</Button><Button type="button" variant="outline" disabled={busy} onClick={cancel}>取消编辑</Button></div>
   </form>
 }
 
-export function CalendarEditor({ record, draft, categories, save, cancel, busy, onDirty }) {
+export function CalendarEditor({ record, draft, categories, api, save, cancel, busy, onDirty }) {
   const raw = record?.business ?? {}
   const readOnly = raw.apple?.can_modify === false || !!raw.apple_pending?.length || !!raw.apple_history
   const [value, setValue] = useState({ url: raw.url ?? '', alarms: raw.alarms ?? [], floating: !!raw.floating, edit_scope:'this', title: record?.title ?? '', description: record?.details ?? '', start: record ? (record.allDay ? record.start : dateTimeDraft(raw.start_at, raw.repeat_timezone || zone)) : draft?.start ?? `${localDate()}T09:00`, end: record ? (record.allDay ? record.end : dateTimeDraft(raw.end_at, raw.repeat_timezone || zone)) : draft?.end ?? `${localDate()}T10:00`, all_day: record?.allDay ?? false, location: raw.location ?? '', category_id: raw.category_id ?? categories.find(item => item.apple?.default && item.apple.can_modify)?.id ?? categories.find(item => item.apple?.can_modify !== false && item.id !== 'china_holidays')?.id ?? '__default__', repeat_frequency: raw.repeat_frequency ?? 'none', repeat_days: arrayValue(raw.repeat_days), repeat_until: raw.repeat_until ?? '', repeat_timezone: raw.floating ? zone : raw.repeat_timezone || zone })
   const [error, setError] = useState('')
+  const channels = useChannelReminders(api, 'calendar', record?.id, onDirty)
   const set = (key, next) => { onDirty?.(); setValue(previous => ({ ...previous, [key]: next })) }
-  return <form className="alcor-editor alcor-calendar-editor" aria-label={record ? '编辑日程' : '新增日程'} onSubmit={async event => { event.preventDefault(); setError(''); try { await save({ title: value.title, description: value.description, location: value.location, ...(value.category_id==='__default__' ? {} : {category_id:value.category_id}), all_day: value.all_day, start_at: value.all_day ? midnight(value.start, value.repeat_timezone) : dateTimeInZone(value.start.slice(0, 10), value.start.slice(11), value.repeat_timezone), end_at: value.all_day ? midnight(value.end, value.repeat_timezone) : dateTimeInZone(value.end.slice(0, 10), value.end.slice(11), value.repeat_timezone), repeat_frequency: value.repeat_frequency, repeat_days: value.repeat_days, repeat_until: value.repeat_until || null, repeat_timezone: value.repeat_timezone, url:value.url,alarms:value.alarms,floating:value.floating,edit_scope:value.edit_scope }) } catch (failure) { setError(failure.message) } }}>
+  return <form className="alcor-editor alcor-calendar-editor" aria-label={record ? '编辑日程' : '新增日程'} onSubmit={async event => { event.preventDefault(); setError(''); try { await save({ title: value.title, description: value.description, location: value.location, ...(value.category_id==='__default__' ? {} : {category_id:value.category_id}), all_day: value.all_day, start_at: value.all_day ? midnight(value.start, value.repeat_timezone) : dateTimeInZone(value.start.slice(0, 10), value.start.slice(11), value.repeat_timezone), end_at: value.all_day ? midnight(value.end, value.repeat_timezone) : dateTimeInZone(value.end.slice(0, 10), value.end.slice(11), value.repeat_timezone), repeat_frequency: value.repeat_frequency, repeat_days: value.repeat_days, repeat_until: value.repeat_until || null, repeat_timezone: value.repeat_timezone, url:value.url,...appleAlarmChanges(value.alarms, raw.alarms),floating:value.floating,edit_scope:value.edit_scope }, channels.preferences()) } catch (failure) { setError(failure.message) } }}>
     <h2>{record ? '编辑日程' : '新增日程'}</h2>{readOnly && <Notice role="status">此项目只读或等待 Apple 确认。内容已保留。</Notice>}<fieldset className="alcor-editor-fields" disabled={readOnly || busy}><section className="alcor-calendar-form-card">{record && (raw.series_id || raw.native_recurrence?.frequency && raw.native_recurrence.frequency !== 'none') && <Field label="编辑范围"><select value={value.edit_scope} onChange={event => set('edit_scope',event.target.value)}><option value="this">仅本次日程</option><option value="future">本次及将来所有日程</option></select></Field>}<Field label="标题"><Input className="alcor-calendar-title-input" data-modal-autofocus required value={value.title} onChange={event => set('title', event.target.value)} /></Field></section><section className="alcor-calendar-form-card"><CalendarSwitch label="全天日程" checked={value.all_day} onChange={checked => { onDirty?.(); setValue(previous => ({ ...previous, all_day: checked, ...calendarDraftTimes(previous.start, previous.end, checked) })) }} />
-    <div className="alcor-form-grid"><Field label="开始"><Input required type={value.all_day ? 'date' : 'datetime-local'} value={value.start} onChange={event => set('start', event.target.value)} /></Field><Field label={value.all_day ? '结束日期（不含当天）' : '结束'}><Input required type={value.all_day ? 'date' : 'datetime-local'} value={value.end} onChange={event => set('end', event.target.value)} /></Field></div></section><section className="alcor-calendar-form-card"><Field label="日程分类"><select required value={value.category_id} onChange={event => set('category_id', event.target.value)}>{!categories.length && <option value="__default__">新建“日程”分类</option>}{categories.map(item => <option key={item.id} value={item.id} disabled={item.apple?.can_modify === false}>{item.display_name ?? item.name}{item.apple?.source_name ? ` · ${item.apple.source_name}` : ''}</option>)}</select></Field><Field label="地点"><Input value={value.location} onChange={event => set('location', event.target.value)} /></Field></section><section className="alcor-calendar-form-card"><details><summary>重复与时区</summary><Field label="日程时区"><Input required value={value.repeat_timezone} onChange={event => set('repeat_timezone', event.target.value)} /></Field>{!(raw.source_type === 'apple_calendar' && raw.native_recurrence?.frequency && raw.native_recurrence.frequency !== 'none') && <Repetition value={value} set={set} />}</details></section><section className="alcor-calendar-form-card"><Field label="备注"><textarea rows={3} value={value.description} onChange={event => set('description', event.target.value)} /></Field></section><details className="alcor-calendar-form-card"><summary>链接与提醒</summary><AppleFields raw={raw} value={value} set={set} /></details></fieldset>{error && <Notice tone="error">{error}</Notice>}<div className="alcor-actions"><Button type="submit" variant="primary" disabled={busy || readOnly}>保存日程</Button><Button type="button" variant="outline" disabled={busy} onClick={cancel}>取消编辑</Button></div>
+    <div className="alcor-form-grid"><Field label="开始"><Input required type={value.all_day ? 'date' : 'datetime-local'} value={value.start} onChange={event => set('start', event.target.value)} /></Field><Field label={value.all_day ? '结束日期（不含当天）' : '结束'}><Input required type={value.all_day ? 'date' : 'datetime-local'} value={value.end} onChange={event => set('end', event.target.value)} /></Field></div></section><section className="alcor-calendar-form-card"><Field label="日程分类"><select required value={value.category_id} onChange={event => set('category_id', event.target.value)}>{!categories.length && <option value="__default__">新建“日程”分类</option>}{categories.map(item => <option key={item.id} value={item.id} disabled={item.apple?.can_modify === false}>{item.display_name ?? item.name}{item.apple?.source_name ? ` · ${item.apple.source_name}` : ''}</option>)}</select></Field><Field label="地点"><Input value={value.location} onChange={event => set('location', event.target.value)} /></Field></section><section className="alcor-calendar-form-card"><details><summary>重复与时区</summary><Field label="日程时区"><Input required value={value.repeat_timezone} onChange={event => set('repeat_timezone', event.target.value)} /></Field>{!(raw.source_type === 'apple_calendar' && raw.native_recurrence?.frequency && raw.native_recurrence.frequency !== 'none') && <Repetition value={value} set={set} />}</details></section><section className="alcor-calendar-form-card"><Field label="备注"><textarea rows={3} value={value.description} onChange={event => set('description', event.target.value)} /></Field></section><ReminderFields raw={raw} value={value} set={set} channels={channels} /></fieldset>{error && <Notice tone="error">{error}</Notice>}<div className="alcor-actions"><Button type="submit" variant="primary" disabled={busy || readOnly}>保存日程</Button><Button type="button" variant="outline" disabled={busy} onClick={cancel}>取消编辑</Button></div>
   </form>
 }

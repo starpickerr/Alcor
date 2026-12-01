@@ -2,6 +2,7 @@
 import json
 import uuid
 from datetime import datetime, timezone,timedelta
+from business import channel_reminders
 from business.apple_recovery import capture_inbound_delete
 
 
@@ -20,6 +21,7 @@ def setup_apple_contract(db, items):
         id TEXT PRIMARY KEY, entity TEXT NOT NULL, local_id TEXT NOT NULL, action TEXT NOT NULL,
         document TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending', error TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL);''')
+    channel_reminders.setup(db, items)
     columns = {row[1] for row in db.execute(f'PRAGMA table_info({items})')}
     if 'apple_data' not in columns:
         db.execute(f"ALTER TABLE {items} ADD COLUMN apple_data TEXT NOT NULL DEFAULT '{{}}'")
