@@ -4,13 +4,46 @@ import { Field } from './business-pages.jsx'
 import { Notice } from './notice.jsx'
 import { briefingPrompt } from './briefing-task.js'
 
+const pushChannels = [['wechat', '微信'], ['qq', 'QQ']]
+
 function TaskOption({ label, value, options, onChange, disabled, pill }) {
   const [open, setOpen] = useState(false)
   const current = options.find(option => option.value === value)?.label || '工作区不可用，请重新选择'
   return <div className="alcor-briefing-task-option"><span>{label}</span><Menu open={open} onClose={() => setOpen(false)} portal autoFocus align="end" className="alcor-briefing-task-picker" listClassName={options.some(option => option.description) ? 'alcor-briefing-target-menu' : undefined}
     anchor={<Button type="button" variant="ghost" aria-label={label} aria-haspopup="menu" aria-expanded={open} disabled={disabled} data-pill={pill || undefined} title={current} onClick={() => setOpen(value => !value)}><span>{current}</span><IconChevronDownOutlineRegular size={14} /></Button>}>
-    {options.map(option => <MenuItemButton key={option.value} current={value === option.value} selected={value === option.value} onSelect={() => { onChange(option.value); setOpen(false) }}><span className="alcor-briefing-target-choice"><span>{option.label}</span>{option.description && <span className="alcor-briefing-target-description">{option.description}</span>}</span></MenuItemButton>)}
+    {options.map(option => <MenuItemButton key={option.value} current={value === option.value} selected={value === option.value} disabled={option.disabled} onSelect={() => { onChange(option.value); setOpen(false) }}><span className="alcor-briefing-target-choice"><span>{option.label}</span>{option.description && <span className="alcor-briefing-target-description">{option.description}</span>}</span></MenuItemButton>)}
   </Menu></div>
+}
+
+export function BriefingPushSettings({ api }) {
+  const [settings, setSettings] = useState(null)
+  const [busy, setBusy] = useState(false), [error, setError] = useState('')
+  async function update(args = {}) {
+    setBusy(true); setError('')
+    try {
+      const result = await api.business({ domain: 'briefing', method: 'push_settings', arguments: args })
+      if (!result.ok) throw new Error(result.error?.message || '简报推送设置不可用。')
+      setSettings(result.value)
+    } catch (error) { setError(error.message) } finally { setBusy(false) }
+  }
+  useEffect(() => { void update() }, [api])
+  return <section aria-label="自动化简报推送">
+    <div className="alcor-briefing-task-options">
+      <TaskOption label="自动化简报推送" pill disabled={busy || !settings} value={settings?.channel ?? ''} options={[
+        { value: '', label: settings ? '关闭' : error ? '暂不可用' : '读取中…' },
+        ...pushChannels.map(([value, label]) => ({
+          value, label, disabled: !settings?.grants[value],
+          ...(!settings?.grants[value] ? { description: '需要绑定主人并开启发送权限' } : {}),
+        })),
+      ]} onChange={channel => {
+        const grant = settings.grants[channel]
+        if (!channel || grant) void update({ selection: channel ? { channel, grant } : null })
+      }} />
+    </div>
+    <p className="alcor-briefing-target-description">自动化保存简报后通知主人，手动查看或生成时不发送。</p>
+    {settings?.revoked && <Notice role="status">推送授权已变化，重新选择通道后才会发送。</Notice>}
+    {error && <><Notice tone="error" role="alert">{error}</Notice><Button variant="outline" disabled={busy} onClick={() => void update()}>刷新推送设置</Button></>}
+  </section>
 }
 
 export function BriefingTaskSettings({ api, workspaces, currentSession }) {

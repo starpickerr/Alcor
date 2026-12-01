@@ -475,6 +475,21 @@ class Business:
         row = self.meta.execute('SELECT document FROM settings WHERE key=?', ('sources',)).fetchone()
         return json.loads(row[0]) if row else []
 
+    def briefing_push_settings(self, **changes):
+        if 'value' in changes:
+            value = changes['value']
+            with self.meta:
+                self.meta.execute('INSERT OR REPLACE INTO settings VALUES (?,?)', ('briefing_push', json.dumps(value)))
+            return value
+        row = self.meta.execute('SELECT document FROM settings WHERE key=?', ('briefing_push',)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def claim_briefing_push(self, date, request_id):
+        # Claim before sending so an unknown result or a restart cannot duplicate the notification.
+        with self.meta:
+            return self.meta.execute('INSERT OR IGNORE INTO settings VALUES (?,?)',
+                                     ('briefing_push:' + date, json.dumps(request_id))).rowcount == 1
+
     def source_group_settings(self, groups=None, expected_groups=None):
         row = self.meta.execute('SELECT document FROM settings WHERE key=?', ('source_groups',)).fetchone()
         current = json.loads(row[0]) if row else {}
@@ -641,6 +656,7 @@ def main():
             elif action == 'invoke':
                 value = business.invoke(**request['input'])
             elif action in ('item_restore_peer', 'bound_conflict_peer', 'channel_reminder_settings',
+                            'briefing_push_settings', 'claim_briefing_push',
                             'channel_reminders_due', 'channel_reminder_candidate', 'finish_channel_reminder'):
                 value = getattr(business, action)(**request['input'])
             elif action in ('records', 'write', 'archive', 'migrate', 'local_briefing', 'generated_briefing', 'due_reminders', 'source_settings', 'source_group_settings', 'source_windows', 'source_cursors', 'calendar_agenda', 'local_source', 'apple_peer'):

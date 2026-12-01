@@ -7,7 +7,7 @@ import { localDate } from './presentation.js'
 import { BriefingReport, markdownLabels } from './briefing-report.jsx'
 import { BriefingSources } from './briefing-sources.jsx'
 import { BriefingPolicy } from './briefing-policy.jsx'
-import { BriefingTaskSettings } from './briefing-task-settings.jsx'
+import { BriefingPushSettings, BriefingTaskSettings } from './briefing-task-settings.jsx'
 import { BriefingRuns } from './briefing-runs.jsx'
 import { BriefingProgress } from './briefing-progress.jsx'
 import { briefingRunning as active, briefingProgressVisible } from './briefing-progress.js'
@@ -209,6 +209,7 @@ export function BriefingWorkspace({ api, openSession, openPlugins, initialView, 
       <div role="tabpanel" id={`${tabsId}-rules-panel`} aria-labelledby={`${tabsId}-rules-tab`} hidden={settingsTab !== 'rules'} tabIndex={0}><BriefingPolicy api={api} /><BriefingRules api={api} /></div>
       <div role="tabpanel" id={`${tabsId}-tasks-panel`} aria-labelledby={`${tabsId}-tasks-tab`} hidden={settingsTab !== 'tasks'} className="alcor-briefing-task-settings" tabIndex={0}>
         <BriefingTaskSettings api={api} workspaces={workspaces} currentSession={currentSession} />
+        <BriefingPushSettings api={api} />
         <section aria-labelledby="alcor-briefing-timezone-heading">
           <h2 id="alcor-briefing-timezone-heading">简报时区</h2>
           <form className="alcor-briefing-timezone" onSubmit={async event => {
