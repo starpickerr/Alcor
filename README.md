@@ -14,11 +14,11 @@ Both views share the same running host, profile, models, conversations, workspac
 | --- | --- |
 | ![Alcor tasks beside the native workspace](docs/images/alcor-tasks-sidebar.png) | ![QQ and WeChat channels beside the same workspace](docs/images/alcor-channel-sidebar.png) |
 
-Both captures are from official DSH 0.2.2-rc.5 on macOS with Alcor 0.1.172, the message channel plugin and a disposable test profile.
+Both captures are from official DSH 0.2.2-rc.5 on macOS with Alcor 0.1.173, Message Channels 0.13.1 and a disposable test profile.
 
 ## Desktop installation
 
-The dual sidebar has been verified on official DSH 0.2.2-rc.5 for macOS Apple Silicon with Alcor 0.1.172 and Message Channels 0.13.0. Earlier component versions are documented in the [rc.5 compatibility record](product/compatibility/dsh-0.2.2-rc.5.md) and [release history](product/releases.md).
+The dual sidebar has been verified on official DSH 0.2.2-rc.5 for macOS Apple Silicon with Alcor 0.1.173 and Message Channels 0.13.1. Earlier component versions are documented in the [rc.5 compatibility record](product/compatibility/dsh-0.2.2-rc.5.md) and [release history](product/releases.md).
 
 Alcor 0.1.104 has been exercised on official DSH 0.2.2-rc.1 and rc.2 on macOS Apple Silicon and Windows x64. On rc.3, the current five Alcor bundles have passed macOS Apple Silicon host/package upgrade validation; Secretary 0.1.105 and AgentHub 0.1.5 have also passed Windows x64 upgrade and shared-window checks. Optional bundles have their own platform and host-version requirements; see the [tested scope](product/README.md#平台与验证范围) and [official release identities](product/desktop-release.lock.json).
 

@@ -65,6 +65,10 @@ def check_sidebar(page, home):
     assert 0 <= left['x'] < 1 and left['x'] + left['width'] <= middle['x'] + 1, (left, middle)
     assert middle['x'] + middle['width'] <= right['x'] + 1, (middle, right)
     assert left['width'] < middle['width']
+    bear = rail.get_by_role('button', name='新建 Alcor 对话').locator('img').bounding_box()
+    logo = workspace_box.locator('[class$="_brandIdentity"]').bounding_box()
+    assert bear and logo
+    assert abs((bear['y'] + bear['height'] / 2) - (logo['y'] + logo['height'] / 2)) <= 1, (bear, logo)
     # Compare resolved host colors so a theme change cannot leave a flat strip beside the native gradient.
     for theme in ['dark', 'light']:
         page.emulate_media(color_scheme=theme)
@@ -83,7 +87,10 @@ def check_sidebar(page, home):
     expect(rail).to_be_in_viewport()
     logs.click()
     expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible()
-    page.locator('[data-sidebar-opener]:visible, [data-sidebar-toggle]:visible').first.click()
+    # macOS clips the collapsed column and mounts its interactive opener in shell.leading.
+    opener = page.locator('[data-shell-leading] [data-sidebar-opener]')
+    expect(opener).to_be_in_viewport()
+    opener.click()
     expect(header).to_be_visible()
     list_area = page.locator('[data-sidebar-list-area]')
     def geometry():

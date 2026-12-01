@@ -22,7 +22,8 @@ html[data-platform='darwin'] div:not([data-sidebar-drawer]) > [data-shell-overla
     background:color-mix(in srgb, var(--dsw-specific-sidebar-fill) 90%, transparent);
   }
 }
-html[data-platform='darwin']:not([data-fullscreen]) .alcor-app-rail { padding-top:40px; }
+/* The native macOS logo row starts at 40px and centers its mark in a 60px row. */
+html[data-platform='darwin'] .alcor-app-rail { padding-top:50px; }
 .alcor-app-rail nav { flex:1 1 auto; align-items:center; gap:12px; }
 .alcor-app-rail nav .alcor-nav-group { gap:4px; }
 .alcor-app-rail nav .alcor-nav-group:last-child { margin-top:auto; }
