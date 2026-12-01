@@ -1,4 +1,4 @@
-"""Verify co-installation of three Alcor archives and the upstream ChatGPT plugin."""
+"""Verify co-installation of three Alcor archives and the upstream Codex subscription plugin."""
 import argparse
 import json
 import tempfile
@@ -34,7 +34,7 @@ def main():
     names = ('secretary', 'mail', 'elearning')
     for name in names:
         plugin_cli('add', getattr(args, name).resolve(strict=True), '--ignore-scripts')
-    plugin_cli('add', 'dsh-plugin-chatgpt@0.1.24', '--save-exact', '--ignore-scripts')
+    plugin_cli('add', 'dsh-codex-subscription@3.2.36', '--save-exact', '--ignore-scripts')
 
     with sync_playwright() as pw:
         with desktop(pw, app, home, env, 'four-plugins') as page:
@@ -42,9 +42,8 @@ def main():
             for name in names:
                 plugin = catalog['@alcor/' + name]
                 assert not plugin.get('error'), plugin
-            plugin = catalog['dsh-plugin-chatgpt']
-            assert plugin['version'] == '0.1.24' and plugin['enabled'] and not plugin.get('error'), plugin
-            assert not rpc(page, 'chatgpt/status')['signedIn']
+            plugin = catalog['dsh-codex-subscription']
+            assert plugin['version'] == '3.2.36' and plugin['enabled'] and not plugin.get('error'), plugin
             switch(page, 'DeepSeek Harness', 'Alcor')
             expect(page.get_by_role('heading', name='事务', exact=True)).to_be_visible()
             assert isinstance(call(page, 'alcorOrganizer/business', domain='tasks', method='list_todos'), list)
@@ -61,18 +60,16 @@ def main():
             switch(page, 'Alcor', 'DeepSeek Harness')
             assert call(page, 'alcorMail/state')['connected']
             assert call(page, 'alcorSchool/elearningAccount')['connected']
-            assert not rpc(page, 'chatgpt/status')['signedIn']
         with desktop(pw, app, home, env, 'four-plugins-restart') as page:
             email = call(page, 'alcorMail/state')
             assert email['connected']
             assert call(page, 'alcorSchool/elearningAccount')['connected']
-            assert not rpc(page, 'chatgpt/status')['signedIn']
             call(page, 'alcorMail/removeAccount', expectedRevision=email['revision'], id=email['accounts'][0]['id'])
             call(page, 'alcorSchool/removeElearningAccount')
             assert not call(page, 'alcorMail/state')['configured']
             assert not call(page, 'alcorSchool/elearningAccount')['configured']
     print('PASS: four plugins on official Windows DSH, both modes, frozen MCP connections, '
-          'upstream ChatGPT account endpoint, and restart persistence.')
+          'upstream Codex bundle loading, and connector restart persistence.')
 
 
 if __name__ == '__main__':
