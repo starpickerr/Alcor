@@ -1,13 +1,14 @@
 /* Reserve a real column so DSH measures its remaining width, including its drawer breakpoint. */
 div:has(> [data-shell-overlay] .alcor-app-rail) {
   --alcor-rail-width:56px;
+  --alcor-rail-top:8px;
   margin-inline-start:var(--alcor-rail-width);
   width:calc(100% - var(--alcor-rail-width));
 }
 div:has(> [data-shell-overlay] .alcor-app-rail) [class$='_panelList'] button:has([data-dsh-message-channel-icon]) { display:none; }
 .alcor-app-rail {
   position:fixed; inset-block:var(--dsh-frame-chrome-top,0px) 0; inset-inline-start:0; width:var(--alcor-rail-width);
-  display:flex; flex-direction:column; box-sizing:border-box; padding:8px 5px;
+  display:flex; flex-direction:column; box-sizing:border-box; padding:var(--alcor-rail-top) 5px 8px;
   border-inline-end:1px solid var(--dsw-alias-border-l3); background:var(--dsw-specific-sidebar-fill);
   color:var(--dsw-alias-label-secondary); pointer-events:auto; -webkit-app-region:no-drag;
 }
@@ -23,7 +24,15 @@ html[data-platform='darwin'] div:not([data-sidebar-drawer]) > [data-shell-overla
   }
 }
 /* The native macOS logo row starts at 40px and centers its mark in a 60px row. */
-html[data-platform='darwin'] .alcor-app-rail { padding-top:50px; }
+html[data-platform='darwin'] div:has(> [data-shell-overlay] .alcor-app-rail) { --alcor-rail-top:50px; }
+/* Keep the host's shortcuts and focus restoration; dock its collapsed controls below the bear. */
+[data-sidebar-collapsed]:has(> [data-shell-overlay] .alcor-app-rail) > [data-shell-leading]:has([data-sidebar-opener]) {
+  position:fixed; z-index:21; inset-inline-start:0; width:var(--alcor-rail-width); justify-content:center;
+  top:calc(var(--dsh-frame-chrome-top,0px) + var(--alcor-rail-top) + 44px);
+}
+[data-sidebar-collapsed]:has(> [data-shell-overlay] .alcor-app-rail) > [data-shell-leading] > :has([data-sidebar-opener]) { gap:2px; }
+[data-sidebar-collapsed]:has(> [data-shell-overlay] .alcor-app-rail) > [data-shell-leading] button { width:24px; }
+[data-sidebar-collapsed]:has(> [data-shell-leading] [data-sidebar-opener]) .alcor-app-rail nav .alcor-sidebar-chat { margin-block-end:26px; }
 .alcor-app-rail nav { flex:1 1 auto; align-items:center; gap:12px; }
 .alcor-app-rail nav .alcor-nav-group { gap:4px; }
 .alcor-app-rail nav .alcor-nav-group:last-child { margin-top:auto; }
