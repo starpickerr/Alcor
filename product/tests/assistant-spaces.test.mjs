@@ -9,7 +9,7 @@ import { createSpaceNavigation } from '../../packages/alcor-secretary/src/space-
 
 const store = value => ({ getSnapshot: () => value, subscribe: () => () => {} })
 test('navigation keeps mixed legacy projects and QQ separate without moving sessions', () => {
-  const rows = [{ id: 'a', projectionValues: { agentPreset: 'alcor' } }, { id: 'b', projectionValues: { agentPreset: 'default' } }, { id: 'old' }, { id: 'onebot-group-123' }, { id: 'channel-worker', origin: 'subagent', agentPreset: 'alcor' }]
+  const rows = [{ id: 'a', projectionValues: { agentPreset: 'alcor' } }, { id: 'b', projectionValues: { agentPreset: 'default' } }, { id: 'old' }, { id: 'onebot-group-123' }]
   const catalog = { phase:'ready', ids: rows.map(row=>row.id), byId:Object.fromEntries(rows.map(row=>[row.id,row])) }
   const groups = [{workspaceId:'mixed',sessionIds:['a','b']},{workspaceId:'ad',sessionIds:['old']},{workspaceId:'q',sessionIds:['onebot-group-123']}]
   const meta = { defaults: { alcor:'ad',dsh:'dd' }, projects:{}, sessions:{old:'alcor'} }

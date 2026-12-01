@@ -1,4 +1,3 @@
-import { primarySession } from '../../alcor-plugin-info/src/assignments.js'
 import { registerKnowledgeTool, knowledgeToolAllowed } from './knowledge-tool.js'
 import { businessList } from './list-results.js'
 import { registerBundledSkills } from '../../alcor-organizer/src/skills.js'
@@ -30,8 +29,8 @@ export function apply(ctx) {
       && saved.turn === boundary?.lastTurn ? saved.source : undefined
   }
   // A live channel grant attests the remote actor without promoting its message to user.
-  const personalTurn = agent => primarySession(ctx, agent) && (turnSource(agent) === 'user' || ctx.get('dshMessageChannels')?.agentAuthorized?.(agent) === true)
-  const businessTurn = agent => personalTurn(agent) || (primarySession(ctx, agent) && turnSource(agent) === 'schedule')
+  const personalTurn = agent => turnSource(agent) === 'user' || ctx.get('dshMessageChannels')?.agentAuthorized?.(agent) === true
+  const businessTurn = agent => personalTurn(agent) || turnSource(agent) === 'schedule'
   ctx.on('agent/pre-step', ({ agent, messages }, next) => {
     if (messages.length) {
       const boundary = agent?.session && ctx.get('agents')?.turnBoundaryOf(agent.session)
@@ -57,28 +56,32 @@ export function apply(ctx) {
     if (!execution.name.startsWith('alcor_') && presets && !secretaryPresets.has(preset)) return
     if ((execution.name === 'schedule_edit' && execution.arguments?.action === 'delete') || isAutomationDeletion(execution)) return automationDeleteUnavailable
     if (requiresUnimplementedAppleApproval(execution)) return '此 Apple 操作需要具体目标审批，暂不能通过对话执行。'
-    if (desktopFileTools.has(execution.name) && !personalTurn(execution.agent)) return '本机文件和命令工具仅供主人发起的 Alcor 桌面对话使用。'
+    if (desktopFileTools.has(execution.name) && (!personalTurn(execution.agent) || !execution.agent.session.header || execution.agent.session.header.origin === 'subagent' || execution.agent.session.header.parentSession)) return '本机文件和命令工具仅供主人发起的 Alcor 桌面对话使用。'
     const capability = classifyCapability(execution.name, execution.arguments).kind
     if (capability === 'unclassified') return '此 Alcor 操作尚未完成安全分类，暂不能执行。'
     if (capability === 'internal') return '此内部操作仅由受信任的宿主调用。'
     if (execution.name === 'alcor_business') {
-      if (!personalTurn(execution.agent)) return '本机业务数据仅供用户当前主会话使用；已配置的本机简报请使用专用入口。'
+      const header = execution.agent?.session?.header
+      if (!header || header.origin === 'subagent' || header.parentSession || !personalTurn(execution.agent)) return '本机业务数据仅供用户当前主会话使用；已配置的本机简报请使用专用入口。'
     }
-    if (execution.name === 'alcor_knowledge' && !knowledgeToolAllowed(execution.agent, personalTurn, ctx)) return '知识库仅供本人主动发起的主对话使用。'
+    if (execution.name === 'alcor_knowledge' && !knowledgeToolAllowed(execution.agent, personalTurn)) return '知识库仅供本人主动发起的主对话使用。'
     if (execution.name === 'alcor_read_logs') {
-      if (!personalTurn(execution.agent)) return '运行日志仅供用户主动发起的 Alcor 主对话查询。'
+      const header = execution.agent?.session?.header
+      if (!header || header.origin === 'subagent' || header.parentSession || !personalTurn(execution.agent)) return '运行日志仅供用户主动发起的 Alcor 主对话查询。'
     }
     if (['alcor_import_bills', 'alcor_import_dates', 'alcor_export_bills'].includes(execution.name)) {
-      if (!personalTurn(execution.agent)) return '业务文件操作仅供用户主动发起的 Alcor 主对话使用。'
+      const header = execution.agent?.session?.header
+      if (!header || header.origin === 'subagent' || header.parentSession || !personalTurn(execution.agent)) return '业务文件操作仅供用户主动发起的 Alcor 主对话使用。'
     }
     if (['alcor_generate_briefing', 'alcor_review_tasks'].includes(execution.name)) {
-      if (!businessTurn(execution.agent)) return '本机业务工具仅供用户主动对话或已安排的 Alcor 自动化使用。'
+      const header = execution.agent?.session?.header
+      if (!header || header.origin === 'subagent' || header.parentSession || !businessTurn(execution.agent)) return '本机业务工具仅供用户主动对话或已安排的 Alcor 自动化使用。'
       if (execution.name === 'alcor_review_tasks' && !personalTurn(execution.agent)) return '事务回顾仅供用户在当前主对话中主动查询。'
     }
     if (!execution.name.startsWith('mcp__')) return
     const agent = execution.agent
-
-    if (!personalTurn(agent)) return '私人 MCP 仅限用户主动发起的 Alcor 主会话。'
+    const header = agent?.session?.header
+    if (!header || header.origin === 'subagent' || header.parentSession || !personalTurn(agent)) return '私人 MCP 仅限用户主动发起的 Alcor 主会话。'
   })
   ctx.tools.register(defineTool({
     name: 'alcor_read_logs',
@@ -89,7 +92,8 @@ export function apply(ctx) {
       source: { type: 'string' }, since: { type: 'string' }, before: { type: 'integer' } },
     output: { schema: { type: 'object', additionalProperties: true }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
     async execute(args, execution) {
-      if (!personalTurn(execution.agent)) throw new Error('运行日志查询需要用户主动发起的主对话。')
+      const header = execution.agent?.session?.header
+      if (!header || header.origin === 'subagent' || header.parentSession || !personalTurn(execution.agent)) throw new Error('运行日志查询需要用户主动发起的主对话。')
       return ctx.alcorSecretary.logs({ level: args.category === 'debug' ? 'all' : 'normal', ...args })
     },
   }))
@@ -124,7 +128,8 @@ export function apply(ctx) {
         return boundary?.openTurnStartSeq == null ? undefined : boundary.lastTurn
       },
       actorStillAuthorized: execution => {
-        return personalTurn(execution.agent)
+        const header = execution.agent?.session?.header
+        return !!header && header.origin !== 'subagent' && !header.parentSession && personalTurn(execution.agent)
           && ctx.tools.executable(execution.name, execution.agent, execution.toolSet) !== undefined
           && ctx.tools.checkGuards(execution) === undefined
       },
@@ -141,7 +146,8 @@ export function apply(ctx) {
         return boundary?.openTurnStartSeq == null ? undefined : boundary.lastTurn
       },
       actorStillAuthorized: execution => {
-        return personalTurn(execution.agent)
+        const header = execution.agent?.session?.header
+        return !!header && header.origin !== 'subagent' && !header.parentSession && personalTurn(execution.agent)
           && ctx.tools.executable(execution.name, execution.agent, execution.toolSet) !== undefined
           && ctx.tools.checkGuards(execution) === undefined
       },
@@ -155,7 +161,8 @@ export function apply(ctx) {
       parameters: { paths: { type: 'array', items: { type: 'string' }, required: true }, dry_run: { type: 'boolean' } },
       output: { schema: { type: 'object', additionalProperties: true }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
       async execute({ paths, dry_run = false }, execution) {
-        if (!personalTurn(execution.agent)) throw new Error('账单导入需要用户主动发起。')
+        const header = execution.agent?.session?.header
+        if (!header || header.origin === 'subagent' || header.parentSession || !personalTurn(execution.agent)) throw new Error('账单导入需要用户主动发起。')
         const fs = execution.agent.ctx?.get('fs')
         if (!fs) throw new Error('当前对话没有可用的文件访问能力。')
         const files = await readBillFiles(fs, paths, execution.signal)
@@ -177,7 +184,8 @@ export function apply(ctx) {
           return writeBillCsv(execution.agent.ctx, path, result.content, execution.signal, execution.agent.session)
         }],
       ]) ctx.tools.register(defineTool({ name, description, parameters, output: { schema: { type: 'object', additionalProperties: true }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] }, async execute(args, execution) {
-        if (!personalTurn(execution.agent)) throw new Error('业务文件操作需要用户主动发起。')
+        const header = execution.agent?.session?.header
+        if (!header || header.origin === 'subagent' || header.parentSession || !personalTurn(execution.agent)) throw new Error('业务文件操作需要用户主动发起。')
         return execute(args, execution)
       } }))
     })
@@ -199,7 +207,8 @@ export function apply(ctx) {
             return boundary?.openTurnStartSeq == null ? undefined : boundary.lastTurn
           },
           actorStillAuthorized: current => {
-            return personalTurn(current.agent)
+            const header = current.agent?.session?.header
+            return !!header && header.origin !== 'subagent' && !header.parentSession && personalTurn(current.agent)
               && ctx.tools.executable(current.name, current.agent, current.toolSet) !== undefined
               && ctx.tools.checkGuards(current) === undefined
           },
@@ -209,19 +218,23 @@ export function apply(ctx) {
         if (isAutomationDeletion(execution)) return automationGate.execute(execution)
         if (isLocalDeletion(execution)) return localDeleteGate.execute(execution)
         if (domain === 'calendar' && method === 'list_events') {
-          if (!personalTurn(execution.agent)) {
+          const header = execution.agent?.session?.header
+          if (!header || header.origin === 'subagent' || header.parentSession || !personalTurn(execution.agent)) {
             throw new Error('本机日程查询仅供用户当前主会话使用；已配置的本机简报来源使用专用入口。')
           }
         }
         if (domain === 'bills' && method === 'import_files') {
-          if (!personalTurn(execution.agent)) throw new Error('账单导入需要用户主动发起。')
+          const header = execution.agent?.session?.header
+          if (!header || header.origin === 'subagent' || header.parentSession || !personalTurn(execution.agent)) throw new Error('账单导入需要用户主动发起。')
         }
         if (domain === 'automation') {
-          if (!personalTurn(execution.agent)) throw new Error('自动化管理需要用户主动发起。')
+          const header = execution.agent?.session?.header
+          if (!header || header.origin === 'subagent' || header.parentSession || !personalTurn(execution.agent)) throw new Error('自动化管理需要用户主动发起。')
         }
         if (domain === 'briefing' && ['configure_sources', 'configure_source_groups', 'discover_sources', 'source_options'].includes(method)) throw new Error('请在简报设置中管理来源开关，账号和范围在对应插件中管理。')
         if (domain === 'briefing' && ['generate', 'resume_generation', 'cancel_generation'].includes(method)) {
-          if (!personalTurn(execution.agent)) throw new Error('外部来源简报仅供用户主动发起，请使用已授权的手动简报入口。')
+          const header = execution.agent?.session?.header
+          if (!header || header.origin === 'subagent' || header.parentSession || !personalTurn(execution.agent)) throw new Error('外部来源简报仅供用户主动发起，请使用已授权的手动简报入口。')
           if (method === 'generate') {
             const hash = createHash('sha256').update(requestId ?? execution.callId ?? randomUUID()).digest('hex')
             args = { notes: '', ...args, parentSessionId: execution.agent?.session?.id, requestId: `${hash.slice(0, 8)}-${hash.slice(8, 12)}-5${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}` }

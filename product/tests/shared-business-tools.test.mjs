@@ -70,7 +70,7 @@ test('installed business tools and guides serve standard and Alcor chats without
   await ctx.waterfall('agent/pre-step', { agent: child, signal: AbortSignal.timeout(5000), messages: [{ source: { kind: 'user' }, content: [] }] }, async () => ({ kind: 'continue', messages: [] }))
   assert.equal((await call(child, 'alcor_business', { domain: 'tasks', method: 'list_todos' })).isError, true)
   assert.equal(reads, 2)
-  const remote = { ctx, session: { id: 'synthetic-channel-agent', preset: 'alcor', header: { origin: 'subagent' }, seq: 0, surface: { nodes: [] } } }
+  const remote = { ctx, session: { id: 'synthetic-channel-agent', preset: 'alcor', header: {}, seq: 0, surface: { nodes: [] } } }
   await ctx.waterfall('agent/pre-step', { agent: remote, signal: AbortSignal.timeout(5000), messages: [{ source: { kind: 'plugin:dsh-message-channel' }, content: [] }] }, async () => ({ kind: 'continue', messages: [] }))
   assert.equal((await call(remote, 'alcor_business', { domain: 'tasks', method: 'list_todos' })).isError, true)
   assert.equal((await call(remote, 'bash')).isError, true)

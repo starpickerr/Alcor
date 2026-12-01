@@ -27,20 +27,15 @@ export function selectedScope(ctx,name) {
   const row=ctx.get?.('configEditor')?.entries?.().find(e=>e.options.id===spec.entry)
   return row?.options.config?.productScope ?? spec.initial
 }
-export function primarySession(ctx, agent) {
-  const header = agent?.session?.header
-  return !!header && !header.parentSession && (!header.origin ||
-    header.origin === 'subagent' && ctx?.get?.('dshMessageChannels')?.agentAuthorized?.(agent) === true)
-}
 export function sessionMode(ctx,agent) {
   let session=agent?.session
   const seen=new Set()
   while(session?.header?.parentSession){
     const agents=ctx.get('agents'), parent=agents?.get(session.header.parentSession)
     if(!parent || seen.has(session.id) || !agents.isOwnedBy(session.id,parent))return undefined
-    seen.add(session.id);agent=parent;session=parent.session
+    seen.add(session.id);session=parent.session
   }
-  if(!session || session.header?.origin==='subagent' && !primarySession(ctx,agent))return undefined
+  if(!session || session.header?.origin==='subagent')return undefined
   if(/^onebot-(private|group)-/.test(session.id))return 'alcor'
   if(/^workbench-onebot-/.test(session.id))return 'dsh'
   const preset=ctx.get('agentPresets')?.presetForSession(session) ?? session.header?.agentPreset
