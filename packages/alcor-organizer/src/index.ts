@@ -25,6 +25,8 @@ const spec = defineDomain({ name: 'alcor_organizer', version: 1, tables: {
   records: domainTable(recordSchema), jobs: domainTable(jobSchema),
   schedules: domainTable(z.object({ id: z.string() }).strict()),
 } })
+const briefingPushChannel = z.enum(['wechat', 'qq'])
+const briefingPushSettings = z.object({ selection: z.object({ channel: briefingPushChannel, grant: z.uuid() }).strict().nullable().optional() }).strict()
 
 function assertCompatibleProfile(ctx) {
   const selected = ctx.get('profileContext')?.startedBundles
@@ -183,6 +185,7 @@ export default class Organizer extends TypertRemoteService {
       await this.refreshCalendarRange(input.arguments.start, input.arguments.end)
       return this.queryCalendarRange(input)
     }
+    if (input.domain === 'briefing' && input.method === 'push_settings') return this.briefingPushPreferences(input.arguments)
     if (input.domain === 'briefing' && input.method === 'generate') return this.startBriefing({ ...input.arguments, ...(input.requestId ? { requestId: input.requestId } : {}) })
     if (input.domain === 'briefing' && input.method === 'configure_sources') {
       const sources = schemas.briefingSources.parse(input.arguments.sources)
@@ -585,6 +588,56 @@ export default class Organizer extends TypertRemoteService {
     const input = schemas.generateBriefing[0].parse(request)
     await this.startBriefing(input)
     return this.briefingGenerator.wait(input.requestId)
+  }
+
+  private briefingPushPreferences(request) {
+    const { selection } = briefingPushSettings.parse(request)
+    const call = this.ctx.invocation
+    if (call?.peer?.principal?.kind !== 'owner' || call.signal.aborted || call.peer.signal.aborted) {
+      throw new Error('仅 DSH 客户端所有者可设置简报推送。')
+    }
+    return this.serialize(async () => {
+      call.signal.throwIfAborted()
+      call.peer.signal.throwIfAborted()
+      const channels = this.ctx.get('dshMessageChannels')
+      let saved
+      if (selection === undefined) {
+        saved = await this.businessWorker.call('briefing_push_settings')
+      } else {
+        const target = selection && channels?.ownerReminderTarget?.(selection.channel)
+        if (selection && target?.grant !== selection.grant) throw new Error('通道授权已变化，请重新选择。')
+        saved = await this.businessWorker.call('briefing_push_settings', { value: selection ? { channel: selection.channel, target } : null })
+      }
+      const grants = Object.fromEntries(briefingPushChannel.options.map(channel => [channel, channels?.ownerReminderTarget?.(channel)?.grant ?? null]))
+      return { channel: saved?.channel ?? null, grants, ...(saved && saved.target.grant !== grants[saved.channel] ? { revoked: true } : {}) }
+    })
+  }
+
+  // Host-only: the public briefing RPC's trigger is a placement hint, not send authority.
+  async generateScheduledBriefing(request, messageIds: readonly string[]) {
+    const record = await this.generateBriefing(request)
+    try {
+      const delivery = await this.serialize(async () => {
+        const saved = await this.businessWorker.call('briefing_push_settings')
+        const channels = this.ctx.get('dshMessageChannels')
+        if (!saved || !channels?.sendOwnerReminder || !messageIds.length) return
+        // Schedule change notices use the same source kind, but have no delivery receipt.
+        const tasks = await this.ctx.schedule.catalog()
+        if (!tasks.some(({ lastDelivery }) => lastDelivery && lastDelivery.targetSessionId === request.parentSessionId
+            && messageIds.includes(lastDelivery.messageId))) return
+        const target = channels.ownerReminderTarget?.(saved.channel)
+        if (target?.grant !== saved.target.grant || target?.account !== saved.target.account || target?.owner !== saved.target.owner) return
+        if (!await this.businessWorker.call('claim_briefing_push', { date: record.date, request_id: request.requestId })) return
+        return { channels, ...saved }
+      })
+      if (delivery) {
+        const outcome = await delivery.channels.sendOwnerReminder(delivery.channel, delivery.target, '今日简报已生成，可在 Alcor 的「简报」中查看。', request.requestId)
+        if (outcome.delivery !== 'sent') this.ctx.logger('alcor-briefing').warn('简报已保存，但通道未确认推送成功，不会自动重发。')
+      }
+    } catch {
+      this.ctx.logger('alcor-briefing').warn('简报已保存，但通道推送未能完成。')
+    }
+    return record
   }
 
   @Remote

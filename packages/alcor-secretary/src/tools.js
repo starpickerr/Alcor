@@ -43,7 +43,10 @@ export function apply(ctx) {
         const previous = turnSource(agent)
         const incoming = user ? 'user' : schedule ? 'schedule' : 'mixed'
         const source = previous && previous !== incoming ? 'mixed' : incoming
-        turnSources.set(agent, { session: agent.session, start: boundary.openTurnStartSeq, turn: boundary.lastTurn, source })
+        const messageIds = source === 'schedule'
+          ? [...(previous ? turnSources.get(agent).messageIds : []), ...messages.map(message => message.id).filter(Boolean)]
+          : []
+        turnSources.set(agent, { session: agent.session, start: boundary.openTurnStartSeq, turn: boundary.lastTurn, source, messageIds })
       } else turnSources.delete(agent)
     }
     return next()
@@ -251,11 +254,13 @@ export function apply(ctx) {
         const now = new Date()
         const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
         // Replays of one delivery reuse its run; the next delivery on the same day is a new increment.
-        const scheduled = !personalTurn(execution.agent)
+        const scheduled = turnSource(execution.agent) === 'schedule' && !personalTurn(execution.agent)
         const hash = createHash('sha256').update(scheduled ? `alcor-briefing:${execution.agent.session.id}:${turnSources.get(execution.agent).start}` : `alcor-briefing:${execution.agent.session.id}:${turnSources.get(execution.agent).start}:${execution.callId || randomUUID()}`).digest('hex')
         const requestId = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-5${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`
         const input = { date, notes: '', requestId, parentSessionId: execution.agent.session.id, ...(scheduled ? { trigger:'scheduled' } : {}) }
-        const record = await ctx.alcorOrganizer.generateBriefing(input)
+        const record = await (scheduled
+          ? ctx.alcorOrganizer.generateScheduledBriefing(input, turnSources.get(execution.agent).messageIds)
+          : ctx.alcorOrganizer.generateBriefing(input))
         const warning = record.business?.snapshot?.briefing.error_message
         return { id: record.id, date: record.date, body: record.body, saved: true, ...(warning ? { coverageWarning: warning } : {}) }
       }],
