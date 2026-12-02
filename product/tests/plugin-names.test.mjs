@@ -5,13 +5,14 @@ import { readFile } from 'node:fs/promises'
 import { readPluginMeta } from '@deepseek-ai/dsh-app-boot'
 
 for (const [name, title] of [
-  ['secretary', 'Alcor'],
+  ['secretary', 'dsh-alcor-secretary'],
   ['elearning', 'dsh-fudan-elearning'],
   ['mail', 'dsh-email'],
 ]) {
   test(`${name} displays its GitHub project name through native DSH metadata`, async () => {
     const path = new URL(`../../${packageDirectory(name)}/package.json`, import.meta.url)
     const manifest = JSON.parse(await readFile(path))
+    assert.equal(manifest.name, `@starpickerr/${title}`)
     const meta = readPluginMeta(manifest.name, path.href)
     assert.equal(meta?.error, undefined)
     assert.equal(typeof meta?.title === 'string' ? meta.title : meta?.title?.en, title)
