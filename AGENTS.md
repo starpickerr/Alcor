@@ -1,6 +1,6 @@
 # Alcor 当前产品开发入口
 
-本目录是 **Alcor** 产品仓。自有 DSH 插件的 npm 名称统一为 `@starpickerr/dsh-<项目或插件全名>`（如 `@starpickerr/dsh-email`、`@starpickerr/dsh-fudan-elearning`、`@starpickerr/dsh-alcor-secretary`），私有和内部包同样适用；第三方包保留上游名称。原生包源码位于 `packages/alcor-*`，验证过的 DSH 客户端见[版本清单](product/desktop-release.lock.json)。现有 Preset、工具 ID、数据目录及凭据键属于运行兼容契约。
+本目录是 **Alcor** 产品仓（[GitHub：dsh-alcor-secretary](https://github.com/starpickerr/dsh-alcor-secretary)）。自有 DSH 插件的 npm 名称统一为 `@starpickerr/dsh-<项目或插件全名>`（如 `@starpickerr/dsh-email`、`@starpickerr/dsh-fudan-elearning`、`@starpickerr/dsh-alcor-secretary`），私有和内部包同样适用；第三方包保留上游名称。原生包源码位于 `packages/alcor-*`，验证过的 DSH 客户端见[版本清单](product/desktop-release.lock.json)。现有 Preset、工具 ID、数据目录及凭据键属于运行兼容契约。
 
 Alcor 通过官方 DSH Desktop 的原生插件机制安装，使用 `main` 和 `shell.overlay` 公开插槽提供同窗双层侧栏。Alcor 和 DSH 共用 Host、Profile 与配置。Alcor 自动化沿用官方调度服务，并提供插件自己的管理界面。
 

@@ -65,4 +65,4 @@ See [third-party notices](THIRD_PARTY_NOTICES.md) for source attribution and the
 
 ## A note from the author
 
-This is the first open-source project I completed on my own. Thanks to Codex and Cursor for help during development. There is still work to do; suggestions and bug reports through [Issues](https://github.com/starpickerr/Alcor/issues) are welcome.
+This is the first open-source project I completed on my own. Thanks to Codex and Cursor for help during development. There is still work to do; suggestions and bug reports through [Issues](https://github.com/starpickerr/dsh-alcor-secretary/issues) are welcome.
