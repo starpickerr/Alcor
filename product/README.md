@@ -13,7 +13,7 @@ Alcor 使用官方插件接口和公开 UI 插槽，不修改或覆盖官方程�
 ## 安装与数据
 
 1. 安装官方 DSH，完成目标 Profile 的初始化。已验证的桌面版本和产物身份见[版本清单](desktop-release.lock.json)，各插件仍须满足自身 `engines.dsh` 和平台声明。
-2. 在 DSH 的「插件」页选择「添加插件」，在公共 npm 发布后输入 `@starpickerr/dsh-alcor-secretary`。发布前可安装本地构建的通用归档。旧包名迁移见[发布说明](releases.md)。构建方法见[开发与打包](#开发与打包)。安装不需要单独的 Alcor 客户端或修改官方文件。
+2. 在 DSH 的「插件」页选择「添加插件」，输入 `@starpickerr/dsh-alcor-secretary`。不需要 npm 账号、自定义更新源或单独的 Alcor 客户端。旧包名用户先在原 Profile 停用旧插件，不用卸载；重启 DSH 后再添加新包，核对账单、事务和日程。 详见[发布说明](releases.md)。
 3. 重新打开 DSH，从最左侧图标栏选择事务、日程或其他应用。
 4. 按需安装下表中的独立插件，QQ 和微信账号在「信息通道」内配置。
 
