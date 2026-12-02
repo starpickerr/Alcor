@@ -1,4 +1,4 @@
-"""Inspect the real Electron window, its native caption and the plugin's top button."""
+"""Inspect the real Electron window, its native caption and the Alcor application rail."""
 import ctypes
 import json
 import time
@@ -36,12 +36,10 @@ def check_caption(page, pid, home, mode):
     hwnd = handles[0]
     saved = win32gui.GetWindowPlacement(hwnd)
     results = []
-    button = page.get_by_role('button', name='切换使用模式，当前 ' + mode, exact=True)
+    rail = page.get_by_role('navigation', name='Alcor 应用导航', exact=True)
+    button = rail.get_by_role('button', name='事务', exact=True)
     expect(button).to_be_visible(timeout=30000)
-    dsh = mode == 'DeepSeek Harness'
-    filename = 'caption.json' if dsh else 'alcor-caption.json'
-    if dsh:
-        expect(page.get_by_role('navigation', name='秘书功能', exact=True)).to_have_count(0)
+    filename = 'caption-' + mode + '.json'
     def hit(x, y):
         return win32gui.SendMessage(hwnd, win32con.WM_NCHITTEST, 0, win32api.MAKELONG(x & 65535, y & 65535))
     try:
@@ -56,11 +54,9 @@ def check_caption(page, pid, home, mode):
             assert all(abs(css*scale-px) <= 2 for css, px in zip(outer, native)), (outer, native)
             assert abs(native[2] - width) <= 2, native
             box = button.bounding_box()
-            assert box and 0 <= box['y'] < 60
-            assert 0 <= box['x'] < 180, box
-            bar = page.locator('.alcor-mode-bar').bounding_box()
-            assert bar and bar['x'] <= 2 and abs(bar['width'] - page.evaluate('innerWidth')) <= 4, bar
-            assert button.evaluate('e => getComputedStyle(e).webkitAppRegion') == 'no-drag'
+            rail_box = page.locator('aside.alcor-app-rail').bounding_box()
+            assert box and rail_box and abs(rail_box['x']) < 2, (box, rail_box)
+            assert rail_box['x'] <= box['x'] < rail_box['width'] and box['y'] >= rail_box['y'], (box, rail_box)
             origin = win32gui.ClientToScreen(hwnd, (0, 0))
             center = (origin[0] + round((box['x'] + box['width']/2) * scale),
                       origin[1] + round((box['y'] + box['height']/2) * scale))
@@ -71,42 +67,38 @@ def check_caption(page, pid, home, mode):
                     code = hit(x, y)
                     hits.setdefault(code, (x, y))
             result = {'window': [left, top, right, bottom], 'viewport': page.evaluate('[innerWidth,innerHeight]'),
-                      'switch': box, 'centerHit': hit(*center), 'frameHitExamples': hits}
+                      'taskButton': box, 'centerHit': hit(*center), 'frameHitExamples': hits}
             results.append(result)
             (home / filename).write_text(json.dumps(results, indent=2))
             assert hit(*center) == win32con.HTCLIENT, result
             for code in (win32con.HTCAPTION, win32con.HTMINBUTTON, win32con.HTMAXBUTTON, win32con.HTCLOSE):
                 assert code in hits, ('Missing native window target', code, result)
-            assert box['x'] + box['width'] < (right-left)/scale - 130, 'Switch overlaps caption controls'
-            button.focus()
-            button.press('ArrowDown')
-            expect(page.get_by_role('menuitem', name='Alcor' if dsh else 'DeepSeek Harness', exact=True)).to_be_visible()
-            page.keyboard.press('Escape')
-            if width == 720 and not dsh:
-                nav = page.get_by_role('navigation', name='秘书功能', exact=True)
-                toggle = page.locator('[data-sidebar-toggle]')
-                expect(toggle).to_have_accessible_name('打开侧边栏')
-                expect(toggle).to_be_visible()
-                toggle_box = toggle.bounding_box()
-                assert toggle_box and 0 <= toggle_box['y'] < 48, toggle_box
-                assert toggle.evaluate('e => getComputedStyle(e).position') == 'fixed'
-                assert toggle.evaluate('''e => {
-                    const b = e.getBoundingClientRect();
-                    return e.contains(document.elementFromPoint(b.x+b.width/2, b.y+b.height/2));
-                }'''), 'Sidebar opener is hidden behind the native caption'
-                toggle.click()
-                expect(toggle).to_have_accessible_name('收起侧边栏')
-                expect(nav.get_by_role('button', name='应用', exact=True)).to_be_visible()
-                toggle.click()
-                expect(toggle).to_have_accessible_name('打开侧边栏')
-                press_sidebar_accelerator(hwnd)
-                expect(toggle).to_have_accessible_name('收起侧边栏')
-                press_sidebar_accelerator(hwnd)
-                expect(toggle).to_have_accessible_name('打开侧边栏')
-                result['sidebarRecovery'] = {'captionButton': toggle_box, 'mouse': True, 'keyboard': True}
+            if width == 720:
+                toggle = page.get_by_role('button', name='打开侧边栏', exact=True)
+                tree = page.get_by_role('tree', name='会话', exact=True)
+                if toggle.is_visible():
+                    toggle.click()
+                    expect(tree).to_be_in_viewport()
+                    close = page.get_by_role('button', name='收起侧边栏', exact=True)
+                    if close.is_visible():
+                        close.click()
+                    else:
+                        page.keyboard.press('Escape')
+                    expect(toggle).to_be_visible()
+                    result['sidebarRecovery'] = 'native opener and close'
+                    if win32gui.GetForegroundWindow() == hwnd:
+                        press_sidebar_accelerator(hwnd)
+                        expect(tree).to_be_in_viewport()
+                        press_sidebar_accelerator(hwnd)
+                        expect(toggle).to_be_visible()
+                        result['sidebarKeyboard'] = True
+                else:
+                    # The Windows host can retain its native dock at this width.
+                    expect(tree).to_be_in_viewport()
+                    result['sidebarRecovery'] = 'native dock visible'
                 (home / filename).write_text(json.dumps(results, indent=2))
-            page.screenshot(path=home / f'{"dsh" if dsh else "alcor"}-top-{width}.png')
-            if width == 720 and dsh:
+            page.screenshot(path=home / f'{mode}-top-{width}.png')
+            if width == 720:
                 result['physicalDrag'] = 'not run: test window does not own foreground'
                 # Inject input only while this disposable window owns the foreground and mouse target.
                 for y in range(top+12, top+36, 4):

@@ -8,6 +8,8 @@ Windows x64 和 macOS 使用同一套同步协议和设备授权。默认不需�
 
 Windows 内置 Python 3.12 的 SQLite 只读观察连接支持长路径和包含中文、空格、`#`、`%` 的路径。回归检查覆盖文件缺失时不创建数据库、只读连接不能写、能察觉其他连接的写入。Windows 候选使用原生构建，不携带 macOS 的确认程序。
 
+同一 Windows 候选在官方桌面的全新测试 Profile 验证了 Alcor 应用栏和 DSH 会话树、宽窄窗口标题栏与侧栏操作、知识库导入/检索/下载、简报设置、自动化、AuraBot 页面以及停用、重启、卸载后重装保留事务。消息通道 0.13.9 与它同装时，通过合成会话核验授权读取 Alcor、回复原会话和撤权停止；未使用真实 QQ 或微信账号。
+
 ## 四插件开发与打包
 
 Windows x64 使用官方 DSH Desktop `0.2.2-rc.5`、Node.js 24.9 以上和 Conda 的 Python 3.12 环境。把 `dsh-email` 和 `dsh-fudan-elearning` 放在 Alcor 检出目录旁。邮件和 eLearning 的构建输入由各自的 `requirements.lock` 与 Alcor 的来源清单核对。可选的 [ChatGPT 上游插件](https://github.com/WSL043/dsh-codex-subscription)从 npm 安装，不参与本地打包。
