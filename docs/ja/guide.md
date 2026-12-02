@@ -4,7 +4,7 @@
 
 ## インストールと起動
 
-公開済みのインストーラーは [GitHub Releases](https://github.com/starpickerr/Alcor/releases) にあります。パッケージ版は同梱のバックエンドを自動起動します。ソースには Python 3.10+ と Node.js 22.13+、macOS では Xcode Command Line Tools（`xcode-select --install`）も必要です。
+公開済みのインストーラーは [GitHub Releases](https://github.com/starpickerr/dsh-alcor-secretary/releases) にあります。パッケージ版は同梱のバックエンドを自動起動します。ソースには Python 3.10+ と Node.js 22.13+、macOS では Xcode Command Line Tools（`xcode-select --install`）も必要です。
 
 リポジトリをクローンし、ルートで実行します。
 

@@ -49,4 +49,4 @@ Alcor 基於 zhayujie 及貢獻者開發的 [CowAgent](https://github.com/zhayuj
 
 ## 作者的話
 
-這是我第一次獨立完成的開源專案，感謝 Codex 和 Cursor 在開發過程中提供的幫助。專案仍有需要完善的地方，歡迎透過[問題回報](https://github.com/starpickerr/Alcor/issues)提交建議和缺陷報告。
+這是我第一次獨立完成的開源專案，感謝 Codex 和 Cursor 在開發過程中提供的幫助。專案仍有需要完善的地方，歡迎透過[問題回報](https://github.com/starpickerr/dsh-alcor-secretary/issues)提交建議和缺陷報告。

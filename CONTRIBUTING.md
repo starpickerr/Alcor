@@ -12,7 +12,7 @@ pull requests, code comments, and commit messages in English.**
 
 ## Reporting issues
 
-Found a bug or have an idea? [Open an issue](https://github.com/starpickerr/Alcor/issues/new/choose).
+Found a bug or have an idea? [Open an issue](https://github.com/starpickerr/dsh-alcor-secretary/issues/new/choose).
 
 Before opening one, please search existing issues (including closed ones) to
 avoid duplicates, and make sure you're on the latest version.

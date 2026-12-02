@@ -4,7 +4,7 @@
 
 ## Install and launch
 
-Available packaged builds are listed in [GitHub Releases](https://github.com/starpickerr/Alcor/releases). A packaged desktop app starts its bundled backend automatically. For source builds, install Python 3.10+ and Node.js 22.13+; on macOS also install Xcode Command Line Tools (`xcode-select --install`).
+Available packaged builds are listed in [GitHub Releases](https://github.com/starpickerr/dsh-alcor-secretary/releases). A packaged desktop app starts its bundled backend automatically. For source builds, install Python 3.10+ and Node.js 22.13+; on macOS also install Xcode Command Line Tools (`xcode-select --install`).
 
 Clone the repository, enter its root, and run:
 

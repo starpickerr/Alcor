@@ -1,6 +1,6 @@
 # Alcor 当前产品开发入口
 
-本目录是 **Alcor** 产品仓。原生包源码位于 `packages/alcor-*`，验证过的 DSH 客户端见[版本清单](product/desktop-release.lock.json)。现有 Preset、工具 ID、数据目录及凭据键属于运行兼容契约。
+本目录是 **Alcor** 产品仓（[GitHub：dsh-alcor-secretary](https://github.com/starpickerr/dsh-alcor-secretary)）。原生包源码位于 `packages/alcor-*`，验证过的 DSH 客户端见[版本清单](product/desktop-release.lock.json)。现有 Preset、工具 ID、数据目录及凭据键属于运行兼容契约。
 
 Alcor 通过官方 DSH Desktop 的原生插件机制安装，使用 `main`、`sidebar` 和 `shell.overlay` 公开插槽提供同窗顶部切换。Alcor 和 DSH 共用 Host、Profile 与配置。Alcor 自动化沿用官方调度服务，并提供插件自己的管理界面。
 
