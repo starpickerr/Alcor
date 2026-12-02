@@ -1,5 +1,6 @@
 export const checkMessages = {
-  browser_unavailable: '无法启动登录浏览器，请安装或修复 Edge、Chrome 或 Chromium。',
+  browser_missing: '插件缺少内置登录组件，请重新安装 eLearning 插件。',
+  browser_unavailable: '内置登录组件未能启动。请重试，若仍失败请修复或重新安装 eLearning 插件。',
   network_error: '无法连接学校服务，请检查网络或校园网连接。',
   network_dns_error: '学校或下载地址 DNS 解析失败，请检查 DNS、代理及校园网连接。',
   network_tls_error: '学校或下载连接 TLS 验证失败，请检查系统时间、证书及代理，不要关闭证书验证。',
