@@ -4,8 +4,8 @@ import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
 
 const root=fileURLToPath(new URL('../../',import.meta.url))
-const pkg=join(root,'packages/alcor-launcher')
-const secretary=JSON.parse(await readFile(join(root,'packages/alcor-secretary/package.json')))
+const pkg=join(root,'packages/dsh-alcor-launcher')
+const secretary=JSON.parse(await readFile(join(root,'packages/dsh-alcor-secretary/package.json')))
 await mkdir(join(pkg,'lib'),{recursive:true})
 await mkdir(join(pkg,'runtime'),{recursive:true})
 await copyFile(join(root,`.local/artifacts/starpickerr-dsh-alcor-secretary-${secretary.version}.tgz`),join(pkg,'runtime/alcor-secretary.tgz'))

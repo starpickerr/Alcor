@@ -1,7 +1,7 @@
 import {build} from 'esbuild'
 import {mkdir,writeFile} from 'node:fs/promises'
 
-const directory='packages/alcor-plugin-info'
+const directory='packages/dsh-alcor-plugin-information'
 await mkdir(directory+'/lib',{recursive:true})
 await mkdir('.local/artifacts',{recursive:true})
 await build({entryPoints:[directory+'/src/index.ts'],outfile:directory+'/lib/index.js',bundle:true,packages:'external',format:'esm',platform:'node',target:'node24'})

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
-import { RuntimeLogs, redactLog, projectLog, recordSourceFailure } from '../../packages/alcor-secretary/src/log-host.js'
-import { logSchemas } from '../../packages/alcor-secretary/src/log-contract.js'
+import { RuntimeLogs, redactLog, projectLog, recordSourceFailure } from '../../packages/dsh-alcor-secretary/src/log-host.js'
+import { logSchemas } from '../../packages/dsh-alcor-secretary/src/log-contract.js'
 
 async function fixture(t, saved = new Map()) {
   const ctx = new Context()

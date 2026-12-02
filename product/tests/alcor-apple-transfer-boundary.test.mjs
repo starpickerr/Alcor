@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isApplePlanOperation } from '../../packages/alcor-secretary/src/security-apple-export-gate.js'
-import { requiresUnimplementedAppleApproval as blocked } from '../../packages/alcor-secretary/src/security-policy.js'
+import { isApplePlanOperation } from '../../packages/dsh-alcor-secretary/src/security-apple-export-gate.js'
+import { requiresUnimplementedAppleApproval as blocked } from '../../packages/dsh-alcor-secretary/src/security-policy.js'
 const call = (method, args = {}) => ({ name: 'alcor_business', arguments: { domain: 'apple', method, arguments: args } })
 test('Apple category/manual-delete boundaries remain closed; item choices require the live plan gate', () => {
   for (const method of ['one_time','transfer_batch']) assert.equal(blocked(call(method, { direction: 'export', confirm: true, token: 'model-supplied' })), false)

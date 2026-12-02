@@ -11,9 +11,9 @@ import { createScope, bindScopeParent, scopeTarget } from '@deepseek-ai/dsh-scop
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { registerBundledSkills } from '../../packages/alcor-organizer/src/skills.js'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
-import * as StellaTools from '../../packages/alcor-secretary/src/tools.js'
+import { registerBundledSkills } from '../../packages/dsh-alcor-organizer/src/skills.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
+import * as StellaTools from '../../packages/dsh-alcor-secretary/src/tools.js'
 
 const root = new URL('../../packages/', import.meta.url)
 const localNames = ['alcor-automation','alcor-bills','alcor-briefing','alcor-calendar','alcor-tasks']
@@ -34,7 +34,7 @@ test('bundled skills load through the native skill tool, remain scoped and leave
   let scope
   const bundle=ctx.plugin(inner=>{
     scope=createScope(inner,preset)
-    registerBundledSkills(scope.ctx,'alcor-secretary',new URL('alcor-secretary/skills/',root))
+    registerBundledSkills(scope.ctx,'alcor-secretary',new URL('dsh-alcor-secretary/skills/',root))
   })
   await bundle.await()
   const list = scope=>ctx.skills.list({scope,cwd:tmpdir()})
@@ -61,7 +61,7 @@ test('bundled skills load through the native skill tool, remain scoped and leave
 
 test('guide examples execute with the actual business wrapper and single-method discovery stays bounded', async t => {
   const directory=await mkdtemp(join(tmpdir(),'stella-skill-examples-'))
-  const worker=new BusinessWorker(directory,{worker:new URL('../../packages/alcor-secretary/business/worker.py',import.meta.url)})
+  const worker=new BusinessWorker(directory,{worker:new URL('../../packages/dsh-alcor-secretary/business/worker.py',import.meta.url)})
   const ctx=new Context()
   t.after(async()=>{await ctx.fiber.dispose();await worker.close();await rm(directory,{recursive:true,force:true})})
   await ctx.plugin(SkillRegistry);await ctx.plugin(SystemPrompt,{});await ctx.plugin(Tools);await ctx.plugin(NativeExecutor)
@@ -72,7 +72,7 @@ test('guide examples execute with the actual business wrapper and single-method 
   bindScopeParent(agent, preset)
   await ctx.plugin(Object.assign(inner => StellaTools.apply(createScope(inner, preset).ctx), { inject: StellaTools.inject }))
   await ctx.waterfall(scopeTarget(agent, agent), 'agent/pre-step', { agent, messages: [{ source: { kind: 'user' } }] }, async () => {})
-  registerBundledSkills(ctx,'skill-examples',new URL('alcor-secretary/skills/',root))
+  registerBundledSkills(ctx,'skill-examples',new URL('dsh-alcor-secretary/skills/',root))
   const invoke=async(input,id)=>{
     const result=(await ctx.tools.execute({agent,signal:AbortSignal.timeout(5000),calls:[{type:'tool-call',id,name:'alcor_business',arguments:JSON.stringify(input)}]})).results[0].result
     assert.equal(result.isError,false,JSON.stringify(result));return result.value.result

@@ -1,4 +1,4 @@
-import { automationDeleteUnavailable } from '../../alcor-organizer/src/automation.js'
+import { automationDeleteUnavailable } from '../../dsh-alcor-organizer/src/automation.js'
 export { automationDeleteUnavailable }
 
 export const isAutomationDeletion = execution => execution?.name === 'alcor_business'

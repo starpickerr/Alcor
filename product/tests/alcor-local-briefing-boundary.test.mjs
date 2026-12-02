@@ -7,13 +7,13 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
 
 async function organizerFor(t) {
   const output = await mkdtemp(join(process.cwd(), '.alcor-briefing-build-'))
   t.after(() => rm(output, { recursive: true, force: true }))
   const file = join(output, 'organizer.mjs')
-  await build({ entryPoints: ['packages/alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
+  await build({ entryPoints: ['packages/dsh-alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
   const Organizer = (await import(pathToFileURL(file).href)).default
   return Object.assign(Object.create(Organizer.prototype), { active: true, queue: Promise.resolve() })
 }
@@ -71,7 +71,7 @@ test('briefing source selection rechecks local settings, external scopes and acc
 test('only a saved scheduler delivery sends the briefing body to the bound owner once per day', async t => {
   const organizer = await organizerFor(t)
   const root = await mkdtemp(join(tmpdir(), 'alcor-briefing-push-'))
-  const worker = new BusinessWorker(root, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(root, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   t.after(async () => { await worker.close(); await rm(root, { recursive: true, force: true }) })
   organizer.businessWorker = worker
   const sent = [], warnings = []

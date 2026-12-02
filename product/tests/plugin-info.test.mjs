@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {pluginScope} from '../../packages/alcor-plugin-info/src/scope.js'
+import {pluginScope} from '../../packages/dsh-alcor-plugin-information/src/scope.js'
 
 test('product scope follows actual integration and preserves unknown variants', () => {
   assert.equal(pluginScope('@starpickerr/dsh-alcor-secretary')[0],'Alcor')

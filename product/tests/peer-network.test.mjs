@@ -4,7 +4,7 @@ import { createConnection } from 'node:net'
 import { networkInterfaces } from 'node:os'
 import { once } from 'node:events'
 import test from 'node:test'
-import { openPeerNetwork, addressId } from '../../packages/alcor-organizer/src/peer-network.js'
+import { openPeerNetwork, addressId } from '../../packages/dsh-alcor-organizer/src/peer-network.js'
 
 const seed = () => randomBytes(32)
 const prefix = 'alcor-peer1.'

@@ -17,7 +17,7 @@ for (const [name, title] of [
     assert.equal(meta?.error, undefined)
     assert.equal(typeof meta?.title === 'string' ? meta.title : meta?.title?.en, title)
     assert.equal(manifest.repository.url, `git+https://github.com/starpickerr/${title}.git`)
-    assert.equal(manifest.repository.directory, name === 'secretary' ? 'packages/alcor-secretary' : 'plugin')
+    assert.equal(manifest.repository.directory, name === 'secretary' ? 'packages/dsh-alcor-secretary' : 'plugin')
     assert(manifest.files.includes('locale/*.json'))
   })
 }

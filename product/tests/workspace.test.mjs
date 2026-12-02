@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { remote } from '../../packages/alcor-secretary/src/remote.js'
-import { secretaryPersona } from '../../packages/alcor-secretary/src/persona.js'
+import { remote } from '../../packages/dsh-alcor-secretary/src/remote.js'
+import { secretaryPersona } from '../../packages/dsh-alcor-secretary/src/persona.js'
 
 test('retired workspace and permission controls have no remote entry point', () => {
   const retired = new Set(['workspaceState', 'previewWorkspace', 'importWorkspace', 'restoreIdentity', 'mcpState', 'setMcpTools'])

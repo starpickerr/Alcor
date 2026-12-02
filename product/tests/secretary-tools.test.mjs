@@ -8,16 +8,16 @@ import { bindScopeParent, createScope, scopeTarget } from '@deepseek-ai/dsh-scop
 import * as McpClient from '@deepseek-ai/dsh-mcp-client'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
-import { apply } from '../../packages/alcor-secretary/src/tools.js'
+import { apply } from '../../packages/dsh-alcor-secretary/src/tools.js'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
-import { recordSchema } from '../../packages/alcor-organizer/src/records.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
+import { recordSchema } from '../../packages/dsh-alcor-organizer/src/records.js'
 
 test('trusted business tools write durable page objects and retain retry receipts', async context => {
   const directory = await mkdtemp(join(tmpdir(), 'stella-tool-business-'))
-  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   const ctx = new Context(); ctx.provide('agents', { turnBoundaryOf: () => ({ openTurnStartSeq: simulatedTurn, lastTurn: simulatedTurn }) }); let simulatedTurn = 0
   context.after(async () => { await ctx.fiber.dispose(); await worker.close(); await rm(directory, { recursive: true, force: true }) })
   await ctx.plugin(SystemPrompt, {})
@@ -199,7 +199,7 @@ test('scheduled briefings use saved sources, deny delegated/unknown turns and re
 
 test('bill import is callable in user turns, writes ledger data directly, and refuses delegated/unknown calls', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'stella-bill-tool-'))
-  const worker = new BusinessWorker(dir, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(dir, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   const ctx = new Context(); ctx.provide('agents', { turnBoundaryOf: () => ({ openTurnStartSeq: simulatedTurn, lastTurn: simulatedTurn }) }); let simulatedTurn = 0
   t.after(async () => { await ctx.fiber.dispose(); await worker.close(); await rm(dir, { recursive: true, force: true }) })
   await ctx.plugin(SystemPrompt, {}); await ctx.plugin(Tools); await ctx.plugin(NativeExecutor)

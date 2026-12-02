@@ -14,7 +14,7 @@ import Tools from '@deepseek-ai/dsh-tools'
 import Approval from '@deepseek-ai/dsh-user-approval'
 import * as Native from '@deepseek-ai/dsh-tool-executor-native'
 import * as Ptc from '@deepseek-ai/dsh-tool-executor-ptc'
-import { apply } from '../../packages/alcor-secretary/src/tools.js'
+import { apply } from '../../packages/dsh-alcor-secretary/src/tools.js'
 import { remote } from '../../../dsh-apple-sync/src/remote.js'
 let Apple, Organizer, output
 before(async () => {

@@ -14,7 +14,7 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import Tools from '@deepseek-ai/dsh-tools'
 import * as Native from '@deepseek-ai/dsh-tool-executor-native'
 import * as Ptc from '@deepseek-ai/dsh-tool-executor-ptc'
-import { apply } from '../../packages/alcor-secretary/src/tools.js'
+import { apply } from '../../packages/dsh-alcor-secretary/src/tools.js'
 
 for (const mode of ['native','ptc']) test(`${mode}: real scheduler delivery cannot refresh Apple through calendar query`, async t => {
   const root = await mkdtemp(join(tmpdir(), 'alcor-calendar-schedule-')), ctx = new Context()

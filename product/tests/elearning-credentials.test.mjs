@@ -92,7 +92,7 @@ test('eLearning uses native DSH credentials, rotates and revokes the live MCP, a
 
 test('school connection checks distinguish safe failure categories without showing raw errors', async t => {
   const { checkConnection } = await loadSourceModule(t, 'elearning', 'elearning.js')
-  const { checkMessage } = await import('../../packages/alcor-plugin-info/src/elearning-status.js')
+  const { checkMessage } = await import('../../packages/dsh-alcor-plugin-information/src/elearning-status.js')
   const check = result => checkConnection({ tools: { executable: () => true, execute: async () => ({ results: [{ result }] }) } })
   for (const code of ['browser_unavailable', 'browser_missing',
     'network_error', 'login_form_error', 'login_timeout', 'login_required', 'permission_denied']) {

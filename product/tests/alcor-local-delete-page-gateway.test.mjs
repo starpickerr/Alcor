@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
-import { createDeletePageHost } from '../../packages/alcor-secretary/src/delete-page-host.js'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
+import { createDeletePageHost } from '../../packages/dsh-alcor-secretary/src/delete-page-host.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
 
 test('actual Gateway binds previews to owner peers, then requires separate local confirmation', async t => {
   const { Context } = await import('@deepseek-ai/cordis')
@@ -15,12 +15,12 @@ test('actual Gateway binds previews to owner peers, then requires separate local
   const { default: Gateway } = await import('@deepseek-ai/dsh-api-gateway')
   const { default: RemoteAccess } = await import('@deepseek-ai/dsh-api-remote-access')
   const { HostConnectionService } = await import('@deepseek-ai/dsh-client-connection')
-  const { remote } = await import('../../packages/alcor-organizer/src/remote.js')
+  const { remote } = await import('../../packages/dsh-alcor-organizer/src/remote.js')
   const output = await mkdtemp(join(process.cwd(), '.alcor-delete-gateway-')), data = await mkdtemp(join(tmpdir(), 'alcor-delete-gateway-'))
-  const worker = new BusinessWorker(data, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) }), ctx = new Context()
+  const worker = new BusinessWorker(data, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) }), ctx = new Context()
   t.after(async () => { await ctx.fiber.dispose(); await worker.close(); await rm(output, { recursive: true, force: true }); await rm(data, { recursive: true, force: true }) })
   const file = join(output, 'organizer.mjs')
-  await build({ entryPoints: ['packages/alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
+  await build({ entryPoints: ['packages/dsh-alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
   const Organizer = (await import(pathToFileURL(file).href)).default
   let confirmed = false, prompts = 0
   class TestOrganizer extends TypertRemoteService { constructor(ctx) {

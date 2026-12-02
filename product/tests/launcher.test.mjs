@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
 import {createRequire} from 'node:module'
 
-const source=new URL('../../packages/alcor-launcher/src/index.ts',import.meta.url)
+const source=new URL('../../packages/dsh-alcor-launcher/src/index.ts',import.meta.url)
 const output=await build({entryPoints:[fileURLToPath(source)],bundle:true,packages:'external',platform:'node',target:'node24',format:'cjs',write:false,
   define:{'import.meta.url':JSON.stringify(source.href)}})
 const module={exports:{}}

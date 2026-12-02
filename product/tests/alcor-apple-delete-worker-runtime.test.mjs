@@ -14,8 +14,8 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import Tools from '@deepseek-ai/dsh-tools'
 import Approval from '@deepseek-ai/dsh-user-approval'
 import * as Native from '@deepseek-ai/dsh-tool-executor-native'
-import { apply } from '../../packages/alcor-secretary/src/tools.js'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
+import { apply } from '../../packages/dsh-alcor-secretary/src/tools.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
 
 // Real SDK/tools, both real Host classes and separate real owner/AppleWorker processes.
 // Only the native EventKit dependency and approval answerer are synthetic.
@@ -23,7 +23,7 @@ for (const kind of ['calendar', 'reminders']) for (const entity of ['item', 'cat
   ...(kind === 'reminders' ? ['item-being-exported', 'item-late-approval'] : [])])
  test(`${kind} ${entity}: real worker/peer roundtrip consumes concrete SDK approval once`, async t => {
   const root = await mkdtemp(join(tmpdir(), 'alcor-delete-wire-')), output = await mkdtemp(join(process.cwd(), '.delete-wire-build-'))
-  const ctx = new Context(), ownerWorker = new BusinessWorker(join(root, 'owner'), { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const ctx = new Context(), ownerWorker = new BusinessWorker(join(root, 'owner'), { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   let appleWorker
   t.after(async () => { await ctx.fiber.dispose(); if (appleWorker) await appleWorker.close(); await ownerWorker.close(); await rm(root, { recursive: true, force: true }); await rm(output, { recursive: true, force: true }) })
   const classes = {}

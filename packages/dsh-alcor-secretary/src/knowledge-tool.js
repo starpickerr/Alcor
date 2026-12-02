@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { readKnowledgeFile } from '../../alcor-organizer/src/knowledge-files.js'
+import { readKnowledgeFile } from '../../dsh-alcor-organizer/src/knowledge-files.js'
 import { qqRoute } from './spaces.js'
 
 const actions = ['collections', 'search', 'read', 'links', 'graph', 'save', 'import', 'edit', 'delete_empty_folder']

@@ -49,7 +49,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, access, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BusinessWorker } from './packages/alcor-organizer/src/business.js'
+import { BusinessWorker } from './packages/dsh-alcor-organizer/src/business.js'
 const root=await mkdtemp(join(tmpdir(),'alcor-private-no-apple-')), absent=join(root,'must-not-exist')
 const worker=new BusinessWorker(absent,{worker:new URL('./../dsh-apple-sync/python/worker.py',import.meta.url),onRequest(){throw Error('unexpected owner request')}})
 try {

@@ -2,8 +2,8 @@ import { automationUiPlugin } from '../../scripts/product/automation-ui.mjs'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createModeController, observeSharedMode, readModeState, startSecretarySession, canonicalPanel, legacyPanelIds } from '../../packages/alcor-secretary/src/mode.js'
-import {uiMode,modeHook} from '../../packages/alcor-plugin-info/src/assignments.js'
+import { createModeController, observeSharedMode, readModeState, startSecretarySession, canonicalPanel, legacyPanelIds } from '../../packages/dsh-alcor-secretary/src/mode.js'
+import {uiMode,modeHook} from '../../packages/dsh-alcor-plugin-information/src/assignments.js'
 
 function fixture(initial = null) {
   let saved = initial
@@ -212,7 +212,7 @@ test('mode migration preserves legacy locations, custom data, and new-key preced
 test('new and legacy presets register equivalent isolated compositions', async () => {
   const { readFile } = await import('node:fs/promises')
   const { parse } = await import('yaml')
-  const rows = parse(await readFile(new URL('../../packages/alcor-secretary/cordis.patch.yml', import.meta.url), 'utf8'))
+  const rows = parse(await readFile(new URL('../../packages/dsh-alcor-secretary/cordis.patch.yml', import.meta.url), 'utf8'))
     .flatMap(row => row.insert ?? []).filter(row => row.name === '@deepseek-ai/dsh-agent-preset')
   assert.deepEqual(rows.map(row => row.config.id), ['alcor', 'alcor-briefing', 'stella', 'stella-briefing'])
   const normalize = plugins => plugins.map(plugin => ({ ...plugin, id: plugin.id.replace(/^stella-/, "alcor-") }))
@@ -335,7 +335,7 @@ test('a selected legacy layout alias redirects to its registered new panel and s
 
 test('host main slots register new panels and legacy aliases with equivalent destinations', async () => {
   const { build } = await import('esbuild'), { createRequire } = await import('node:module')
-  const output = await build({ plugins: [automationUiPlugin()], entryPoints: [fileURLToPath(new URL('../../packages/alcor-secretary/src/client.jsx', import.meta.url))],
+  const output = await build({ plugins: [automationUiPlugin()], entryPoints: [fileURLToPath(new URL('../../packages/dsh-alcor-secretary/src/client.jsx', import.meta.url))],
     bundle: true, packages: 'external', platform: 'node', format: 'cjs', loader: { '.css': 'text', '.svg': 'dataurl' }, write: false })
   const module = { exports: {} }, noop = () => {}, calls = []
   const React = { createElement: noop, useEffect: noop, useState: noop, useRef: noop }
@@ -387,7 +387,7 @@ test('retired social settings restore to secretary tasks without redirecting thi
 test('official shared profile keeps official UI owners enabled', async () => {
   const { readFile } = await import('node:fs/promises')
   const { parse } = await import('yaml')
-  const rows = parse(await readFile(new URL('../../packages/alcor-secretary/cordis.patch.yml', import.meta.url), 'utf8'))
+  const rows = parse(await readFile(new URL('../../packages/dsh-alcor-secretary/cordis.patch.yml', import.meta.url), 'utf8'))
   const official = new Set(['ui-layout', 'ui-workspace', 'ui-settings-general', 'ui-schedule', 'ui-settings-models'])
   assert.equal(rows.some(row => official.has(row.id) && row.disabled), false)
   assert.equal(rows.flatMap(row => row.insert ?? []).some(row => row.name?.startsWith('./vendor/')), false)

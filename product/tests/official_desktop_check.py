@@ -20,7 +20,7 @@ from web_check import settings
 ROOT = Path(__file__).resolve().parents[2]
 APP = Path(os.environ.get('STELLA_CHECK_DESKTOP_APP', str(ROOT / '.local/desktop-official/mount/DeepSeek Harness.app')))
 ARTIFACTS = Path(os.environ.get('STELLA_CHECK_ARTIFACTS', str(ROOT / '.local/desktop-official/check-artifacts')))
-VERSION = json.loads((ROOT / 'packages/alcor-secretary/package.json').read_text())['version']
+VERSION = json.loads((ROOT / 'packages/dsh-alcor-secretary/package.json').read_text())['version']
 PACK = ROOT / f'.local/artifacts/starpickerr-dsh-alcor-secretary-{VERSION}.tgz'
 RELEASE = json.loads((ROOT / 'product/desktop-release.lock.json').read_text())
 

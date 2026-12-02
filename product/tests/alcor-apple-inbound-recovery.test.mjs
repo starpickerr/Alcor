@@ -6,7 +6,7 @@ test('inbound item and category deletion atomically save full affected local row
   execFileSync(testPython, ['-B', '-c', `
 import json,sys,tempfile
 from pathlib import Path
-sys.path.insert(0,'packages/alcor-secretary')
+sys.path.insert(0,'packages/dsh-alcor-secretary')
 from business.tasks.domain.service import TodoService
 from business.calendar.domain.service import CalendarService
 with tempfile.TemporaryDirectory(prefix='alcor-inbound-snapshot-') as root:
@@ -52,7 +52,7 @@ test('failure to save an inbound recovery snapshot rolls back deletion', () => {
   execFileSync(testPython, ['-B', '-c', `
 import sys,tempfile
 from pathlib import Path
-sys.path.insert(0,'packages/alcor-secretary')
+sys.path.insert(0,'packages/dsh-alcor-secretary')
 from business.tasks.domain.service import TodoService
 from business.calendar.domain.service import CalendarService
 with tempfile.TemporaryDirectory(prefix='alcor-inbound-rollback-') as root:

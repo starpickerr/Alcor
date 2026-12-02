@@ -1,11 +1,11 @@
-import publicNames from '../../packages/alcor-organizer/src/package-names.json' with { type: 'json' }
+import publicNames from '../../packages/dsh-alcor-organizer/src/package-names.json' with { type: 'json' }
 import { packageDirectory, loadSourceModule } from './source-test-modules.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { alcorTarget } from '../../packages/alcor-organizer/src/automation.js'
-import { MIGRATION_BUNDLES, MIGRATION_PACKAGE_NAMES, MIGRATION_CREDENTIALS, MIGRATION_DOMAINS, MIGRATION_DIRECTORIES, MIGRATION_PRESETS, MIGRATION_BRIEFING_TOOLS, createMigrationMarker, isMigrationMarker } from '../../packages/alcor-organizer/src/migration-contract.js'
+import { alcorTarget } from '../../packages/dsh-alcor-organizer/src/automation.js'
+import { MIGRATION_BUNDLES, MIGRATION_PACKAGE_NAMES, MIGRATION_CREDENTIALS, MIGRATION_DOMAINS, MIGRATION_DIRECTORIES, MIGRATION_PRESETS, MIGRATION_BRIEFING_TOOLS, createMigrationMarker, isMigrationMarker } from '../../packages/dsh-alcor-organizer/src/migration-contract.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const read = path => readFile(join(root, path), 'utf8')
@@ -41,12 +41,12 @@ test('contract agrees with package manifests, stored names and active callers', 
   assert.equal(accountKey, MIGRATION_CREDENTIALS.elearning.current)
   assert.equal(mailKey, MIGRATION_CREDENTIALS.email.current)
   assert.equal(alcorTarget(undefined, undefined).create.agentPreset, MIGRATION_PRESETS.current)
-  const patch = (await read('packages/alcor-secretary/cordis.patch.yml')).replaceAll('\r\n','\n')
+  const patch = (await read('packages/dsh-alcor-secretary/cordis.patch.yml')).replaceAll('\r\n','\n')
   for (const id of Object.values(MIGRATION_PRESETS)) assert(patch.includes(`id: ${id}\n`), `preset ${id}`)
-  assert((await read('packages/alcor-secretary/src/tools.js')).includes(MIGRATION_BRIEFING_TOOLS.current))
-  assert((await read('packages/alcor-organizer/src/index.ts')).includes(`name: '${MIGRATION_DOMAINS.organizer.current}'`))
-  assert((await read('packages/alcor-secretary/src/index.ts')).includes(`name: '${MIGRATION_DOMAINS.secretary.current}'`))
-  for (const [name, path] of Object.entries({ business: 'packages/alcor-organizer/src/index.ts', appleSync: '../dsh-apple-sync/src/alcor-sync.ts', email: '../dsh-email/plugin/src/index.ts', elearning: '../dsh-fudan-elearning/plugin/src/index.ts' })) {
+  assert((await read('packages/dsh-alcor-secretary/src/tools.js')).includes(MIGRATION_BRIEFING_TOOLS.current))
+  assert((await read('packages/dsh-alcor-organizer/src/index.ts')).includes(`name: '${MIGRATION_DOMAINS.organizer.current}'`))
+  assert((await read('packages/dsh-alcor-secretary/src/index.ts')).includes(`name: '${MIGRATION_DOMAINS.secretary.current}'`))
+  for (const [name, path] of Object.entries({ business: 'packages/dsh-alcor-organizer/src/index.ts', appleSync: '../dsh-apple-sync/src/alcor-sync.ts', email: '../dsh-email/plugin/src/index.ts', elearning: '../dsh-fudan-elearning/plugin/src/index.ts' })) {
     assert((await read(path)).includes(`'alcor', '${MIGRATION_DIRECTORIES[name]}'`), name)
   }
 })

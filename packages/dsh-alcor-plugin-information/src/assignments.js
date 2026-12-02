@@ -1,4 +1,4 @@
-import { canonicalPackage } from '../../alcor-organizer/src/package-names.js'
+import { canonicalPackage } from '../../dsh-alcor-organizer/src/package-names.js'
 
 // The editable field belongs to the bundle which enforces it, and survives UI extension removal.
 export const assignments = {

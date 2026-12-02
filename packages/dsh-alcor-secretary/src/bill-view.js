@@ -1,4 +1,4 @@
-import { minorUnits, formatMinor } from '../../alcor-organizer/src/records.js'
+import { minorUnits, formatMinor } from '../../dsh-alcor-organizer/src/records.js'
 import { localDate } from './presentation.js'
 
 export function money(minor, currency) {

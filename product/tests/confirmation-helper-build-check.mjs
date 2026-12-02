@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 
 assert.equal(process.platform, 'darwin', 'Run native confirmation acceptance on macOS')
 const root = fileURLToPath(new URL('../../', import.meta.url))
-const native = resolve(root, 'packages/alcor-secretary/native')
+const native = resolve(root, 'packages/dsh-alcor-secretary/native')
 const helper = resolve(native, 'AlcorConfirm')
 const legacy = resolve(native, 'Alcor Confirm.app')
 

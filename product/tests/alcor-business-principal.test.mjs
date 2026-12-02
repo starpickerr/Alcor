@@ -7,7 +7,7 @@ import Tools from '@deepseek-ai/dsh-tools'
 import * as Native from '@deepseek-ai/dsh-tool-executor-native'
 import * as Ptc from '@deepseek-ai/dsh-tool-executor-ptc'
 import { tmpdir } from 'node:os'
-import { apply } from '../../packages/alcor-secretary/src/tools.js'
+import { apply } from '../../packages/dsh-alcor-secretary/src/tools.js'
 
 for (const mode of ['native','ptc']) test(`${mode}: generic business requires a current main user turn`, async t => {
   const ctx=new Context();t.after(()=>ctx.fiber.dispose());let turn=1, name, input, forwarded=0, reviewCount=0, briefingInput, logQueries=0, logInput

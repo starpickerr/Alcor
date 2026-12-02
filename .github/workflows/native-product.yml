@@ -20,11 +20,11 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: Alcor
+        working-directory: dsh-alcor-secretary
     steps:
       - uses: actions/checkout@v7
         with:
-          path: Alcor
+          path: dsh-alcor-secretary
       - name: Read current connector source revisions
         id: sources
         run: |
@@ -51,7 +51,7 @@ jobs:
         with:
           node-version: '26'
           cache: npm
-          cache-dependency-path: Alcor/package-lock.json
+          cache-dependency-path: dsh-alcor-secretary/package-lock.json
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -93,11 +93,11 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: Alcor
+        working-directory: dsh-alcor-secretary
     steps:
       - uses: actions/checkout@v7
         with:
-          path: Alcor
+          path: dsh-alcor-secretary
       - name: Read pinned connector revisions
         id: connectors
         shell: bash
@@ -130,7 +130,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: Alcor/package-lock.json
+          cache-dependency-path: dsh-alcor-secretary/package-lock.json
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
@@ -152,11 +152,11 @@ jobs:
       PYTHONUTF8: '1'
     defaults:
       run:
-        working-directory: Alcor
+        working-directory: dsh-alcor-secretary
     steps:
       - uses: actions/checkout@v7
         with:
-          path: Alcor
+          path: dsh-alcor-secretary
       - name: Read pinned connector revisions
         id: connectors
         shell: bash
@@ -189,7 +189,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: Alcor/package-lock.json
+          cache-dependency-path: dsh-alcor-secretary/package-lock.json
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
@@ -216,7 +216,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: secretary-windows-x64
-          path: Alcor/.local/artifacts/starpickerr-dsh-alcor-secretary-*.tgz
+          path: dsh-alcor-secretary/.local/artifacts/starpickerr-dsh-alcor-secretary-*.tgz
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 3
@@ -225,11 +225,11 @@ jobs:
     timeout-minutes: 25
     defaults:
       run:
-        working-directory: Alcor
+        working-directory: dsh-alcor-secretary
     steps:
       - uses: actions/checkout@v7
         with:
-          path: Alcor
+          path: dsh-alcor-secretary
       - name: Read pinned connector revisions
         id: connectors
         shell: bash
@@ -262,7 +262,7 @@ jobs:
         with:
           node-version: '26'
           cache: npm
-          cache-dependency-path: Alcor/package-lock.json
+          cache-dependency-path: dsh-alcor-secretary/package-lock.json
       - name: Install native product dependencies
         run: |
           npm ci --ignore-scripts
@@ -271,7 +271,7 @@ jobs:
         run: npm test
       - name: Test package-owned identity and legacy-data compatibility
         run: |
-          node --experimental-test-module-mocks --test packages/alcor-privacy/tests/identity-synthetic.test.mjs
+          node --experimental-test-module-mocks --test packages/dsh-alcor-privacy/tests/identity-synthetic.test.mjs
       - name: Build the current plugin and reject legacy client inputs
         run: npm run product:pack
       - name: Build the complete native Apple package
@@ -287,7 +287,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: secretary-macos
-          path: Alcor/.local/artifacts/starpickerr-dsh-alcor-secretary-*.tgz
+          path: dsh-alcor-secretary/.local/artifacts/starpickerr-dsh-alcor-secretary-*.tgz
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 3

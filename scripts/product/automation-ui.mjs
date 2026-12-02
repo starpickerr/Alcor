@@ -7,7 +7,7 @@ export function automationUiPlugin() {
   return { name: 'alcor-automation-ui', setup(build) {
     build.onResolve({ filter: /^alcor:automation-ui$/ }, () => ({ path: 'manager', namespace: 'alcor-automation-ui' }))
     build.onLoad({ filter: /.*/, namespace: 'alcor-automation-ui' }, async () => {
-      const directory = new URL('../../packages/alcor-secretary/vendor/', import.meta.url)
+      const directory = new URL('../../packages/dsh-alcor-secretary/vendor/', import.meta.url)
       const source = await readFile(new URL('ui-schedule/lib/client.js', directory), 'utf8')
       const provenance = JSON.parse(await readFile(new URL('NATIVE-UI-PROVENANCE.json', directory), 'utf8'))
       if (createHash('sha256').update(source).digest('hex') !== provenance.clients['ui-schedule'].client) throw Error('Retained automation UI provenance mismatch')
@@ -24,7 +24,7 @@ exports.registerAutomationUi = function(ctx) {
 `
       if (contents.split('props.scopeLabel &&').length !== 2) throw Error('Unexpected automation scope label')
       contents = contents.replace('props.scopeLabel &&', '!props.hideScopeLabel && props.scopeLabel &&')
-      contents = "const {useAutomationAnchor} = require('./packages/alcor-secretary/src/automation-anchor.jsx');\n" + contents.replaceAll('_deepseek_ai_dsh_client_ui_primitives.useAnchoredPosition', 'useAutomationAnchor')
+      contents = "const {useAutomationAnchor} = require('./packages/dsh-alcor-secretary/src/automation-anchor.jsx');\n" + contents.replaceAll('_deepseek_ai_dsh_client_ui_primitives.useAnchoredPosition', 'useAutomationAnchor')
       // Keep the retained view's CSS separate from the independently updated native view.
       contents = contents.replaceAll('@deepseek-ai/dsh-client-ui-schedule/', '@alcor/automation-ui/')
       for (const prefix of new Set([...source.matchAll(/\.([A-Za-z0-9]{6}_)\w/g)].map(match=>match[1]))) contents = contents.replaceAll(prefix, 'alcor_' + prefix)

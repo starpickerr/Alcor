@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
-import { createDeletePageHost } from '../../packages/alcor-secretary/src/delete-page-host.js'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
+import { createDeletePageHost } from '../../packages/dsh-alcor-secretary/src/delete-page-host.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
 
 // Real Gateway and owner methods, with synthetic SQLite and an injected confirmation.
 // Do not initialize Organizer's Profile, timers, Apple services, or AppKit process.
@@ -18,11 +18,11 @@ async function fixture(t) {
   const { default: Gateway } = await import('@deepseek-ai/dsh-api-gateway')
   const { default: RemoteAccess } = await import('@deepseek-ai/dsh-api-remote-access')
   const { HostConnectionService } = await import('@deepseek-ai/dsh-client-connection')
-  const { remote } = await import('../../packages/alcor-organizer/src/remote.js')
+  const { remote } = await import('../../packages/dsh-alcor-organizer/src/remote.js')
   const output = await mkdtemp(join(process.cwd(), '.alcor-bill-page-test-'))
   const data = await mkdtemp(join(tmpdir(), 'alcor-bill-page-test-'))
   const ctx = new Context()
-  const worker = new BusinessWorker(data, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(data, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   let organizer
   t.after(async () => {
     organizer?.pageDeletes.close()
@@ -32,7 +32,7 @@ async function fixture(t) {
     await rm(data, { recursive: true, force: true })
   })
   const file = join(output, 'organizer.mjs')
-  await build({ entryPoints: ['packages/alcor-organizer/src/index.ts'], outfile: file,
+  await build({ entryPoints: ['packages/dsh-alcor-organizer/src/index.ts'], outfile: file,
     bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
   const Organizer = (await import(pathToFileURL(file).href)).default
   const state = { confirmed: false, prompts: [], prepared: [], commits: [], dispatches: [], beforeConfirm: async () => {} }

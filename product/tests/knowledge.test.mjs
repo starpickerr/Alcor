@@ -6,13 +6,13 @@ import { promisify } from 'node:util'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
 
 test('knowledge source, citations, original and archive survive retries and worker restarts', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'alcor-knowledge-'))
   const launch = () =>
     new BusinessWorker(dir, {
-      worker: new URL('../../packages/alcor-secretary/business/knowledge_worker.py', import.meta.url),
+      worker: new URL('../../packages/dsh-alcor-secretary/business/knowledge_worker.py', import.meta.url),
     })
   let worker = launch()
   t.after(async () => {
@@ -58,17 +58,17 @@ test('knowledge source, citations, original and archive survive retries and work
   assert.equal((await call('read', { id: saved.id })).url, args.url)
 })
 
-import { indexKnowledgeFile, readKnowledgeFile } from '../../packages/alcor-organizer/src/knowledge-files.js'
+import { indexKnowledgeFile, readKnowledgeFile } from '../../packages/dsh-alcor-organizer/src/knowledge-files.js'
 import {
   knowledgeToolAllowed,
   registerKnowledgeTool,
-} from '../../packages/alcor-secretary/src/knowledge-tool.js'
-import { classifyCapability } from '../../packages/alcor-secretary/src/security-policy.js'
+} from '../../packages/dsh-alcor-secretary/src/knowledge-tool.js'
+import { classifyCapability } from '../../packages/dsh-alcor-secretary/src/security-policy.js'
 
 test('folder deletion checks its confirmed scope and preserves shared originals', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'alcor-knowledge-folder-'))
   const worker = new BusinessWorker(dir, {
-    worker: new URL('../../packages/alcor-secretary/business/knowledge_worker.py', import.meta.url),
+    worker: new URL('../../packages/dsh-alcor-secretary/business/knowledge_worker.py', import.meta.url),
   })
   t.after(async () => {
     await worker.close()
@@ -107,7 +107,7 @@ test('folder deletion checks its confirmed scope and preserves shared originals'
 test('the personal knowledge tool deletes only empty folders by exact path', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'alcor-knowledge-empty-folder-'))
   const worker = new BusinessWorker(dir, {
-    worker: new URL('../../packages/alcor-secretary/business/knowledge_worker.py', import.meta.url),
+    worker: new URL('../../packages/dsh-alcor-secretary/business/knowledge_worker.py', import.meta.url),
   })
   t.after(async () => {
     await worker.close()

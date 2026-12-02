@@ -46,7 +46,7 @@ local/
 node_modules
 /.local/
 /packages/*/lib/
-/packages/alcor-launcher/runtime/
+/packages/dsh-alcor-launcher/runtime/
 /packages/stella-elearning/server/
 /packages/stella-mail/server/
 /packages/stella-privacy/native/keychain-bridge
@@ -89,12 +89,12 @@ packages/stella-secretary/business/**/__pycache__/
 # Alcor package paths (retain legacy patterns above for compatibility).
 /packages/alcor-elearning/server/
 /packages/alcor-mail/server/
-/packages/alcor-privacy/native/keychain-bridge
+/packages/dsh-alcor-privacy/native/keychain-bridge
 packages/alcor-apple-sync/python/apple_sync/StellaCalendarBridge
 packages/alcor-apple-sync/python/**/__pycache__/
-packages/alcor-secretary/business/**/__pycache__/
+packages/dsh-alcor-secretary/business/**/__pycache__/
 !/packages/alcor-apple-sync/python/
 /packages/alcor-apple-sync/python/apple_sync/Stella Apple Sync.app/
 /packages/alcor-apple-sync/python/apple_sync/Alcor Apple Sync.app/
-/packages/alcor-secretary/native/Alcor Confirm.app/
-/packages/alcor-secretary/native/AlcorConfirm
+/packages/dsh-alcor-secretary/native/Alcor Confirm.app/
+/packages/dsh-alcor-secretary/native/AlcorConfirm

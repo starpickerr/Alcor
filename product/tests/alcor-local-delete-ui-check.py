@@ -32,7 +32,7 @@ def main():
             input: [text]
 ''')
         (home / '.credentials.yaml').write_text('version: 1\nrefs:\n  SYNTHETIC_UI_KEY: synthetic-only\n'); os.chmod(home / '.credentials.yaml', 0o600)
-        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'packages/alcor-secretary'))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'packages/dsh-alcor-secretary'))
         from business.tasks.domain.service import TodoService
         data = profile / 'alcor/business'; data.mkdir(parents=True)
         tasks = TodoService(data / 'tasks.sqlite3')

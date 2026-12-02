@@ -10,7 +10,7 @@ const root = new URL('../../', import.meta.url)
 const read = path => readFile(new URL(path, root), 'utf8')
 
 test('secretary style identifiers use Alcor while application identifiers stay stable', async () => {
-  const directory = new URL('packages/alcor-secretary/src/', root)
+  const directory = new URL('packages/dsh-alcor-secretary/src/', root)
   for (const name of await readdir(directory)) {
     if (!/\.(css|jsx)$/.test(name) || name.includes(' 2.')) continue
     const source = await readFile(new URL(name, directory), 'utf8')
@@ -20,22 +20,22 @@ test('secretary style identifiers use Alcor while application identifiers stay s
       assert.doesNotMatch(source, /\.stella-[\w-]+|--stella-[\w-]+/g, name)
     }
   }
-  const business = await read('packages/alcor-secretary/src/business.jsx')
+  const business = await read('packages/dsh-alcor-secretary/src/business.jsx')
   assert.match(business, /id: 'alcor-tasks'/)
-  const calendar = await read('packages/alcor-secretary/src/calendar-page.jsx')
+  const calendar = await read('packages/dsh-alcor-secretary/src/calendar-page.jsx')
   assert.match(calendar, /querySelector\('\.alcor-hour-slot'\)/)
   assert.match(calendar, /--alcor-event-color/)
-  assert.match(await read('packages/alcor-secretary/src/presentation.js'), /var\(--alcor-brand\)/)
+  assert.match(await read('packages/dsh-alcor-secretary/src/presentation.js'), /var\(--alcor-brand\)/)
 })
 
 test('shared consumers use the renamed styles', async () => {
   for (const [file, token] of [
     ['../dsh-email/plugin/src/client.jsx', 'alcor-mail-connection'],
     ['../dsh-email/plugin/src/style.css', '.alcor-mail-connection'],
-    ['packages/alcor-plugin-info/src/source-settings.css', '.alcor-field'],
+    ['packages/dsh-alcor-plugin-information/src/source-settings.css', '.alcor-field'],
     ['../dsh-apple-sync/src/style.css', '--alcor-brand'],
-    ['packages/alcor-plugin-info/src/notice.jsx', 'alcor-notice'],
-    ['packages/alcor-plugin-info/src/notice.css', '.alcor-notice'],
+    ['packages/dsh-alcor-plugin-information/src/notice.jsx', 'alcor-notice'],
+    ['packages/dsh-alcor-plugin-information/src/notice.css', '.alcor-notice'],
   ]) assert.ok((await read(file)).includes(token), `${file}: ${token}`)
 })
 
@@ -52,6 +52,6 @@ test('eLearning source does not depend on secretary source', async () => {
   const directory = new URL('../dsh-fudan-elearning/plugin/src/', root)
   for (const name of await readdir(directory)) {
     if (!/\.(js|jsx|ts)$/.test(name)) continue
-    assert.doesNotMatch(await readFile(new URL(name, directory), 'utf8'), /alcor-secretary\/src\//, name)
+    assert.doesNotMatch(await readFile(new URL(name, directory), 'utf8'), /dsh-alcor-secretary\/src\//, name)
   }
 })

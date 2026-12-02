@@ -5,12 +5,12 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'node:net'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
-import { localNetwork, PeerReplica } from '../../packages/alcor-organizer/src/peer-replica.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
+import { localNetwork, PeerReplica } from '../../packages/dsh-alcor-organizer/src/peer-replica.js'
 import { python } from './platform-python.mjs'
 
 const domains=['tasks','calendar','bills']
-const workerScript=new URL('../../packages/alcor-secretary/business/worker.py',import.meta.url)
+const workerScript=new URL('../../packages/dsh-alcor-secretary/business/worker.py',import.meta.url)
 async function freePort() {
   const socket=createServer()
   await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve))

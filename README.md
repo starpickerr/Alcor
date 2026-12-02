@@ -1,4 +1,4 @@
-<p align="center"><img src="packages/alcor-secretary/src/assets/alcor-avatar.svg" alt="Alcor" width="112" /></p>
+<p align="center"><img src="packages/dsh-alcor-secretary/src/assets/alcor-avatar.svg" alt="Alcor" width="112" /></p>
 
 # Alcor
 

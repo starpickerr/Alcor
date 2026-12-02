@@ -17,13 +17,13 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import Tools from '@deepseek-ai/dsh-tools'
 import Approval from '@deepseek-ai/dsh-user-approval'
 import * as Native from '@deepseek-ai/dsh-tool-executor-native'
-import { apply } from '../../packages/alcor-secretary/src/tools.js'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
+import { apply } from '../../packages/dsh-alcor-secretary/src/tools.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
 const exec=promisify(execFile)
 // Both production workers and SQLite/Host/SDK are real. Only EventKit is a read-only synthetic dependency.
 for(const kind of ['calendar','reminders'])for(const scenario of ['restore','owner-reply-lost','recreated-id','wrong-source','permission-revoked','same-operation','no-receipt','owner-page'])test(`${kind} ${scenario}: current tool restores only missing local data with real workers`,async t=>{
   const root=await mkdtemp(join(tmpdir(),'alcor-local-restore-wire-')),output=await mkdtemp(join(process.cwd(),'.restore-wire-build-'))
-  const ctx=new Context(),ownerWorker=new BusinessWorker(join(root,'owner'),{worker:new URL('../../packages/alcor-secretary/business/worker.py',import.meta.url)})
+  const ctx=new Context(),ownerWorker=new BusinessWorker(join(root,'owner'),{worker:new URL('../../packages/dsh-alcor-secretary/business/worker.py',import.meta.url)})
   let appleWorker
   t.after(async()=>{
     try {

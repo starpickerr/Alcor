@@ -17,7 +17,7 @@ from apps_check import check_apps
 ROOT = Path(__file__).resolve().parents[2]
 CLI = Path(os.environ.get('STELLA_CHECK_CLI', str(ROOT / '.local/official-cli/node_modules/@deepseek-ai/dsh/lib/bin.js')))
 CLIENT_COMPAT = os.environ.get('STELLA_CHECK_CLIENT_COMPAT') == '1'
-VERSION = json.loads((ROOT / 'packages/alcor-secretary/package.json').read_text())['version']
+VERSION = json.loads((ROOT / 'packages/dsh-alcor-secretary/package.json').read_text())['version']
 PACK = ROOT / f'.local/artifacts/starpickerr-dsh-alcor-secretary-{VERSION}.tgz'
 
 

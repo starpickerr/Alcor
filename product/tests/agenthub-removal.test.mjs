@@ -5,7 +5,7 @@ import { access, readFile } from 'node:fs/promises'
 const root = new URL('../../', import.meta.url)
 test('AgentHub is absent from the product and build graph', async () => {
   await assert.rejects(access(new URL('packages/alcor-agent-hub', root)), { code: 'ENOENT' })
-  for (const file of ['package.json', 'package-lock.json', '.github/workflows/native-product.yml', 'packages/alcor-secretary/src/desk.jsx', 'packages/alcor-secretary/src/client.jsx']) {
+  for (const file of ['package.json', 'package-lock.json', '.github/workflows/native-product.yml', 'packages/dsh-alcor-secretary/src/desk.jsx', 'packages/dsh-alcor-secretary/src/client.jsx']) {
     assert.doesNotMatch(await readFile(new URL(file, root), 'utf8'), /@alcor\/agent-hub|build-agent-hub|hubForm|label:'AgentHub'/, file)
   }
 })

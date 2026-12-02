@@ -19,7 +19,7 @@ def main():
     args = parser.parse_args()
     desktop.verify_release()
     desktop.ARTIFACTS.mkdir(parents=True, exist_ok=True)
-    info = desktop.ROOT / 'packages/alcor-plugin-info/package.json'
+    info = desktop.ROOT / 'packages/dsh-alcor-plugin-information/package.json'
     version = json.loads(info.read_text())['version']
     package = desktop.ROOT / f'.local/artifacts/starpickerr-dsh-alcor-plugin-information-{version}.tgz'
     with fresh_test_home('alcor-plugin-scope-') as fixture, sync_playwright() as playwright:

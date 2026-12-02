@@ -1,6 +1,6 @@
 import { Notice } from './notice.jsx'
 import { BriefingToggle } from './briefing-toggle.jsx'
-import { briefingSourceGroup, briefingGroupEnabled } from '../../alcor-organizer/src/source-groups.js'
+import { briefingSourceGroup, briefingGroupEnabled } from '../../dsh-alcor-organizer/src/source-groups.js'
 import React, { useEffect, useState, useSyncExternalStore } from 'react'
 import { Button, Checkbox, IconRefreshOutlineRegular, IconChevronRightOutlineRegular, IconChevronLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { sourceKey, sourceName, briefingScope, mergeSources, selectCourseScope, sourceOwner, briefingSourceCards, canonicalPackage } from './briefing-source-selection.js'

@@ -5,7 +5,7 @@ import { mkdtemp, rm, writeFile, readFile, chmod } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
 
 test('independent Apple worker shares business records over reverse RPC and stops its helpers', async context => {
   const directory = await mkdtemp(join(tmpdir(), 'stella-apple-rpc-'))
@@ -25,7 +25,7 @@ class SyntheticBridge(worker.AppleCalendarBridge):
 worker.AppleCalendarBridge = SyntheticBridge
 worker.main()
 `)
-  const business = new BusinessWorker(join(directory, 'business'), { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const business = new BusinessWorker(join(directory, 'business'), { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   let apple = new BusinessWorker(join(directory, 'legacy'), { worker: pathToFileURL(fixture), onRequest: input => business.call('apple_peer', input) })
   context.after(async () => { await apple.close(); await business.close(); await rm(directory, { recursive: true, force: true }) })
   await apple.call('initialize')

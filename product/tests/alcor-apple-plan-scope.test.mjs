@@ -1,7 +1,7 @@
 import { python as testPython } from './platform-python.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applePlanDetail } from '../../packages/alcor-secretary/src/security-apple-export-gate.js'
+import { applePlanDetail } from '../../packages/dsh-alcor-secretary/src/security-apple-export-gate.js'
 
 const plan = (series, mode = 'conflict', choice = 'keep_alcor') => ({
   kind: 'calendar', mode, arguments: { choice }, skipped: 0,

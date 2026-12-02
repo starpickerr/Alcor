@@ -9,7 +9,7 @@ test('every current plugin Host entry bundles without the retired application ru
   const plugins = ['elearning', 'mail', 'organizer', 'plugin-info', 'secretary']
   if (process.platform === 'darwin') plugins.push('apple-sync')
   const result = await build({
-    entryPoints: [...plugins.map(name => `${packageDirectory(name)}/src/index.ts`), 'packages/alcor-privacy/src/index.js'],
+    entryPoints: [...plugins.map(name => `${packageDirectory(name)}/src/index.ts`), 'packages/dsh-alcor-privacy/src/index.js'],
     plugins: [sharedSources], bundle: true, packages: 'external', platform: 'node', format: 'esm',
     outdir: 'out', write: false, metafile: true,
   })
@@ -24,7 +24,7 @@ import ast
 import sys
 from pathlib import Path
 retired = {'agent', 'application', 'bridge', 'channel', 'core', 'models'}
-packages = ['packages/alcor-secretary']
+packages = ['packages/dsh-alcor-secretary']
 if sys.platform == 'darwin':
     packages.append('../dsh-apple-sync/python')
 for package in packages:

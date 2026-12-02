@@ -17,13 +17,13 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import Tools from '@deepseek-ai/dsh-tools'
 import Approval from '@deepseek-ai/dsh-user-approval'
 import * as Native from '@deepseek-ai/dsh-tool-executor-native'
-import { apply } from '../../packages/alcor-secretary/src/tools.js'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
+import { apply } from '../../packages/dsh-alcor-secretary/src/tools.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
 const exec=promisify(execFile)
 // Real SDK, Host classes, two worker processes and SQLite. EventKit and prompt answerer alone are synthetic.
 for(const kind of ['calendar','reminders'])for(const choice of ['keep_apple','keep_alcor'])for(const scenario of ['success','owner-reply-lost','changed-after-preview','wrong-source','permission-revoked','no-owner-receipt','owner-page',...(kind==='calendar'?['same-series-other-occurrence']:[])])test(`${kind} ${choice} ${scenario}: exact-bound conflict through real workers`,async t=>{
   const root=await mkdtemp(join(tmpdir(),'alcor-bound-conflict-wire-')),output=await mkdtemp(join(process.cwd(),'.bound-wire-build-')),ctx=new Context()
-  const ownerWorker=new BusinessWorker(join(root,'owner'),{worker:new URL('../../packages/alcor-secretary/business/worker.py',import.meta.url)})
+  const ownerWorker=new BusinessWorker(join(root,'owner'),{worker:new URL('../../packages/dsh-alcor-secretary/business/worker.py',import.meta.url)})
   let appleWorker
   t.after(async()=>{await ctx.fiber.dispose();if(appleWorker)await appleWorker.close();await ownerWorker.close();await rm(root,{recursive:true,force:true});await rm(output,{recursive:true,force:true})})
   const classes={}

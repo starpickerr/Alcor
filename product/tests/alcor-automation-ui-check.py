@@ -42,8 +42,8 @@ import * as Json from '@deepseek-ai/dsh-storage-json';
 import * as Domain from '@deepseek-ai/dsh-storage-domain';
 import { scheduleDomain } from '@deepseek-ai/dsh-schedule';
 import { z } from 'zod';
-import { recordSchema } from './packages/alcor-organizer/src/records.js';
-import { jobSchema } from './packages/alcor-organizer/src/remote.js';
+import { recordSchema } from './packages/dsh-alcor-organizer/src/records.js';
+import { jobSchema } from './packages/dsh-alcor-organizer/src/remote.js';
 const ctx = new Context();
 try {
   await ctx.plugin(Storage); await ctx.plugin(Json, { root: process.argv[2] }); await ctx.plugin(Domain, { backend: 'json' });

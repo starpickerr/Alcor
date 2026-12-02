@@ -9,7 +9,7 @@ let directory, Organizer
 before(async () => {
   directory = await mkdtemp(join(process.cwd(), '.alcor-briefing-session-test-'))
   const file = join(directory, 'organizer.mjs')
-  await build({ entryPoints: ['packages/alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', platform: 'node', format: 'esm', target: 'node24', logLevel: 'silent' })
+  await build({ entryPoints: ['packages/dsh-alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', platform: 'node', format: 'esm', target: 'node24', logLevel: 'silent' })
   Organizer = (await import(pathToFileURL(file).href)).default
 })
 after(async () => { await rm(directory, { recursive: true, force: true }) })

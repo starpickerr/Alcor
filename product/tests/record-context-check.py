@@ -12,7 +12,7 @@ from web_check import open_secretary
 
 
 def fixtures(profile):
-    sys.path.insert(0, str(desktop.ROOT / 'packages/alcor-secretary'))
+    sys.path.insert(0, str(desktop.ROOT / 'packages/dsh-alcor-secretary'))
     from business.worker import Business
     business = Business(profile / 'alcor/business')
     today = datetime.now().astimezone().date().isoformat()

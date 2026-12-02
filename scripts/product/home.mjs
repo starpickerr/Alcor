@@ -2,7 +2,7 @@ import { mkdir, readdir, readFile, writeFile, lstat, chmod } from 'node:fs/promi
 import { homedir } from 'node:os'
 import { join, resolve, relative, sep } from 'node:path'
 import { canonicalizeWatchPath } from '@deepseek-ai/dsh-home-paths'
-import { createMigrationMarker, MIGRATION_CREDENTIALS, MIGRATION_DIRECTORIES, MIGRATION_DOMAINS, MIGRATION_MARKER } from '../../packages/alcor-organizer/src/migration-contract.js'
+import { createMigrationMarker, MIGRATION_CREDENTIALS, MIGRATION_DIRECTORIES, MIGRATION_DOMAINS, MIGRATION_MARKER } from '../../packages/dsh-alcor-organizer/src/migration-contract.js'
 
 export async function prepareProductHome(directory, repository, kind) {
   const candidate = resolve(directory)

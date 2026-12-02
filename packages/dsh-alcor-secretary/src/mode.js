@@ -1,5 +1,5 @@
 import { spaceHook, spaceOf, sessionSpace, channelRoute } from './spaces.js'
-import {modeHook} from '../../alcor-plugin-info/src/assignments.js'
+import {modeHook} from '../../dsh-alcor-plugin-information/src/assignments.js'
 const KEY = 'alcor.product-mode.v1'
 const modes = ['alcor', 'dsh']
 const oldPanels = { stella: 'alcor-tasks', 'stella-history': 'alcor-tasks', 'stella-attention': 'alcor-tasks', 'stella-agents': 'alcor-tasks', 'stella-sources': 'alcor-briefing', 'stella-tasks': 'alcor-tasks', 'stella-calendar': 'alcor-calendar', 'stella-briefing': 'alcor-briefing', 'stella-bills': 'alcor-bills', 'stella-schedules': 'alcor-schedules', 'alcor-logs': 'alcor-tasks' }

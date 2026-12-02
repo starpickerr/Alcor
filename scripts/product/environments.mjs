@@ -190,7 +190,7 @@ async function main() {
   if (command === 'init' || command === 'status') { console.log(JSON.stringify(paths, null, 2)); return }
   const desktop = await officialDesktop(values.app)
   if (command === 'install') return installPlugin(paths, desktop, spec)
-  const pkg = JSON.parse(await readFile(new URL('../../packages/alcor-secretary/package.json', import.meta.url)))
+  const pkg = JSON.parse(await readFile(new URL('../../packages/dsh-alcor-secretary/package.json', import.meta.url)))
   const archive = join(repository, '.local', 'artifacts', `starpickerr-dsh-alcor-secretary-${pkg.version}.tgz`)
   await launchEnvironment(paths, desktop, { archive })
 }

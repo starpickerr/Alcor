@@ -3,7 +3,7 @@ from pathlib import Path
 import sqlite3
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'packages/alcor-secretary'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'packages/dsh-alcor-secretary'))
 import business.worker as runtime
 from business.briefing.domain.actions import PeerOutcomeUnknown
 

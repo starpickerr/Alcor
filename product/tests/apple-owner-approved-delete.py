@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, 'packages/alcor-secretary')
+sys.path.insert(0, 'packages/dsh-alcor-secretary')
 from business.worker import Business
 
 

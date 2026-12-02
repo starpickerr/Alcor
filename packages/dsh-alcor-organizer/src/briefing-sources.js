@@ -1,5 +1,5 @@
 import { canonicalPackage } from './package-names.js'
-import {permits,selectedScope} from '../../alcor-plugin-info/src/assignments.js'
+import {permits,selectedScope} from '../../dsh-alcor-plugin-information/src/assignments.js'
 import { briefingSourceGroup, briefingGroupEnabled } from './source-groups.js'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'

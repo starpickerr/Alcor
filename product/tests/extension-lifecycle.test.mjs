@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {extensionLifecycle,extensionSelected} from '../client-shell/extension-lifecycle.mjs'
-import {apply} from '../../packages/alcor-extension/src/index.mjs'
+import {apply} from '../../packages/dsh-alcor-extension/src/index.mjs'
 import badges from '../client-shell/plugin-badges.cjs'
 
 test('native selection starts Alcor once; disabling selects the workbench and stops it; re-enabling restores it',async()=>{

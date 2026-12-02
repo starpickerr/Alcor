@@ -13,10 +13,10 @@ Third-party Python and npm packages retain their respective licenses. Their vers
 
 ## CowAgent knowledge graph
 
-Alcor's [knowledge graph renderer](packages/alcor-secretary/src/knowledge-graph.jsx)
+Alcor's [knowledge graph renderer](packages/dsh-alcor-secretary/src/knowledge-graph.jsx)
 adapts the D3 layout and interactions from
 [CowAgent at `4d0ee4d2`](https://github.com/zhayujie/CowAgent/blob/4d0ee4d2c5a709562551b8f209dfe679fa7c2094/channel/web/static/js/views/knowledge.js#L850-L999).
-The plugin ships the [upstream MIT license](packages/alcor-secretary/vendor/COWAGENT-GRAPH-LICENSE.txt).
+The plugin ships the [upstream MIT license](packages/dsh-alcor-secretary/vendor/COWAGENT-GRAPH-LICENSE.txt).
 
 ## OpenAI Codex
 
@@ -51,7 +51,7 @@ See [source and patch attribution](product/NOTICE.md), the retained
 [MIT license](product/DSH-LICENSE.txt), and [build and limitations](product/README.md).
 
 The optional secretary bundle incorporates Stella first-party business services;
-their origins are listed in [business provenance](packages/alcor-secretary/business/README.md).
+their origins are listed in [business provenance](packages/dsh-alcor-secretary/business/README.md).
 It retains the Stella MIT license as `business/STELLA-LICENSE.txt`.
 The independent [Apple sync bundle](packages/alcor-apple-sync/README.md) carries
 the adapted sync managers and EventKit bridge with its own retained MIT license.

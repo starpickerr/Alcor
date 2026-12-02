@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { briefingPrompt, startBriefingConversation, startBriefingRun } from '../../packages/alcor-secretary/src/briefing-task.js'
+import { briefingPrompt, startBriefingConversation, startBriefingRun } from '../../packages/dsh-alcor-secretary/src/briefing-task.js'
 
 const api = preferences => ({ business: async () => ({ ok: true, value: { task_target: 'new', task_prompt: briefingPrompt, task_workspace_id: '', ...preferences } }) })
 

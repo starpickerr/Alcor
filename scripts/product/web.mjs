@@ -35,7 +35,7 @@ environment.PATH = join(root, 'node_modules/.bin') + delimiter + (environment.PA
 environment.DSH_HOME = canonical
 environment.DSH_TELEMETRY_DISABLED = '1'
 const cli = join(root, 'node_modules/@deepseek-ai/dsh/lib/bin.js')
-const secretary = 'link:' + join(root, 'packages/alcor-secretary')
+const secretary = 'link:' + join(root, 'packages/dsh-alcor-secretary')
 if (newProfile || (!profileManifest.dependencies?.['@starpickerr/dsh-alcor-secretary'] && profileManifest.dsh.profile.bundles.includes('@starpickerr/dsh-alcor-secretary'))) {
   await new Promise((done, fail) => {
     const install = spawn(process.execPath, [cli, 'plugin', '--profile', profileName, 'add', secretary, '--ignore-scripts'], { cwd: workspace, env: environment, stdio: 'inherit' })

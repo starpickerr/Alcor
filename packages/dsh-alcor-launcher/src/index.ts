@@ -5,7 +5,7 @@ import {Service} from '@deepseek-ai/cordis'
 import {Remote,TypertRemoteService} from '@deepseek-ai/dsh-typert-protocol'
 import {prepareEnvironment,officialDesktop,launchEnvironment,desktopApplication} from '../../../scripts/product/environments.mjs'
 import {remote} from './remote.js'
-import {publishApplication} from '../../alcor-plugin-info/src/assignments.js'
+import {publishApplication} from '../../dsh-alcor-plugin-information/src/assignments.js'
 
 export default class AlcorLauncher extends TypertRemoteService {
   static inject=['typert','profileContext']

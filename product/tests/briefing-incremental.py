@@ -8,7 +8,7 @@ from unittest.mock import patch
 from uuid import uuid4
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packages/alcor-secretary"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packages/dsh-alcor-secretary"))
 from business.worker import Business
 from business.briefing.domain.window import instant
 

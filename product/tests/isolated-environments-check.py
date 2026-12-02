@@ -18,10 +18,10 @@ import official_desktop_check as desktop
 ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = ROOT / '.local/isolated-desktop-check'
 APP = Path(os.environ.get('STELLA_CHECK_DESKTOP_APP', str(Path.home() / 'Applications/DeepSeek Harness.app')))
-VERSION = json.loads((ROOT / 'packages/alcor-secretary/package.json').read_text())['version']
+VERSION = json.loads((ROOT / 'packages/dsh-alcor-secretary/package.json').read_text())['version']
 PACK = ROOT / f'.local/artifacts/starpickerr-dsh-alcor-secretary-{VERSION}.tgz'
 LAUNCHER = ROOT / '.local/artifacts/starpickerr-dsh-alcor-launcher-0.1.0.tgz'
-INFO_VERSION = json.loads((ROOT / 'packages/alcor-plugin-info/package.json').read_text())['version']
+INFO_VERSION = json.loads((ROOT / 'packages/dsh-alcor-plugin-information/package.json').read_text())['version']
 PLUGIN_INFO = ROOT / f'.local/artifacts/starpickerr-dsh-alcor-plugin-information-{INFO_VERSION}.tgz'
 
 

@@ -5,8 +5,8 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
-import { recordSchema } from '../../packages/alcor-organizer/src/records.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
+import { recordSchema } from '../../packages/dsh-alcor-organizer/src/records.js'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
@@ -17,7 +17,7 @@ test('business recovery preserves Apple imports, action receipts and unknown ope
 
 test('briefing catalog retains host operations after AgentHub is detached', async context => {
   const directory = await mkdtemp(join(tmpdir(), 'stella-briefing-catalog-'))
-  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   context.after(async () => { await worker.close(); await rm(directory, { recursive: true, force: true }) })
   const catalog = args => worker.call('invoke', { domain: 'briefing', method: 'catalog', arguments: args })
   const methods = await catalog({})
@@ -29,7 +29,7 @@ test('briefing catalog retains host operations after AgentHub is detached', asyn
 
 test('migrated business services share page records, persist hierarchy, dependencies, recurrence and ledger receipts', async context => {
   const directory = await mkdtemp(join(tmpdir(), 'stella-business-domain-'))
-  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   context.after(async () => { await worker.close(); await rm(directory, { recursive: true, force: true }) })
   const invoke = (domain, method, args = {}, request_id) => worker.call('invoke', { domain, method, arguments: args, ...(request_id ? { request_id } : {}) })
   const parent = await invoke('tasks', 'create_todo', { payload: { title: 'Parent' } })
@@ -86,7 +86,7 @@ test('migrated business services share page records, persist hierarchy, dependen
 
 test('briefing revisions and source deduplication survive worker restart', async context => {
   const directory = await mkdtemp(join(tmpdir(), 'stella-business-revisions-'))
-  const options = { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) }
+  const options = { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) }
   let worker = new BusinessWorker(directory, options)
   context.after(async () => { await worker.close(); await rm(directory, { recursive: true, force: true }) })
   const invoke = (domain, method, args = {}) => worker.call('invoke', { domain, method, arguments: args })
@@ -103,7 +103,7 @@ test('briefing revisions and source deduplication survive worker restart', async
 
 test('bill CSV export uses exact ledger amounts and protects spreadsheet formulas', async context => {
   const directory = await mkdtemp(join(tmpdir(), 'stella-csv-export-'))
-  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   context.after(async () => { await worker.close(); await rm(directory, { recursive: true, force: true }) })
   const invoke = (method, args) => worker.call('invoke', { domain: 'bills', method, arguments: args })
   await invoke('create_ledger', { name: '=SUM(1,2)', amount_minor: 1234, currency: 'CNY', entry_type: 'expense', occurred_at: '2026-11-06T12:00:00+08:00' })

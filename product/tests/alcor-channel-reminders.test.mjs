@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
-import { ReminderDelivery } from '../../packages/alcor-organizer/src/reminders.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
+import { ReminderDelivery } from '../../packages/dsh-alcor-organizer/src/reminders.js'
 
 test('item-bound channel reminders survive Apple writes, respect completion and never replay an unknown send', async t => {
   const root = await mkdtemp(join(tmpdir(), 'alcor-channel-reminder-'))
-  const worker = new BusinessWorker(root, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(root, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   t.after(async () => { await worker.close(); await rm(root, { recursive:true, force:true }) })
   const call = (domain, method, args = {}, reminders) =>
     worker.call('invoke', { domain, method, arguments: args, request_id: randomUUID(), reminders })

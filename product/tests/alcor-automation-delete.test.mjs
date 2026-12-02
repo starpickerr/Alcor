@@ -12,8 +12,8 @@ import Typert from '@deepseek-ai/dsh-typert-registry'
 import Gateway from '@deepseek-ai/dsh-api-gateway'
 import RemoteAccess from '@deepseek-ai/dsh-api-remote-access'
 import { HostConnectionService } from '@deepseek-ai/dsh-client-connection'
-import { remote as organizerRemote } from '../../packages/alcor-organizer/src/remote.js'
-import { createAutomationPageRemote } from '../../packages/alcor-organizer/src/page-tools.js'
+import { remote as organizerRemote } from '../../packages/dsh-alcor-organizer/src/remote.js'
+import { createAutomationPageRemote } from '../../packages/dsh-alcor-organizer/src/page-tools.js'
 import { bindScopeParent, createScope, scopeTarget } from '@deepseek-ai/dsh-scope'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as Json from '@deepseek-ai/dsh-storage-json'
@@ -25,13 +25,13 @@ import Approval from '@deepseek-ai/dsh-user-approval'
 import * as Native from '@deepseek-ai/dsh-tool-executor-native'
 import * as Ptc from '@deepseek-ai/dsh-tool-executor-ptc'
 import * as NativeScheduleTools from '@deepseek-ai/dsh-tool-schedule'
-import { apply } from '../../packages/alcor-secretary/src/tools.js'
+import { apply } from '../../packages/dsh-alcor-secretary/src/tools.js'
 
 let Organizer, output
 before(async () => {
   output = await mkdtemp(join(process.cwd(), '.alcor-automation-build-'))
   const outfile = join(output, 'organizer.mjs')
-  await build({ entryPoints: ['packages/alcor-organizer/src/index.ts'], outfile, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
+  await build({ entryPoints: ['packages/dsh-alcor-organizer/src/index.ts'], outfile, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
   Organizer = (await import(pathToFileURL(outfile))).default
 })
 after(async () => { if (output) await rm(output, { recursive: true, force: true }) })
@@ -241,7 +241,7 @@ test('native Schedule Remote used by host UI is unchanged, without claiming its 
 })
 
 test('standalone automation gate cannot prepare or execute deletion through injected approval callbacks', async () => {
-  const { createAutomationDeleteGate } = await import('../../packages/alcor-secretary/src/security-automation-gate.js')
+  const { createAutomationDeleteGate } = await import('../../packages/dsh-alcor-secretary/src/security-automation-gate.js')
   let calls = 0
   const gate = createAutomationDeleteGate({ catalog: () => { calls++; return [] }, getApproval: () => ({ request: async () => { calls++; return 'allowed-once' } }), commitApproved: () => { calls++; return {} } })
   const execution = { name: 'alcor_business', arguments: { domain: 'automation', method: 'deleteInactive', arguments: {} } }

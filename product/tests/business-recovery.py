@@ -9,7 +9,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'packages/alcor-secretary'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'packages/dsh-alcor-secretary'))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '../dsh-apple-sync/python'))
 
 from business.worker import Business

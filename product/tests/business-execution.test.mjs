@@ -1,15 +1,15 @@
-import { discoverBriefingSources } from '../../packages/alcor-organizer/src/briefing-sources.js'
+import { discoverBriefingSources } from '../../packages/dsh-alcor-organizer/src/briefing-sources.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
-import { ReminderDelivery } from '../../packages/alcor-organizer/src/reminders.js'
-import { BriefingGenerator } from '../../packages/alcor-organizer/src/briefing.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
+import { ReminderDelivery } from '../../packages/dsh-alcor-organizer/src/reminders.js'
+import { BriefingGenerator } from '../../packages/dsh-alcor-organizer/src/briefing.js'
 import { assertObjectJsonSchema } from '@deepseek-ai/dsh-tools'
-import { buildBriefing } from '../../packages/alcor-organizer/src/records.js'
+import { buildBriefing } from '../../packages/dsh-alcor-organizer/src/records.js'
 
 class TestBriefingGenerator extends BriefingGenerator {
   constructor(ctx, worker) {
@@ -40,7 +40,7 @@ class TestBriefingGenerator extends BriefingGenerator {
 
 async function fixture(context) {
   const directory = await mkdtemp(join(tmpdir(), 'stella-business-execution-'))
-  const options = { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) }
+  const options = { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) }
   const worker = new BusinessWorker(directory, options)
   context.after(async () => { await worker.close(); await rm(directory, { recursive: true, force: true }) })
   const invoke = (domain, method, args = {}) => worker.call('invoke', { domain, method, arguments: args })

@@ -1,4 +1,4 @@
-import publicNames from '../../packages/alcor-organizer/src/package-names.json' with { type: 'json' }
+import publicNames from '../../packages/dsh-alcor-organizer/src/package-names.json' with { type: 'json' }
 import { loadSourceModule, packageDirectory } from './source-test-modules.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -8,8 +8,8 @@ import { pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
 import { build } from 'esbuild'
 import { Service } from '@deepseek-ai/cordis'
-import { briefingSourceCards, canonicalPackage, sourceOwner } from '../../packages/alcor-secretary/src/briefing-source-selection.js'
-import { discoverBriefingSources, effectiveBriefingSources } from '../../packages/alcor-organizer/src/briefing-sources.js'
+import { briefingSourceCards, canonicalPackage, sourceOwner } from '../../packages/dsh-alcor-secretary/src/briefing-source-selection.js'
+import { discoverBriefingSources, effectiveBriefingSources } from '../../packages/dsh-alcor-organizer/src/briefing-sources.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const read = path => readFile(join(root, path), 'utf8')

@@ -2,7 +2,7 @@ import React, { useState, useSyncExternalStore } from 'react'
 import { IconFolderOpenRegular, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives'
 import { projectViews, qqRoute, spaceOf } from './spaces.js'
 import { Notice } from './notice.jsx'
-import { applicationEnvironment } from '../../alcor-plugin-info/src/assignments.js'
+import { applicationEnvironment } from '../../dsh-alcor-plugin-information/src/assignments.js'
 
 export function SpacePreferences({ navigation, allWorkspaces, allSessions }) {
   const { metadata, error: loadError } = useSyncExternalStore(navigation.state.subscribe, navigation.state.getSnapshot)

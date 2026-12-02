@@ -1,4 +1,4 @@
-import { canonicalPackage } from '../../alcor-organizer/src/package-names.js'
+import { canonicalPackage } from '../../dsh-alcor-organizer/src/package-names.js'
 const canonicalSource = source => ({ stella_tasks: 'alcor_tasks', stella_bills: 'alcor_bills' })[source] || source
 export const sourceKey = source => `${canonicalSource(source.source)}:${source.accountId}:${source.tool || ''}`
 export const sourceName = source => source.label || ({ email: '邮箱', elearning: 'eLearning', calendar_agenda: 'Alcor 日程', alcor_tasks: 'Alcor 事务', alcor_bills: 'Alcor 账单' })[canonicalSource(source.source)] || source.source

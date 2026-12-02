@@ -1,7 +1,7 @@
-import publicNames from '../../alcor-organizer/src/package-names.json' with { type: 'json' }
+import publicNames from '../../dsh-alcor-organizer/src/package-names.json' with { type: 'json' }
 import { checkMessages as mailErrors } from '../../../../dsh-email/plugin/src/check-status.js'
-import { checkMessages as schoolErrors } from '../../alcor-plugin-info/src/elearning-status.js'
-import { reportHostFailure } from '../../alcor-organizer/src/worker-diagnostic.js'
+import { checkMessages as schoolErrors } from '../../dsh-alcor-plugin-information/src/elearning-status.js'
+import { reportHostFailure } from '../../dsh-alcor-organizer/src/worker-diagnostic.js'
 import { recordAgentFailure, recordGenericToolFailure } from './chat-diagnostics.js'
 import { Logger } from '@deepseek-ai/cordis'
 import { logCapacity, logCategory, logDebugCapacity, logSchemas, logSources } from './log-contract.js'

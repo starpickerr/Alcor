@@ -1,4 +1,4 @@
-import { canonicalPackage } from '../../alcor-organizer/src/package-names.js'
+import { canonicalPackage } from '../../dsh-alcor-organizer/src/package-names.js'
 
 // Describe what survives navigation, not whether a particular account or job is active.
 const both = '两边共用'

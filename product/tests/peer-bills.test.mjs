@@ -7,7 +7,7 @@ test('native bill replication retains exact minor units, plan dependencies, arch
 import sys, tempfile
 from contextlib import ExitStack
 from pathlib import Path
-sys.path.insert(0, 'packages/alcor-secretary')
+sys.path.insert(0, 'packages/dsh-alcor-secretary')
 from business.worker import Business
 from business.peer_bills import apply, records
 from business.peer_sync import DependencyPending, LocalChanged
@@ -58,7 +58,7 @@ test('independent imports coalesce despite random local IDs, including delete be
 import sys, runpy, tempfile
 from contextlib import ExitStack
 from pathlib import Path
-sys.path.insert(0, 'packages/alcor-secretary')
+sys.path.insert(0, 'packages/dsh-alcor-secretary')
 from business.worker import Business
 from business.peer_bills import apply, records
 
@@ -96,7 +96,7 @@ test('pre-commit bill outbox preserves transient edits, projection archive, prot
 import json, sys, tempfile, runpy
 from contextlib import ExitStack
 from pathlib import Path
-sys.path.insert(0, 'packages/alcor-secretary')
+sys.path.insert(0, 'packages/dsh-alcor-secretary')
 from business.worker import Business
 from business.peer_bills import apply, records, capture_setup, capture_snapshot
 from business.peer_sync import DependencyPending

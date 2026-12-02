@@ -7,7 +7,7 @@ import { build } from 'esbuild'
 
 if (process.platform !== 'darwin') throw new Error('Building the Keychain provider requires macOS.')
 const root = fileURLToPath(new URL('../../', import.meta.url))
-const directory = resolve(root, 'packages/alcor-privacy')
+const directory = resolve(root, 'packages/dsh-alcor-privacy')
 const temporary = await mkdtemp(resolve(tmpdir(), 'alcor-keychain-build-'))
 try {
   await copyFile(resolve(directory, 'native/Keychain.swift'), resolve(temporary, 'Keychain.swift'))

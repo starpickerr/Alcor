@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { discoverBriefingSources, readBriefingSourcePage, briefingSourceOptions, effectiveBriefingSources, localBriefingSources } from '../../packages/alcor-organizer/src/briefing-sources.js'
-import { schemas } from '../../packages/alcor-organizer/src/remote.js'
-import { BriefingGenerator } from '../../packages/alcor-organizer/src/briefing.js'
+import { discoverBriefingSources, readBriefingSourcePage, briefingSourceOptions, effectiveBriefingSources, localBriefingSources } from '../../packages/dsh-alcor-organizer/src/briefing-sources.js'
+import { schemas } from '../../packages/dsh-alcor-organizer/src/remote.js'
+import { BriefingGenerator } from '../../packages/dsh-alcor-organizer/src/briefing.js'
 
 const source = { source: 'plugin:notes:inbox', accountId: 'account-1', label: 'Notes', tool: 'notes_briefing_fetch', method: 'briefing_fetch', arguments: { source_id: 'inbox' } }
 const options = { since: '2026-11-04T00:00:00Z', until: '2026-11-05T00:00:00Z', offset: 0, cursors: {}, signal: new AbortController().signal }
@@ -135,7 +135,7 @@ test('no selected sources cannot return a previous implicitly local daily report
 
 
 test('plugin account availability replaces external briefing subscriptions while preserving saved course scope', async () => {
-  const { effectiveBriefingSources } = await import('../../packages/alcor-organizer/src/briefing-sources.js')
+  const { effectiveBriefingSources } = await import('../../packages/dsh-alcor-organizer/src/briefing-sources.js')
   const mail = id => ({ source: 'email', accountId: id, tool: 'mcp__email__fetch_messages', arguments: { account_id: id } })
   const school = { source: 'elearning', accountId: 'school', tool: 'mcp__elearning__fetch', arguments: {} }
   const local = { source: 'alcor_tasks', accountId: 'local' }
@@ -151,7 +151,7 @@ test('plugin account availability replaces external briefing subscriptions while
 
 
 test('briefing group switches cannot bypass disabled plugins and preserve independent plugin availability', async () => {
-  const { effectiveBriefingSources } = await import('../../packages/alcor-organizer/src/briefing-sources.js')
+  const { effectiveBriefingSources } = await import('../../packages/dsh-alcor-organizer/src/briefing-sources.js')
   const mail = { source: 'email', accountId: 'enabled', tool: 'mcp__email__fetch_messages', arguments: { account_id: 'enabled' } }
   const local = { source: 'alcor_tasks', accountId: 'local' }
   assert.deepEqual(effectiveBriefingSources([], [mail], { email: false }), [])

@@ -6,7 +6,7 @@ test('owner snapshots reject same-ID recreations at identical timestamps', () =>
   execFileSync(testPython, ['-B', '-c', `
 import sys,tempfile
 from pathlib import Path
-sys.path.insert(0,'packages/alcor-secretary')
+sys.path.insert(0,'packages/dsh-alcor-secretary')
 import business.tasks.domain.service as tasks
 import business.calendar.domain.service as calendar
 with tempfile.TemporaryDirectory(prefix='alcor-generation-aba-') as root:
@@ -38,7 +38,7 @@ test('generation migration preserves old business rows and recovery, and rolls b
   execFileSync(testPython, ['-B', '-c', `
 import json,sys,tempfile
 from pathlib import Path
-sys.path.insert(0,'packages/alcor-secretary')
+sys.path.insert(0,'packages/dsh-alcor-secretary')
 from business.tasks.domain.service import TodoService
 from business.calendar.domain.service import CalendarService
 with tempfile.TemporaryDirectory(prefix='alcor-generation-migrate-') as root:

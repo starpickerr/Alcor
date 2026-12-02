@@ -1,6 +1,6 @@
 import { registerKnowledgeTool, knowledgeToolAllowed } from './knowledge-tool.js'
 import { businessList } from './list-results.js'
-import { registerBundledSkills } from '../../alcor-organizer/src/skills.js'
+import { registerBundledSkills } from '../../dsh-alcor-organizer/src/skills.js'
 import { secretaryPersona } from './persona.js'
 import { createHash, randomUUID } from 'node:crypto'
 import { readDateFile, writeBillCsv } from './page-files.js'

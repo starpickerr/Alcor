@@ -10,7 +10,7 @@ import * as NativeExecutor from '@deepseek-ai/dsh-tool-executor-native'
 import SkillRegistry from '@deepseek-ai/dsh-skill'
 import * as ToolSkill from '@deepseek-ai/dsh-tool-skill'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as SecretaryTools from '../../packages/alcor-secretary/src/tools.js'
+import * as SecretaryTools from '../../packages/dsh-alcor-secretary/src/tools.js'
 
 test('installed business tools and guides serve standard and Alcor chats without changing native tool policy', async t => {
   const ctx = new Context()
@@ -36,7 +36,7 @@ test('installed business tools and guides serve standard and Alcor chats without
   const nativeTools = ['bash', 'pwsh', 'read']
   for (const name of nativeTools) ctx.tools.register({ name, description: 'Native tool', parameters: {},
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] }, execute: async () => 'native-result' })
-  const patch = load(await readFile(new URL('../../packages/alcor-secretary/cordis.patch.yml', import.meta.url), 'utf8'), { schema: entryListSchema })
+  const patch = load(await readFile(new URL('../../packages/dsh-alcor-secretary/cordis.patch.yml', import.meta.url), 'utf8'), { schema: entryListSchema })
   const entries = patch.flatMap(row => row.insert ?? [])
   const shared = entries.filter(row => row.name === '@starpickerr/dsh-alcor-secretary/tools')
   assert.equal(shared.length, 1, 'Business tools must be owned by the installed bundle, not only a preset')

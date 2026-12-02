@@ -59,7 +59,7 @@ Alcor 保留删除保护：公开接口无法证明待投递状态时拒绝删�
 - **账单**：查看流水、月／年报表、分类及币种汇总。对话可按要求导入微信 XLSX／支付宝 CSV，文件须在 DSH 授权范围内；按交易号去重，不覆盖同号冲突流水。每次最多 5 个文件，单个 5 MB、合计 20 MB、每文件 10000 笔。导入工具只返回计数与汇总，不将原文件正文回传模型。
 - **对话与自动化**：页面与对话共用领域服务，已授权的操作无需再次到页面确认；宿主必要的权限和破坏性操作确认仍生效。工具范围与文件限制见[页面业务工具](page-tools.md)。
 
-Apple 真实账号、邮件／学校真实服务与合成测试分别留证，不因页面加载成功就宣称外部集成完成。可选 Keychain 包默认停用，其验证边界见[凭据插件说明](../packages/alcor-privacy/README.md)。
+Apple 真实账号、邮件／学校真实服务与合成测试分别留证，不因页面加载成功就宣称外部集成完成。可选 Keychain 包默认停用，其验证边界见[凭据插件说明](../packages/dsh-alcor-privacy/README.md)。
 
 ## 开发与打包
 
@@ -120,6 +120,6 @@ Mac 的共享宿主与插件生命周期验收使用 `product/tests/official-sha
 
 ## 来源说明
 
-Alcor 通过公开插槽注册自有页面和插件组件。包内 MIT 衍生 UI 的来源及摘要见 [`NATIVE-UI-PROVENANCE.json`](../packages/alcor-secretary/vendor/NATIVE-UI-PROVENANCE.json)、[DSH 来源声明](NOTICE.md)与[第三方声明](../THIRD_PARTY_NOTICES.md)。
+Alcor 通过公开插槽注册自有页面和插件组件。包内 MIT 衍生 UI 的来源及摘要见 [`NATIVE-UI-PROVENANCE.json`](../packages/dsh-alcor-secretary/vendor/NATIVE-UI-PROVENANCE.json)、[DSH 来源声明](NOTICE.md)与[第三方声明](../THIRD_PARTY_NOTICES.md)。
 
 插件错误诊断的覆盖范围和验证边界见[错误诊断](plugin-error-diagnostics.md)。

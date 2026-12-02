@@ -1,7 +1,7 @@
 import { Notice } from './notice.jsx'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Modal, Menu, MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives'
-import { createAutomationPageRemote } from '../../alcor-organizer/src/page-tools.js'
+import { createAutomationPageRemote } from '../../dsh-alcor-organizer/src/page-tools.js'
 
 export const automationTemplates = [
   { id: 'daily-briefing', label: '每日简报', title: '每日简报', frequency: 'daily', prompt: '整理本机今日事务、日程和待处理账单，生成并保存今日简报，然后给我一段简短摘要。仅使用本机业务记录。' },

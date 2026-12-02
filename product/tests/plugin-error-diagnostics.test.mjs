@@ -4,10 +4,10 @@ import { mkdtemp, writeFile, rm, symlink } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
-import { projectLog } from '../../packages/alcor-secretary/src/log-host.js'
-import { readBriefingSourcePage, discoverBriefingSources } from '../../packages/alcor-organizer/src/briefing-sources.js'
-import { checkMessage as schoolMessage } from '../../packages/alcor-plugin-info/src/elearning-status.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
+import { projectLog } from '../../packages/dsh-alcor-secretary/src/log-host.js'
+import { readBriefingSourcePage, discoverBriefingSources } from '../../packages/dsh-alcor-organizer/src/briefing-sources.js'
+import { checkMessage as schoolMessage } from '../../packages/dsh-alcor-plugin-information/src/elearning-status.js'
 import { checkMessage as mailMessage } from '../../../dsh-email/plugin/src/check-status.js'
 
 test('business worker boundary retain startup cause after process error and reject with a remedy', async t => {
@@ -118,7 +118,7 @@ test('a missing task retains its original domain exception and source location a
   const root = await mkdtemp(join(tmpdir(), 'alcor-missing-todo-'))
   const messages = []
   const linked = join(root, 'plugin-business')
-  await symlink(fileURLToPath(new URL('../../packages/alcor-secretary/business/', import.meta.url)), linked, 'junction')
+  await symlink(fileURLToPath(new URL('../../packages/dsh-alcor-secretary/business/', import.meta.url)), linked, 'junction')
   const worker = new BusinessWorker(root, { worker: pathToFileURL(join(linked, 'worker.py')),
     diagnostic: message => messages.push(message) })
   t.after(async () => {
@@ -139,7 +139,7 @@ test('only missing Apple object probes use debug while genuine query and peer er
   const root = await mkdtemp(join(tmpdir(), 'alcor-probe-logs-'))
   const rows = []
   const worker = new BusinessWorker(root, {
-    worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url),
+    worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url),
     diagnostic: (message, level) => rows.push({ message, level }),
   })
   t.after(async () => {

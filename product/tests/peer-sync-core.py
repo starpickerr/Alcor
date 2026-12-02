@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.parse import unquote_to_bytes
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'packages/alcor-secretary'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'packages/dsh-alcor-secretary'))
 from business import peer_sync
 from business.worker import Business
 

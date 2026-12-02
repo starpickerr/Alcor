@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { installPresetRoster } from '../../packages/alcor-secretary/src/session-presets.js'
+import { installPresetRoster } from '../../packages/dsh-alcor-secretary/src/session-presets.js'
 
 test('both native preset menus see only Alcor and stock modes, without unregistering saved presets', async () => {
   const presets = ['alcor', 'standard', 'ptc', 'minimal', 'cordis', 'stella', 'alcor-briefing',

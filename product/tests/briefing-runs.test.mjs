@@ -4,14 +4,14 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
-import { BriefingGenerator } from '../../packages/alcor-organizer/src/briefing.js'
-import { buildBriefing } from '../../packages/alcor-organizer/src/records.js'
-import { schemas } from '../../packages/alcor-organizer/src/remote.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
+import { BriefingGenerator } from '../../packages/dsh-alcor-organizer/src/briefing.js'
+import { buildBriefing } from '../../packages/dsh-alcor-organizer/src/records.js'
+import { schemas } from '../../packages/dsh-alcor-organizer/src/remote.js'
 import { snapshotJsonValue } from '@deepseek-ai/dsh-util-values'
 
 const source = { source: 'elearning', accountId: 'school', tool: 'mcp__elearning__fetch', method: 'fetch', arguments: { course_ids: ['selected'] } }
-const options = { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) }
+const options = { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) }
 const route = { provider: 'synthetic', model: 'chosen-model', reasoningEffort: 'high' }
 
 async function fixture(t) {

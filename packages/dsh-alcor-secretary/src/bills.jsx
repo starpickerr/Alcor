@@ -1,7 +1,7 @@
 import { Notice } from './notice.jsx'
 import React, { useEffect, useId, useState } from 'react'
 import { Button, Input, SegmentedControl, IconPlusOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
-import { currencies, minorUnits } from '../../alcor-organizer/src/records.js'
+import { currencies, minorUnits } from '../../dsh-alcor-organizer/src/records.js'
 import { Field, Empty } from './business-pages.jsx'
 import { localDate, periodBills, ledgerCsv } from './presentation.js'
 import { money, periodRange, periodTitle, periodStatus, shareText, donutArc, billValues, billPayload } from './bill-view.js'

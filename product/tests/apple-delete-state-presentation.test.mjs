@@ -13,7 +13,7 @@ test('delete presentation separates pending, submitting and unknown without blin
 })
 
 test('category wording does not ask the user to delete manually or retry unknown', () => {
-  const source=readFileSync(new URL('../../packages/alcor-secretary/src/category-manager.jsx',import.meta.url),'utf8')
+  const source=readFileSync(new URL('../../packages/dsh-alcor-secretary/src/category-manager.jsx',import.meta.url),'utf8')
   assert.ok(source.includes('Alcor 将请求 Apple 删除'))
   assert.ok(source.includes('并在本机操作完成后处理本地记录'))
   assert.ok(!source.includes('失败会保留数据，可重试或取消'))
