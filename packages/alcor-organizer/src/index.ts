@@ -1,4 +1,7 @@
 import { indexKnowledgeFile } from './knowledge-files.js'
+import { PeerReplica } from './peer-replica.js'
+import { randomBytes } from 'node:crypto'
+import { hostname } from 'node:os'
 import { reportHostFailure } from './worker-diagnostic.js'
 import { permits, selectedScope } from '../../alcor-plugin-info/src/assignments.js'
 import { Service } from '@deepseek-ai/cordis'
@@ -48,6 +51,7 @@ export default class Organizer extends TypertRemoteService {
   static inject = ['credentials', 'storageDomain', 'typert', 'schedule', 'subagents', 'sessionController', 'agentPresets', 'tools', 'workspaceRegistry']
   private domain
   private businessWorker
+  private peerReplica: PeerReplica
   private knowledgeWorker?: BusinessWorker
   private createKnowledgeWorker: () => BusinessWorker
   private briefingGenerator
@@ -83,6 +87,20 @@ export default class Organizer extends TypertRemoteService {
     this.briefingGenerator = new BriefingGenerator(this.ctx, this.businessWorker)
     try { await this.briefingGenerator.repairLegacyWorkspaces() }
     catch (error) { reportHostFailure(this.ctx, 'briefing', 'briefing.repairWorkspace', error, '读取或保存历史简报工作区修复进度失败，下次启动时重试。') }
+    const peerKey = 'alcor-peer/' + createHash('sha256').update(JSON.stringify([hostname(), directory])).digest('hex')
+    this.peerReplica = new PeerReplica({
+      file: join(directory, 'peer-devices.sqlite3'),
+      worker: req => this.serialize(() => this.businessWorker.call('peer_sync', req)),
+      credential: async create => {
+        const service = this.ctx.credentials
+        const record = create ? await service.modifyRecord(peerKey, async current =>
+          current ? undefined : { kind:'grant', payload:{seed:randomBytes(32).toString('hex')} }) : await service.readRecord(peerKey)
+        const seed = record?.payload?.seed
+        if (typeof seed !== 'string' || !/^[0-9a-f]{64}$/.test(seed)) throw new Error('无法读取本机同步凭据。')
+        return Buffer.from(seed, 'hex')
+      },
+    })
+    await this.peerReplica.resume()
     const reminders = new ReminderDelivery(this.businessWorker, {
       diagnostic: message => this.ctx.logger.warn(message),
       serialize: work => this.serialize(work),
@@ -103,6 +121,7 @@ export default class Organizer extends TypertRemoteService {
       this.active = false
       this.pageDeletes.close()
       clearInterval(reminderTimer)
+      await this.peerReplica.close()
       await reminders.close()
       await this.briefingGenerator.close()
       await this.queue
@@ -127,6 +146,18 @@ export default class Organizer extends TypertRemoteService {
   }
   private nativeSchedule(entry) {
     return { id: entry.id, title: entry.title, prompt: entry.prompt, status: entry.status, scheduledAt: entry.scheduledAt, updatedAt: entry.updatedAt ?? null, targetSessionId: entry.lastDelivery?.targetSessionId ?? entry.target.sessionId ?? null, deliveredAt: entry.lastDelivery?.deliveredAt ?? null }
+  }
+
+  @Remote
+  async peerSync(request) {
+    this.assertActive()
+    return this.peerReplica.control(request)
+  }
+
+  @Remote
+  async peerSources(request) {
+    const input = schemas.peerSources[0].parse(request)
+    return this.serialize(() => this.businessWorker.call('peer_sources', input))
   }
 
   @Remote

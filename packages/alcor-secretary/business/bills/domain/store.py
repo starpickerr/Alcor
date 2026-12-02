@@ -108,6 +108,9 @@ class BillStore:
             self._tx.conn = conn
             try:
                 yield conn
+                if conn.total_changes and conn.execute("SELECT 1 FROM sqlite_master WHERE name='peer_bill_dirty' AND type='table'").fetchone():
+                    from business.peer_bills import flush_outbox
+                    flush_outbox(conn, self._db_path.parent)
                 conn.commit()
             except Exception:
                 conn.rollback()

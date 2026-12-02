@@ -1,3 +1,4 @@
+import { PeerSourceList } from './peer-source-list.jsx'
 import { Notice } from './notice.jsx'
 import { useDeletePreview, DeletePreview } from './delete-preview.jsx'
 import { appleOperationMessage } from './category-manager.jsx'
@@ -173,6 +174,7 @@ export function TasksPage({ commitDelete, records, edit, toggle, mutate, api, re
       {categorySources(categories).map(source => <section className="alcor-organizer-source" key={source.id} role="group" aria-label={source.name}><h3>{source.name}</h3><ul>{source.items.map(group => <li className="alcor-organizer-source-row" key={group.id}><Button variant="ghost" aria-label={group.display_name ?? group.name} title={`${group.display_name ?? group.name} · ${source.name}`} aria-pressed={list === group.id} onClick={() => setList(group.id)}><span className="alcor-task-list-icon" style={{background:group.color}}><IconChecklistOutlineRegular size={12} /></span><span>{group.display_name ?? group.name}</span><small aria-hidden="true">{focused.filter(item => item.business?.category_id === group.id).length}</small></Button></li>)}</ul></section>)}
     </nav></aside>
     <div className="alcor-task-main">
+        <PeerSourceList api={api} reloadKey={reloadKey} domain="tasks" />
       <div className="alcor-task-list-heading"><h2>{selectedList?.display_name ?? selectedList?.name ?? views.find(([key]) => key === view)?.[1]}</h2>{view === 'today' && <time dateTime={localDate(now)}>{now.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })} · {now.toLocaleDateString('zh-CN', { weekday: 'short' })}</time>}{view !== 'today' && <span>{filtered.length} 项</span>}</div>
       <SegmentedControl className="alcor-task-tabs" id="task-view" label="事务视图" value={view} onChange={setView} options={views.map(([value, label]) => ({ value, label }))} />
       <div className="alcor-task-filters"><Input icon={<IconSearchOutlineRegular size={16} />} aria-label="搜索事务" placeholder="搜索事务" value={search} onChange={event => setSearch(event.target.value)} /><select aria-label="标签筛选" value={tag} onChange={event => setTag(event.target.value)}><option value="all">全部标签</option>{[...new Set(records.flatMap(tags))].map(name => <option key={name}>{name}</option>)}</select><select aria-label="事务排序" value={sort} onChange={event => setSort(event.target.value)}><option value="date">按日期</option><option value="title">按名称</option><option value="created">按创建时间</option></select></div>

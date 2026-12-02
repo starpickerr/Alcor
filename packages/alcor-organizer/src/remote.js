@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { peerControl } from './peer-schema.js'
 import { automationRequest } from './automation.js'
 import { createTypertRemoteInfo } from '@deepseek-ai/dsh-typert-protocol/remote-info'
 import { recordSchema, writeRequest, archiveRequest, date, text } from './records.js'
@@ -24,6 +25,8 @@ const channelReminder = z.object({ at: z.iso.datetime({offset: true}), grant: z.
 const reminderPreferences = z.object({ wechat: channelReminder.optional(), qq: channelReminder.optional() }).strict()
 
 export const schemas = {
+  peerSync: [peerControl, z.json()],
+  peerSources: [z.object({domain: z.enum(['tasks','calendar'])}).strict(), z.array(z.json())],
   readCalendarRange: [calendarRange, z.array(z.json())],
   syncCalendarRange: [calendarRange, z.json().nullable()],
   briefingSources,

@@ -1,3 +1,4 @@
+import { PeerSourceList } from './peer-source-list.jsx'
 import { Notice } from './notice.jsx'
 import { useDeletePreview, DeletePreview } from './delete-preview.jsx'
 import React, { useEffect, useRef, useState } from 'react'
@@ -154,6 +155,7 @@ export function CalendarPage({ commitDelete, selectedRecord, templates, edit, cr
         </aside>
       </div>
       <div className="alcor-calendar-main">
+        <PeerSourceList api={api} reloadKey={reloadKey} domain="calendar" />
         <div className="alcor-calendar-toolbar"><div className="alcor-calendar-navigation"><h2>{period}</h2><div className="alcor-actions"><Button variant="ghost" size="sm" aria-label="上一期" onClick={() => shift(-1)}><IconChevronLeftOutlineRegular size={16} /></Button><Button variant="outline" size="sm" onClick={() => selectDay(localDate())}>{({ week:'本周',month:'本月',year:'今年',list:'今年' })[view] ?? '今天'}</Button><Button variant="ghost" size="sm" aria-label="下一期" onClick={() => shift(1)}><IconChevronRightOutlineRegular size={16} /></Button></div></div><SegmentedControl id="calendar-view" label="日历视图" value={view} onChange={setView} options={[[ 'day','日' ],['week','周'],['month','月'],['year','年'],['list','列表']].map(([value,label]) => ({value,label}))} /></div>
         {syncing && !records.length && <Notice role="status">正在从 Apple 同步此范围的日程…</Notice>}
         {coverage?.range === rangeKey && !syncing && coverage.status !== 'success' && <Notice role="status" className="alcor-calendar-coverage">{coverage.reason || '此范围尚未完整同步；显示本地已保存日程。'}</Notice>}

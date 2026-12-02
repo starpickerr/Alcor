@@ -17,13 +17,15 @@ import { registerAutomationUi } from 'alcor:automation-ui'
 import { createSpaceNavigation } from './space-navigation.js'
 import { SpacePreferences } from './space-preferences.jsx'
 import { DiagnosticsSection } from './logs.jsx'
+import { PeerSyncSettings } from './peer-sync-settings.jsx'
+import peerStyle from './peer-sync-settings.css'
 import logStyle from './logs.css'
 import deskBaseStyle from './desk.css'
 import businessStyle from './business-pages.css'
 import billStyle from './bills.css'
 import connectionStyle from '../../alcor-plugin-info/src/connection-settings.css'
 import themeStyle from './theme.css'
-const deskStyle = deskBaseStyle + businessStyle + billStyle + connectionStyle + themeStyle + noticeStyle + automationAnchorStyle + sharedSidebarStyle + logStyle + knowledgeStyle
+const deskStyle = deskBaseStyle + businessStyle + billStyle + connectionStyle + themeStyle + noticeStyle + automationAnchorStyle + sharedSidebarStyle + logStyle + knowledgeStyle + peerStyle
 import { remote as organizerRemote } from '../../alcor-organizer/src/remote.js'
 import { Button, FishLogo, IconFolderOpenRegular, IconNewChatOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 
@@ -144,6 +146,10 @@ export async function apply(ctx) {
       name: 'settings.section', id: 'alcor-diagnostics', order: 30, label: () => '故障诊断',
       inject: () => ({ api: ctx.remote.alcorSecretary }),
     }, DiagnosticsSection))
+    ctx.slots.inject('settings.section', () => ctx.slots.register({
+      name: 'settings.section', id: 'alcor-peer-sync', order: 29, label: () => '设备同步',
+      inject: () => ({ api: ctx.remote.alcorOrganizer }),
+    }, PeerSyncSettings))
     if (!shared) ctx.slots.inject('settings.section', () => ctx.slots.register({ name: 'settings.section', id: 'alcor', order: 5, label: () => 'Alcor' }, () => (
       spaceNavigation && <div className="alcor-settings-content"><SpacePreferences navigation={spaceNavigation} allWorkspaces={ctx.workspaces.list} allSessions={ctx.sessions.list} /></div>
     )))

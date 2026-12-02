@@ -77,13 +77,16 @@ class CalendarService(AppleContract):
             setup_apple_contract(db,self.APPLE_ITEMS)
 
     @contextmanager
-    def _connect(self):
+    def _connect(self, *, replica=False):
         db = sqlite3.connect(str(self.db_path), timeout=10)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA busy_timeout=10000")
         try:
             yield db
+            if db.total_changes and db.in_transaction:
+                from business.peer_organizer_outbox import flush
+                flush(self, db, publish=not replica)
             db.commit()
         except Exception:
             db.rollback()
@@ -222,7 +225,8 @@ class CalendarService(AppleContract):
     def delete_category(self, category_id):
         raise PermissionError('缺少可验证的本次人工确认通道，不可恢复删除暂不可用。')
 
-    def _validate_event(self, payload, existing=None):
+    @staticmethod
+    def validate_event_fields(payload, existing=None):
         row = dict(existing or {})
         row.update(payload)
         row["title"] = _text(row.get("title"), "title")
@@ -267,6 +271,10 @@ class CalendarService(AppleContract):
             raise ValueError("repeat_until must be on or after start_at")
         if "category_id" in payload:
             require_category(payload["category_id"])
+        return row
+
+    def _validate_event(self, payload, existing=None):
+        row = self.validate_event_fields(payload, existing)
         if row.get("category_id"):
             self.get_category(row["category_id"])
         return row
