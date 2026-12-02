@@ -49,6 +49,9 @@ def main():
                 assert not plugin.get('error'), plugin
             plugin = catalog['dsh-codex-subscription']
             assert plugin['version'] == '3.2.36' and plugin['enabled'] and not plugin.get('error'), plugin
+            entries = rpc(page, 'pluginInventory/list')['entries']
+            assert any(row.get('moduleName') == 'dsh-codex-subscription' and row['fiberPhase'] == 'active'
+                       for row in entries), 'Upstream Codex runtime did not activate'
             rail = page.get_by_role('navigation', name='Alcor 应用导航', exact=True)
             rail.get_by_role('button', name='事务', exact=True).click()
             expect(page.get_by_role('heading', name='事务', exact=True)).to_be_visible()
