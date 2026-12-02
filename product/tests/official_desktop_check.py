@@ -70,6 +70,12 @@ def enter_workspace(context, process, timeout=45):
             if page.is_closed() or page in skipped:
                 continue
             try:
+                # A narrow workspace can show the Alcor rail while the native plugin sidebar is closed.
+                if page.get_by_role('navigation', name='Alcor 应用导航', exact=True).is_visible():
+                    return page
+                if (page.get_by_role('button', name=re.compile(r'^(Open sidebar|打开侧边栏)$', re.I)).is_visible()
+                        and page.get_by_role('button', name=re.compile(r'^(New session|新建会话)$', re.I)).is_visible()):
+                    return page
                 plugins = page.get_by_role('button', name=re.compile(r'^(Plugins|插件)$'))
                 if plugins.count():
                     plugins.first.wait_for()

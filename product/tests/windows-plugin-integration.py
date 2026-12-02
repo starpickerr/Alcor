@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from official_shared_windows import ROOT, desktop, environment, profile_commands, rpc, switch, verify
+from official_shared_windows import ROOT, desktop, environment, profile_commands, rpc, verify
 
 
 def call(page, endpoint, **request):
@@ -30,13 +30,18 @@ def main():
     profile.mkdir(parents=True)
     (profile / 'package.json').write_text(json.dumps({'private': True, 'dsh': {'profile': {
         'bundles': ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']}}}), encoding='utf-8')
+    (profile / 'cordis.patch.yml').write_text(
+        '- id: ui-settings-models\n  config:\n    credentialOnboarding: false\n', encoding='utf-8')
     plugin_cli, _ = profile_commands(app, home, env)
     names = ('secretary', 'mail', 'elearning')
-    for name in names:
-        plugin_cli('add', getattr(args, name).resolve(strict=True), '--ignore-scripts')
-    plugin_cli('add', 'dsh-codex-subscription@3.2.36', '--save-exact', '--ignore-scripts')
 
     with sync_playwright() as pw:
+        # A normal Desktop initializes its package-manager policy before a user can install plugins.
+        with desktop(pw, app, home, env, 'empty-profile') as page:
+            assert not any(row['name'].startswith('@alcor/') for row in rpc(page, 'pluginManager/listBundles'))
+        for name in names:
+            plugin_cli('add', getattr(args, name).resolve(strict=True), '--ignore-scripts')
+        plugin_cli('add', 'dsh-codex-subscription@3.2.36', '--save-exact', '--ignore-scripts')
         with desktop(pw, app, home, env, 'four-plugins') as page:
             catalog = {row['name']: row for row in rpc(page, 'pluginManager/listBundles')}
             for name in names:
@@ -44,7 +49,8 @@ def main():
                 assert not plugin.get('error'), plugin
             plugin = catalog['dsh-codex-subscription']
             assert plugin['version'] == '3.2.36' and plugin['enabled'] and not plugin.get('error'), plugin
-            switch(page, 'DeepSeek Harness', 'Alcor')
+            rail = page.get_by_role('navigation', name='Alcor 应用导航', exact=True)
+            rail.get_by_role('button', name='事务', exact=True).click()
             expect(page.get_by_role('heading', name='事务', exact=True)).to_be_visible()
             assert isinstance(call(page, 'alcorOrganizer/business', domain='tasks', method='list_todos'), list)
             mail = call(page, 'alcorMail/state')
@@ -57,7 +63,11 @@ def main():
             assert school['installed'] and not school['configured']
             school = call(page, 'alcorSchool/saveElearningAccount', username='fixture', password='synthetic-school-only')
             assert school['connected'], school
-            switch(page, 'Alcor', 'DeepSeek Harness')
+            plugins = page.get_by_role('button', name='插件', exact=True)
+            if not plugins.is_visible():
+                page.get_by_role('button', name='打开侧边栏', exact=True).click()
+            plugins.click()
+            expect(page.get_by_role('heading', name='插件', exact=True)).to_be_visible()
             assert call(page, 'alcorMail/state')['connected']
             assert call(page, 'alcorSchool/elearningAccount')['connected']
         with desktop(pw, app, home, env, 'four-plugins-restart') as page:
@@ -68,7 +78,7 @@ def main():
             call(page, 'alcorSchool/removeElearningAccount')
             assert not call(page, 'alcorMail/state')['configured']
             assert not call(page, 'alcorSchool/elearningAccount')['configured']
-    print('PASS: four plugins on official Windows DSH, both modes, frozen MCP connections, '
+    print('PASS: four plugins on official Windows DSH, shared navigation, frozen MCP connections, '
           'upstream Codex bundle loading, and connector restart persistence.')
 
 
