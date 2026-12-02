@@ -49,4 +49,4 @@ Alcor は zhayujie とコントリビューターによる [CowAgent](https://gi
 
 ## 作者より
 
-これは私が初めて一人で完成させたオープンソースプロジェクトです。開発中の Codex と Cursor の助けに感謝します。まだ改善の余地がありますので、[Issue](https://github.com/starpickerr/Alcor/issues) から提案や不具合報告を歓迎します。
+これは私が初めて一人で完成させたオープンソースプロジェクトです。開発中の Codex と Cursor の助けに感謝します。まだ改善の余地がありますので、[Issue](https://github.com/starpickerr/dsh-alcor-secretary/issues) から提案や不具合報告を歓迎します。

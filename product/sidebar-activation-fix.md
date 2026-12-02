@@ -1,5 +1,7 @@
 # 官方侧栏激活修复（0.1.113）
 
+> 历史交接记录：以下旧任务分支已收拢，请勿当作当前开发入口。
+
 ## 原因与行为
 
 共享模式原先通过 `loader.update({disabled:true})` 停用官方侧栏客户端模块，再声明同名工作区与设置插槽。rc.3 插件页按服务端仍启用的模块清单等待激活，因此打开内置插件时报 `dsh-client-ui-sidebar is waiting for activation`。首次启动审计后的延迟交接不能修复后续同步。
@@ -17,7 +19,7 @@
 
 ## Windows 接续提示词
 
-在 Windows 继续验证 starpickerr/Alcor 的 `fix/sidebar-activation-20261115`，先检查分支和个人 DSH 状态，保留已有改动与数据。这条分支包含前一轮插件诊断和 OBS 下载修复，先阅读 `product/windows-plugin-diagnostics-handoff.md` 与本文件。构建秘书 0.1.113，在官方 rc.3 的隔离 Profile 验证 Alcor／DSH 连续切换、重启恢复、内置插件同步无 waiting for activation、事务／日程／简报／账单／自动化入口、原生工作区与第三方导航、AgentHub 的 Alcor 专属范围，以及收起侧栏与窄窗口。运行受影响检查及根测试，核对原生侧栏模块始终激活。不要安装 Mac 专用归档；从本分支源码构建 Windows 包。通过后保留必要备份更新本机。前一轮诊断及本轮验收全部通过后，按用户已有授权普通合并到 main/develop 并推送，禁止强推、覆盖未知改动或把尚未验收的范围标记为完成；记录实际验证版本和具体结果。
+在 Windows 继续验证 starpickerr/dsh-alcor-secretary 的 `fix/sidebar-activation-20261115`，先检查分支和个人 DSH 状态，保留已有改动与数据。这条分支包含前一轮插件诊断和 OBS 下载修复，先阅读 `product/windows-plugin-diagnostics-handoff.md` 与本文件。构建秘书 0.1.113，在官方 rc.3 的隔离 Profile 验证 Alcor／DSH 连续切换、重启恢复、内置插件同步无 waiting for activation、事务／日程／简报／账单／自动化入口、原生工作区与第三方导航、AgentHub 的 Alcor 专属范围，以及收起侧栏与窄窗口。运行受影响检查及根测试，核对原生侧栏模块始终激活。不要安装 Mac 专用归档；从本分支源码构建 Windows 包。通过后保留必要备份更新本机。前一轮诊断及本轮验收全部通过后，按用户已有授权普通合并到 main/develop 并推送，禁止强推、覆盖未知改动或把尚未验收的范围标记为完成；记录实际验证版本和具体结果。
 
 ## 空简报高度后续修复（0.1.114）
 
