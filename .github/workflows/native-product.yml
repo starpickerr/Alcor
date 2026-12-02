@@ -201,6 +201,11 @@ jobs:
         run: |
           $env:ALCOR_BUSINESS_PYTHON = (Get-Command python).Source
           node --test product/tests/business-python.test.mjs product/tests/business-execution.test.mjs product/tests/alcor-delete-confirmation.test.mjs product/tests/mail-credentials.test.mjs product/tests/elearning-credentials.test.mjs product/tests/host-compatibility.test.mjs product/tests/environments.test.mjs product/tests/shared-business-tools.test.mjs product/tests/native-runtime-boundary.test.mjs
+      - name: Test Windows peer sync and recent desktop services
+        shell: pwsh
+        run: |
+          $env:ALCOR_BUSINESS_PYTHON = (Get-Command python).Source
+          node --test product/tests/peer-*.test.mjs product/tests/alcor-channel-reminders.test.mjs product/tests/alcor-local-briefing-boundary.test.mjs product/tests/runtime-logs.test.mjs product/tests/sidebar-plugins.test.mjs
       - name: Save the Windows secretary package
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

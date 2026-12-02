@@ -152,10 +152,11 @@ test('model briefings collect MCP pages, validate complete decisions, save avail
   assert.equal(same.id, first.id)
   assert.equal(same.business.snapshot.briefing.status, 'partial')
   assert.equal(modelCalls, 1)
-  const inputStamp = new Date().toISOString()
-  const invalid = await worker.call('generated_briefing', { record, request_id: randomUUID(), sources: [{ source: 'test', items: [{ source_id: 'bad', title: 'Bad', occurred_at: inputStamp }], cursors: {} }], submissions: [] })
+  // Put the new item strictly after the saved cursor, independent of the OS clock resolution.
+  const inputStamp = new Date(Date.parse(pages.at(-1).until) + 1000).toISOString()
+  const invalid = await worker.call('generated_briefing', { record, run_at: inputStamp, request_id: randomUUID(), sources: [{ source: 'test', items: [{ source_id: 'bad', title: 'Bad', occurred_at: inputStamp }], cursors: {} }], submissions: [] })
   assert(invalid.model)
-  await assert.rejects(worker.call('generated_briefing', { record, request_id: randomUUID(), sources: [{ source: 'test', items: [{ source_id: 'bad', title: 'Bad', occurred_at: inputStamp }], cursors: {} }], submissions: [{ decisions: [] }] }), /不能遗漏/)
+  await assert.rejects(worker.call('generated_briefing', { record, run_at: inputStamp, request_id: randomUUID(), sources: [{ source: 'test', items: [{ source_id: 'bad', title: 'Bad', occurred_at: inputStamp }], cursors: {} }], submissions: [{ decisions: [] }] }), /不能遗漏/)
 })
 
 

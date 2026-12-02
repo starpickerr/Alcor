@@ -1,5 +1,13 @@
 # Windows 原生插件验证
 
+## 0.1.184 开发候选
+
+Windows x64 和 macOS 使用同一套同步协议和设备授权。默认不需要单独安装 Tailscale；已有私网可直接配对，使用 Tailscale 时两端须在同一可互访网络。Windows 不提供 Apple EventKit，其他设备共享的 Apple 来源仅供查看。
+
+在两台机器的官方 DSH Desktop 0.2.2-rc.5 隔离 Profile 中，使用合成数据验证了首次非空合并、双端新增账单（含币种和精确金额）、事务、日程及对端读回。Tailscale 地址传输和切换至 iroh 后的直连分别验证，切换不需要重新配对。未据此验证全国网络的打洞成功率。
+
+Windows 内置 Python 3.12 的 SQLite 只读观察连接支持长路径和包含中文、空格、`#`、`%` 的路径。回归检查覆盖文件缺失时不创建数据库、只读连接不能写、能察觉其他连接的写入。Windows 候选使用原生构建，不携带 macOS 的确认程序。
+
 ## 四插件开发与打包
 
 Windows x64 使用官方 DSH Desktop `0.2.2-rc.5`、Node.js 24.9 以上和 Conda 的 Python 3.12 环境。把 `dsh-email` 和 `dsh-fudan-elearning` 放在 Alcor 检出目录旁。邮件和 eLearning 的构建输入由各自的 `requirements.lock` 与 Alcor 的来源清单核对。可选的 [ChatGPT 上游插件](https://github.com/WSL043/dsh-codex-subscription)从 npm 安装，不参与本地打包。
