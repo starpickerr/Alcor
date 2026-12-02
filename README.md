@@ -20,24 +20,11 @@ These are real renderer captures from official DSH 0.2.2-rc.2 with Alcor 0.1.104
 
 ## Desktop installation
 
-Current macOS Apple Silicon candidate: Alcor 0.1.134, Apple Sync 0.1.27, eLearning 0.1.23 and Mail 0.1.17 support official DSH 0.2.2-rc.5. AgentHub and its plugin source have been removed. See [compatibility evidence](product/compatibility/dsh-0.2.2-rc.5.md) and [independent release versions](product/releases.md). The following older results retain their original scope.
+In official DSH Desktop 0.2.2-rc.5, open **Plugins → Add Plugin**, enter `@starpickerr/dsh-alcor-secretary`, and enable it after installation. The [same 0.1.185 package](https://github.com/starpickerr/dsh-alcor-secretary/releases/tag/secretary-v0.1.185) supports Apple silicon Macs and Windows x64. No npm account or custom registry is needed.
 
-Alcor 0.1.104 has been exercised on official DSH 0.2.2-rc.1 and rc.2 on macOS Apple Silicon and Windows x64. On rc.3, the current five Alcor bundles have passed macOS Apple Silicon host/package upgrade validation; Secretary 0.1.105 and AgentHub 0.1.5 have also passed Windows x64 upgrade and shared-window checks. Optional bundles have their own platform and host-version requirements; see the [tested scope](product/README.md#平台与验证范围) and [official release identities](product/desktop-release.lock.json).
+If you have an older `@alcor/secretary` installation, disable it without uninstalling, restart DSH, and install the new package in the same profile. Check your bills, tasks and calendar before retiring the old entry.
 
-1. Open the plugin manager in an initialized DSH profile and install the `@alcor/secretary` bundle from its `.tgz` file.
-2. Install any optional plugins you need from the table below.
-3. Quit and reopen DSH, then select **Alcor** in the top-left mode menu. Switching views is immediate and keeps the same background host.
-
-Use the plugin manager to enable, disable or uninstall Alcor, then reopen DSH. Existing Stella or separate Alcor environments need a backed-up, verified migration before reuse; installing a bundle does not automatically transfer their data. See the [installation and data guide](product/README.md#安装与数据).
-
-| Plugin | What it adds |
-| --- | --- |
-| `@alcor/secretary` | Manage tasks and subtasks, view events, record bills, generate briefings and schedule updates. |
-| `@alcor/apple-sync` | Sync events and tasks with Apple Calendar and Reminders after selecting and authorizing sources. |
-| `@alcor/elearning` | Connect a Fudan eLearning account to read courses, assignments and announcements. |
-| `@alcor/mail` | Connect IMAP mailboxes for read-only queries and briefing sources. |
-
-Apple sync, school and mail bundles currently target macOS. QQ and the desktop pet are separate AuraBot plugins; see the [channel guide](product/channels.md) and [bear artwork](assets/desktop-pet/README.md).
+Optional plugins have independent releases: [Apple Sync (macOS)](https://github.com/starpickerr/dsh-apple-sync/releases), [Email](https://github.com/starpickerr/dsh-email/releases) and [Fudan eLearning](https://github.com/starpickerr/dsh-fudan-elearning/releases). The [current installation and development guide](https://github.com/starpickerr/dsh-alcor-secretary/blob/develop/product/README.md) follows the development branch.
 
 ## Local development
 
