@@ -14,7 +14,7 @@
         "certifi": "2026.10.23"
       },
       "sourceRevision": "0a6740013fbd66e9227e8fa2f70b187cdaaa9dea",
-      "pluginRevision": "687bdee3765c72449bf78e76dcf09273c5f5f6e5"
+      "pluginRevision": "385cf3c082e62a8e0434fc708fd378ca4a830432"
     },
     {
       "repo": "dsh-email",
@@ -29,7 +29,7 @@
         "PyInstaller": "6.22.3",
         "certifi": "2026.10.23"
       },
-      "pluginRevision": "6ce115c027bcd5df5b66b050adea90dfc554557e"
+      "pluginRevision": "c062e370579204234034be37ff9aea63f0e1ddcc"
     }
   ]
 }
