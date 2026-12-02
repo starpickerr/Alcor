@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { readPluginMeta } from '@deepseek-ai/dsh-app-boot'
 
 for (const [name, title] of [
-  ['secretary', 'Alcor'],
+  ['secretary', 'dsh-alcor-secretary'],
   ['elearning', 'dsh-fudan-elearning'],
   ['mail', 'dsh-email'],
 ]) {
