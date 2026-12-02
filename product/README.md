@@ -4,7 +4,7 @@ Alcor 作为原生插件运行在官方 DSH Desktop 中。宿主版本与产物�
 
 ChatGPT 订阅模型由独立的 DSH 插件提供，可在同一 Profile 的 Alcor 和 DSH 对话中使用。[dsh-chatgpt](https://github.com/starpickerr/dsh-chatgpt)
 
-Alcor 是安装在原版官方 DeepSeek Harness（DSH）桌面客户端中的可选插件，当前秘书包为 `@alcor/secretary@0.1.118`。左上角菜单在同一窗口切换 **Alcor** 与 **DeepSeek Harness**。Alcor 保留小熊品牌、原侧栏的应用／系统分组和业务页面；切回 DSH 恢复官方侧栏。
+Alcor 是安装在原版官方 DeepSeek Harness（DSH）桌面客户端中的可选插件，当前发布的秘书安装名为 `@starpickerr/dsh-alcor-secretary`。左上角菜单在同一窗口切换 **Alcor** 与 **DeepSeek Harness**。Alcor 保留小熊品牌、原侧栏的应用／系统分组和业务页面；切回 DSH 恢复官方侧栏。
 
 两个界面共用同一个 Host、Profile、运行环境、模型、配置、会话、工作区和插件目录。切换只改变界面，不启动第二个 Host，后台继续运行。第三方插件原样安装，Alcor 的「系统」分组仍打开它们自己的页面。
 
@@ -13,16 +13,16 @@ Alcor 使用官方插件接口和公开 UI 插槽，不修改或覆盖官方程�
 ## 安装与数据
 
 1. 安装官方 DSH，完成目标 Profile 的初始化。已验证的桌面版本和产物身份见[版本清单](desktop-release.lock.json)，各插件仍须满足自身 `engines.dsh` 和平台声明。
-2. 在 DSH 的「插件」页选择「添加插件」，安装 `alcor-secretary-0.1.114.tgz`。构建方法见[开发与打包](#开发与打包)。安装不需要单独的 Alcor 客户端或修改官方文件。
+2. 在 DSH 的「插件」页选择「添加插件」，输入 `@starpickerr/dsh-alcor-secretary`。不需要 npm 账号、自定义更新源或单独的 Alcor 客户端。旧包名用户先在原 Profile 停用旧插件，不用卸载；重启 DSH 后再添加新包，核对账单、事务和日程。 当前源码和发布维护流程见 [develop 文档](https://github.com/starpickerr/dsh-alcor-secretary/blob/develop/product/releases.md)。
 3. 退出并重新打开 DSH，在左上角菜单选择 Alcor。日常模式切换即时生效；安装、启用、停用及卸载后按重启使用。
 4. 按需安装下表中的独立插件，账号与插件设置由 DSH 原生插件页管理。
 
 | 安装标识 | 用途与范围 |
 | --- | --- |
-| `@alcor/secretary` | Alcor 事务、日程、简报、账单、自动化与专用对话；本轮已验 macOS Apple Silicon 和 Windows x64。 |
-| `@alcor/apple-sync` | Apple 日历和提醒事项的 DSH 独立插件，安装 Alcor 后可选双向同步。源码及权限说明见 [dsh-apple-sync](https://github.com/starpickerr/dsh-apple-sync)。 |
-| `@alcor/elearning` | 复旦 eLearning 课程、作业与公告；当前安装包仅 macOS，见[MCP 接入](mcp-connections.md)。 |
-| `@alcor/mail` | IMAP 邮件只读查询与简报来源；当前安装包仅 macOS，见[MCP 接入](mcp-connections.md)。 |
+| `@starpickerr/dsh-alcor-secretary` | Alcor 事务、日程、简报、账单、自动化与专用对话；本轮已验 macOS Apple Silicon 和 Windows x64。 |
+| `@starpickerr/dsh-apple-sync` | Apple 日历和提醒事项的 DSH 独立插件，安装 Alcor 后可选双向同步。源码及权限说明见 [dsh-apple-sync](https://github.com/starpickerr/dsh-apple-sync)。 |
+| `@starpickerr/dsh-fudan-elearning` | 复旦 eLearning 课程、作业与公告，Mac 和 Windows 安装归档见[独立发行](https://github.com/starpickerr/dsh-fudan-elearning/releases)。 |
+| `@starpickerr/dsh-email` | 通过 IMAP 查询或下载邮件，通过 SMTP 发送；见[独立发行](https://github.com/starpickerr/dsh-email/releases)。 |
 
 QQ 与桌宠来自独立 AuraBot 社区插件。秘书不加载社交人格、长期社交记忆或主动交流队列；小熊形象包与安装边界见[桌宠说明](../assets/desktop-pet/README.md)，通道设置见[QQ 社交与秘书业务](channels.md)。
 
