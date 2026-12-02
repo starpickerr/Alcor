@@ -9,8 +9,8 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import Tools, { defineTool } from '@deepseek-ai/dsh-tools'
 import { ToolExecutionPipeline, executeToolBatch } from '@deepseek-ai/dsh-tools/pipeline'
 import Approval, { setApprovalPolicy } from '@deepseek-ai/dsh-user-approval'
-import { apply as applySecretaryTools } from '../../packages/alcor-secretary/src/tools.js'
-import { createAppleExportGate, isAppleExport } from '../../packages/alcor-secretary/src/security-apple-export-gate.js'
+import { apply as applySecretaryTools } from '../../packages/dsh-alcor-secretary/src/tools.js'
+import { createAppleExportGate, isAppleExport } from '../../packages/dsh-alcor-secretary/src/security-apple-export-gate.js'
 
 const inputFor = (kind = 'calendar', method = 'one_time') => ({ domain: 'apple', method, arguments: method === 'one_time'
   ? { kind, direction: 'export', [kind === 'calendar' ? 'calendar_id' : 'list_id']: 'destination', item_ids: ['local-item'], confirm: true }

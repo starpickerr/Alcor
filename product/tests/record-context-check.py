@@ -12,7 +12,7 @@ from web_check import open_secretary
 
 
 def fixtures(profile):
-    sys.path.insert(0, str(desktop.ROOT / 'packages/alcor-secretary'))
+    sys.path.insert(0, str(desktop.ROOT / 'packages/dsh-alcor-secretary'))
     from business.worker import Business
     business = Business(profile / 'alcor/business')
     today = datetime.now().astimezone().date().isoformat()
@@ -48,7 +48,7 @@ def main():
     desktop.PACK=Path(os.environ.get('STELLA_SECRETARY_REVIEW_PACK',str(desktop.PACK)))
     desktop.verify_release()
     apple_version=json.loads((desktop.ROOT/'../dsh-apple-sync/package.json').read_text())['version']
-    apple_pack=desktop.ROOT/f'.local/artifacts/alcor-apple-sync-{apple_version}.tgz'
+    apple_pack=desktop.ROOT/f'.local/artifacts/starpickerr-dsh-apple-sync-{apple_version}.tgz'
     with fresh_test_home(prefix='stella-record-context-') as temporary,sync_playwright() as playwright:
         home=Path(temporary);desktop.environment(home)
         profile=home/'dsh/profiles/desktop';profile.mkdir(parents=True)

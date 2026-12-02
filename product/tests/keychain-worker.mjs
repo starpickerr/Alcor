@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { Context } from '@deepseek-ai/cordis'
-import KeychainCredentials from '../../packages/alcor-privacy/src/index.js'
+import KeychainCredentials from '../../packages/dsh-alcor-privacy/src/index.js'
 
 const [operation, home, keychainPath] = process.argv.slice(2)
 assert.ok(home && keychainPath)
 await mkdir(home, { recursive: true })
 const ctx = new Context()
-ctx.provide('profileContext', { startedBundles: ['@alcor/privacy'] })
+ctx.provide('profileContext', { startedBundles: ['@starpickerr/dsh-alcor-privacy'] })
 try {
   await ctx.plugin(KeychainCredentials, { dshHome: home, keychainPath })
   const provider = ctx.credentials

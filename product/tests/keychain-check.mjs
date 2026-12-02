@@ -5,8 +5,8 @@ import { promisify } from 'node:util'
 import { mkdtemp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import KeychainCredentials from '../../packages/alcor-privacy/src/index.js'
-import { keychainRequest } from '../../packages/alcor-privacy/src/keychain.js'
+import KeychainCredentials from '../../packages/dsh-alcor-privacy/src/index.js'
+import { keychainRequest } from '../../packages/dsh-alcor-privacy/src/keychain.js'
 
 const keychainPath = process.env.STELLA_TEST_KEYCHAIN
 const testHome = process.env.STELLA_TEST_HOME
@@ -17,7 +17,7 @@ async function fixture(context, name) {
   const home = name ? join(testHome, name) : await mkdtemp(join(testHome, 'case-'))
   await mkdir(home, { recursive: true })
   const ctx = new Context()
-  ctx.provide('profileContext', { startedBundles: ['@alcor/privacy'] })
+  ctx.provide('profileContext', { startedBundles: ['@starpickerr/dsh-alcor-privacy'] })
   context.after(() => ctx.fiber.dispose())
   await ctx.plugin(KeychainCredentials, { dshHome: home, keychainPath })
   return { ctx, provider: ctx.credentials, home }

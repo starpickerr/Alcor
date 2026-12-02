@@ -4,11 +4,11 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
 
 test('real bill owner enforces snapshot CAS and idempotent receipt; public invoke remains denied', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'alcor-bill-cas-'))
-  const worker = new BusinessWorker(dir, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(dir, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   t.after(async () => { await worker.close(); await rm(dir, { recursive: true, force: true }) })
   const invoke = (method, args) => worker.call('invoke', { domain: 'bills', method, arguments: args })
   const row = await invoke('create_ledger', { name: 'Synthetic', amount_minor: 123, currency: 'CNY', entry_type: 'expense', occurred_at: '2026-11-06T09:00:00Z', category: 'Test' })
@@ -27,7 +27,7 @@ test('owner rolls deletion, reports and receipt back together on either failure'
   execFileSync(testPython, ['-B', '-c', `
 import sys,tempfile
 from pathlib import Path
-sys.path.insert(0,'packages/alcor-secretary')
+sys.path.insert(0,'packages/dsh-alcor-secretary')
 from business.bills.domain.store import BillStore
 from business.bills.domain.service import BillsService
 for failing in ('_refresh_periods','_save_receipt'):

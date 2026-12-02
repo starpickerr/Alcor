@@ -16,10 +16,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def check(home, keychain, security):
-    privacy_version = json.loads((ROOT / 'packages/alcor-privacy/package.json').read_text())['version']
-    privacy = ROOT / f'.local/artifacts/alcor-privacy-{privacy_version}.tgz'
-    version = json.loads((ROOT / 'packages/alcor-secretary/package.json').read_text())['version']
-    secretary = ROOT / f'.local/artifacts/alcor-secretary-{version}.tgz'
+    privacy_version = json.loads((ROOT / 'packages/dsh-alcor-privacy/package.json').read_text())['version']
+    privacy = ROOT / f'.local/artifacts/starpickerr-dsh-alcor-privacy-{privacy_version}.tgz'
+    version = json.loads((ROOT / 'packages/dsh-alcor-secretary/package.json').read_text())['version']
+    secretary = ROOT / f'.local/artifacts/starpickerr-dsh-alcor-secretary-{version}.tgz'
     assert privacy.exists() and secretary.exists(), 'Pack privacy and secretary before this check'
     assert 'shell.top' not in (CLI.parents[2] / 'dsh-client-ui-layout/lib/client.js').read_text()
     home.mkdir()

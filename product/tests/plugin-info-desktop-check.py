@@ -1,7 +1,7 @@
 """Check scope labels in both product modes on an isolated official Desktop.
 
 Pass local secretary, mail and Alcor QQ archives as positional arguments.
-Build @alcor/plugin-info with npm run product:plugin-info:pack first.
+Build @starpickerr/dsh-alcor-plugin-information with npm run product:plugin-info:pack first.
 """
 import argparse
 import json
@@ -19,9 +19,9 @@ def main():
     args = parser.parse_args()
     desktop.verify_release()
     desktop.ARTIFACTS.mkdir(parents=True, exist_ok=True)
-    info = desktop.ROOT / 'packages/alcor-plugin-info/package.json'
+    info = desktop.ROOT / 'packages/dsh-alcor-plugin-information/package.json'
     version = json.loads(info.read_text())['version']
-    package = desktop.ROOT / f'.local/artifacts/alcor-plugin-info-{version}.tgz'
+    package = desktop.ROOT / f'.local/artifacts/starpickerr-dsh-alcor-plugin-information-{version}.tgz'
     with fresh_test_home('alcor-plugin-scope-') as fixture, sync_playwright() as playwright:
         home = Path(fixture)
         profile = home / 'dsh/profiles/desktop'
@@ -43,17 +43,17 @@ def main():
             open_plugins = page.get_by_role('button', name=re.compile(r'^(Plugins|插件)$')).first
             mode = page.get_by_role('button', name=re.compile('切换使用模式'))
             open_plugins.click()
-            for name, scope in [('@alcor/secretary', 'Alcor'), ('dsh-onebot-qq', 'Alcor'),
-                                ('@alcor/plugin-info', '共用')]:
+            for name, scope in [('@starpickerr/dsh-alcor-secretary', 'Alcor'), ('dsh-onebot-qq', 'Alcor'),
+                                ('@starpickerr/dsh-alcor-plugin-information', '共用')]:
                 expect(page.locator(f'[data-plugin-package="{name}"] .alcor-plugin-scope')).to_have_text(scope)
-            connection = page.locator('[data-plugin-package="@alcor/mail"]')
-            buttons = connection.get_by_role('group', name='@alcor/mail 使用范围')
+            connection = page.locator('[data-plugin-package="@starpickerr/dsh-email"]')
+            buttons = connection.get_by_role('group', name='@starpickerr/dsh-email 使用范围')
             expect(buttons.get_by_role('button')).to_have_text(['共用', 'Alcor', 'DSH工作台'])
             expect(buttons.get_by_role('button', name='共用')).to_have_attribute('aria-pressed', 'true')
             buttons.get_by_role('button', name='Alcor', exact=True).focus()
             page.keyboard.press('Space')
             expect(buttons.get_by_role('button', name='Alcor', exact=True)).to_have_attribute('aria-pressed', 'true')
-            assert desktop.rpc(page,'alcorPluginModes/readScopes',{'request':{}})['@alcor/mail']=='alcor'
+            assert desktop.rpc(page,'alcorPluginModes/readScopes',{'request':{}})['@starpickerr/dsh-email']=='alcor'
             connection.get_by_role('button').first.click()
             facts = page.locator('.alcor-plugin-facts')
             expect(facts.get_by_role('button', name='Alcor', exact=True)).to_have_attribute('aria-pressed', 'true')
@@ -74,7 +74,7 @@ def main():
             expect(page.get_by_role('dialog')).to_have_count(0)
             assert not errors, errors
         with desktop.desktop(playwright,home,'plugin-scope-restart') as (page, errors):
-            assert desktop.rpc(page,'alcorPluginModes/readScopes',{'request':{}})['@alcor/mail']=='alcor'
+            assert desktop.rpc(page,'alcorPluginModes/readScopes',{'request':{}})['@starpickerr/dsh-email']=='alcor'
             assert not errors,errors
 
 

@@ -6,8 +6,8 @@ import { dirname, join } from 'node:path'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import { prepareEnvironment, environmentFor, installPlugin, launchEnvironment, desktopIsRunning, desktopApplication, officialDesktop } from '../../scripts/product/environments.mjs'
-import { applicationEnvironment, selectedScope, publishApplication } from '../../packages/alcor-plugin-info/src/assignments.js'
-import { guardSource } from '../../packages/alcor-plugin-info/src/host-policy.js'
+import { applicationEnvironment, selectedScope, publishApplication } from '../../packages/dsh-alcor-plugin-information/src/assignments.js'
+import { guardSource } from '../../packages/dsh-alcor-plugin-information/src/host-policy.js'
 
 async function fixture(t) {
   const parent = await mkdtemp(join(tmpdir(), 'alcor-environments-'))

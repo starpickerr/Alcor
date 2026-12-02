@@ -10,18 +10,18 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import Tools, { defineTool } from '@deepseek-ai/dsh-tools'
 import Approval from '@deepseek-ai/dsh-user-approval'
 import * as Native from '@deepseek-ai/dsh-tool-executor-native'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
-import { createLocalDeleteGate } from '../../packages/alcor-secretary/src/security-local-delete-gate.js'
-import { RuntimeLogs } from '../../packages/alcor-secretary/src/log-host.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
+import { createLocalDeleteGate } from '../../packages/dsh-alcor-secretary/src/security-local-delete-gate.js'
+import { RuntimeLogs } from '../../packages/dsh-alcor-secretary/src/log-host.js'
 
 async function fixture(t) {
   const output = await mkdtemp(join(process.cwd(), '.alcor-delete-test-'))
   const root = await mkdtemp(join(tmpdir(), 'alcor-delete-test-'))
-  const worker = new BusinessWorker(root, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(root, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   const ctx = new Context()
   t.after(async () => { await ctx.fiber.dispose(); await worker.close(); await rm(root, { recursive: true, force: true }); await rm(output, { recursive: true, force: true }) })
   const file = join(output, 'organizer.mjs')
-  await build({ entryPoints: ['packages/alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
+  await build({ entryPoints: ['packages/dsh-alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
   const Organizer = (await import(pathToFileURL(file).href)).default
   const organizer = Object.create(Organizer.prototype)
   organizer.active = true; organizer.queue = Promise.resolve(); organizer.businessWorker = worker

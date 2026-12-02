@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { projectSpace, projectedStore, spaceHook } from '../../packages/alcor-secretary/src/spaces.js'
-import { ProductSpaces } from '../../packages/alcor-secretary/src/space-host.js'
-import { createSpaceNavigation } from '../../packages/alcor-secretary/src/space-navigation.js'
+import { projectSpace, projectedStore, spaceHook } from '../../packages/dsh-alcor-secretary/src/spaces.js'
+import { ProductSpaces } from '../../packages/dsh-alcor-secretary/src/space-host.js'
+import { createSpaceNavigation } from '../../packages/dsh-alcor-secretary/src/space-navigation.js'
 
 const store = value => ({ getSnapshot: () => value, subscribe: () => () => {} })
 test('navigation keeps mixed legacy projects and QQ separate without moving sessions', () => {

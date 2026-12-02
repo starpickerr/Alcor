@@ -18,7 +18,7 @@
 | --- | --- |
 | `product/client-shell/main.mjs` | 单窗口、顶部切换、独立浏览器 Session、生命周期和目录选择；检查 Windows 标题栏及窗口按钮布局 |
 | `product/client-shell/host.mjs` | 官方 Host 的 IPC 启停；目前使用 Mac 的 Resources 布局，需核对 Windows 官方包和进程退出行为 |
-| `product/client-shell/extension-lifecycle.mjs`、`packages/alcor-extension/` | 跟随 DSH 原生 Profile 的启用选择；标准插件页管理，不向模型提供管理 Remote |
+| `product/client-shell/extension-lifecycle.mjs`、`packages/dsh-alcor-extension/` | 跟随 DSH 原生 Profile 的启用选择；标准插件页管理，不向模型提供管理 Remote |
 | `product/client-shell/child-processes.mjs` | 关闭时按所属进程树及身份清理 detached 子进程，当前使用 POSIX `ps`／信号；必须补 Windows 实现 |
 | `product/client-shell/plugin-badges.cjs` | 客户端内置环境标注，不承担权限或隔离判断 |
 | `product/client-shell/transport.mjs` | 每个视图固定路由到所属 Host，认证 cookie 留在主进程；保持跨环境拒绝行为 |
@@ -27,7 +27,7 @@
 | `product/desktop-release.lock.json` | 已验证官方运行时版本与摘要；需补充实际检查过的 Windows 版本和架构 |
 | `scripts/product/native-ui-layout.mjs` | 维护第一方原生 UI 顶部空槽适配，与生成物及来源摘要配套 |
 
-`packages/alcor-secretary` 等包仍是内部能力模块。`packages/alcor-launcher`、`product:launcher:pack` 和双窗口验收保留作早期方案回归，不能用作当前产品入口。当前打包入口是 `product:client:pack`，不是 `product:desktop` 或旧共用 Profile 预览。
+`packages/dsh-alcor-secretary` 等包仍是内部能力模块。`packages/dsh-alcor-launcher`、`product:launcher:pack` 和双窗口验收保留作早期方案回归，不能用作当前产品入口。当前打包入口是 `product:client:pack`，不是 `product:desktop` 或旧共用 Profile 预览。
 
 ## Windows 实施顺序
 

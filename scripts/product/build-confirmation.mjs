@@ -7,7 +7,7 @@ import { signAndCopyHelper } from './sign-helper.mjs'
 
 // This core helper only confirms a concrete operation; Apple remains optional.
 if (process.platform === 'darwin') {
-  const source = fileURLToPath(new URL('../../packages/alcor-secretary/native/', import.meta.url))
+  const source = fileURLToPath(new URL('../../packages/dsh-alcor-secretary/native/', import.meta.url))
   const temporary = await mkdtemp(join(tmpdir(), 'alcor-confirm-build-'))
   const executable = join(temporary, 'AlcorConfirm')
   try {

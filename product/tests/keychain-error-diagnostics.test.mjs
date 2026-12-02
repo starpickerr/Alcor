@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import childProcess from 'node:child_process'
 import { syncBuiltinESMExports } from 'node:module'
 import { EventEmitter } from 'node:events'
-import { keychainRequest } from '../../packages/alcor-privacy/src/keychain.js'
+import { keychainRequest } from '../../packages/dsh-alcor-privacy/src/keychain.js'
 
 test('Keychain failures give a remedy without exposing native output or credentials', { skip: process.platform !== 'darwin' }, async t => {
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports() })

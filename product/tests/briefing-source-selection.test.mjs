@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mergeSources, selectCourseScope, briefingScope, visibleBriefingDetail } from '../../packages/alcor-secretary/src/briefing-source-selection.js'
+import { mergeSources, selectCourseScope, briefingScope, visibleBriefingDetail } from '../../packages/dsh-alcor-secretary/src/briefing-source-selection.js'
 
 test('discovery preserves the saved course scope and disconnected sources', () => {
   const source = { source: 'elearning', accountId: 'school', tool: 'mcp__elearning__fetch', arguments: { course_ids: ['12'], offset: 0 } }
@@ -45,19 +45,19 @@ test('historical source identifiers remain visible under the new local selection
 })
 
 test('email cards aggregate accounts without subscribing, expose no addresses, and preserve unavailable selections', async () => {
-  const { briefingSourceCards, sourceOwner } = await import('../../packages/alcor-secretary/src/briefing-source-selection.js')
+  const { briefingSourceCards, sourceOwner } = await import('../../packages/dsh-alcor-secretary/src/briefing-source-selection.js')
   const accounts = ['one', 'two', 'three'].map(accountId => ({ source: 'email', accountId, label: accountId + '@private.test', tool: 'mcp__email__fetch_messages', arguments: { account_id: accountId } }))
   const saved = [{ ...accounts[0], arguments: { account_id: 'one', folder: 'selected-folder' } }, accounts[1]]
   const snapshot = JSON.stringify(saved)
-  const cards = briefingSourceCards(saved, { sources: accounts, connections: [{ package: '@alcor/mail', status: 'ready' }] })
+  const cards = briefingSourceCards(saved, { sources: accounts, connections: [{ package: '@starpickerr/dsh-email', status: 'ready' }] })
   assert.equal(cards.length, 1)
-  assert.deepEqual(cards[0], { key: 'email', package: '@alcor/mail', title: 'Email', count: 3, selected: 2, unavailable: 0, connection: 'ready' })
+  assert.deepEqual(cards[0], { key: 'email', package: '@starpickerr/dsh-email', title: 'Email', count: 3, selected: 2, unavailable: 0, connection: 'ready' })
   assert(!JSON.stringify(cards).includes('@private.test'))
   assert.equal(JSON.stringify(saved), snapshot)
   assert.equal(briefingSourceCards([], { sources: accounts })[0].selected, 0)
   assert.equal(briefingSourceCards(saved, { sources: [], connections: [] })[0].unavailable, 2)
-  assert.equal(sourceOwner({ source: 'elearning' }), '@alcor/elearning')
-  assert.equal(sourceOwner({ source: 'calendar_agenda' }), '@alcor/secretary')
+  assert.equal(sourceOwner({ source: 'elearning' }), '@starpickerr/dsh-fudan-elearning')
+  assert.equal(sourceOwner({ source: 'calendar_agenda' }), '@starpickerr/dsh-alcor-secretary')
 })
 
 

@@ -5,7 +5,7 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import Tools, { defineTool } from '@deepseek-ai/dsh-tools'
 import Approval from '@deepseek-ai/dsh-user-approval'
 import * as NativeExecutor from '@deepseek-ai/dsh-tool-executor-native'
-import { approvedBillDeletion, prepareApprovedBillDeletion } from '../../packages/alcor-secretary/src/security-bill-delete.js'
+import { approvedBillDeletion, prepareApprovedBillDeletion } from '../../packages/dsh-alcor-secretary/src/security-bill-delete.js'
 
 test('bill helper never accepts a programmatic allowed-once or actor callback as human proof', async () => {
   let reads = 0, asks = 0, writes = 0

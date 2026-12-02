@@ -1,4 +1,5 @@
-"""Exercise two modes, one native Windows desktop Profile and the upstream AuraBot page."""
+"""Exercise the Alcor rail and native sidebar in one disposable official Windows Profile."""
+from package_names import PUBLIC_NAMES
 import argparse
 import json
 import os
@@ -14,8 +15,6 @@ from official_desktop_check import ROOT, digest, enter_workspace, redact, rpc
 from playwright.sync_api import Error, expect, sync_playwright
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from web_check import settings
-from windows_caption_check import check_caption
-from windows_window_interactions import check_window_interactions
 
 
 def verify(app, *releases):
@@ -46,6 +45,7 @@ def environment(home):
 
 @contextmanager
 def desktop(pw, app, home, env, phase):
+    print('Official Windows Desktop phase:', phase, flush=True)
     port = home / 'electron/DevToolsActivePort'
     port.unlink(missing_ok=True)
     with (home / (phase + '.log')).open('wb') as log:
@@ -76,10 +76,9 @@ def desktop(pw, app, home, env, phase):
             page.add_locator_handler(page.get_by_role('button', name=name, exact=True), lambda button: button.click())
         onboarding = page.get_by_role('heading', name='开始使用', exact=True)
         page.add_locator_handler(onboarding, lambda: page.get_by_role('button', name='关闭', exact=True).click())
-        if phase == 'shared':
-            check_caption(page, process.pid, home, 'DeepSeek Harness')
-        elif phase == 'restart':
-            check_caption(page, process.pid, home, 'Alcor')
+        if phase in ('shared', 'restart'):
+            from windows_caption_check import check_caption
+            check_caption(page, process.pid, home, phase)
         yield page
         assert not errors, redact(str(errors))
         try:
@@ -88,22 +87,39 @@ def desktop(pw, app, home, env, phase):
             if browser.is_connected():
                 raise
         assert process.wait(timeout=20) == 0, 'Desktop did not exit normally'
+    except Exception:
+        if 'page' in locals() and not page.is_closed():
+            try:
+                page.screenshot(path=home / f'{phase}-failure.png', timeout=3000)
+                (home / f'{phase}-failure-ax.txt').write_text(redact(page.locator('body').aria_snapshot(timeout=3000)), encoding='utf8')
+            except Error:
+                pass
+        raise
     finally:
         if process.poll() is None:
             process.terminate()
             process.wait(timeout=10)
 
 
-def switch(page, source, target):
-    page.get_by_role('button', name='切换使用模式，当前 ' + source, exact=True).click(timeout=20000)
-    page.get_by_role('menuitem', name=target, exact=True).click()
-
-
-def check_shared_settings(page, mode, home):
-    assert page.evaluate("globalThis[Symbol.for('@alcor/product-mode')].getSnapshot()") == mode
+def check_shared_settings(page, home):
     dialog = settings(page)
-    page.screenshot(path=home / f'{mode}-settings.png')
+    dialog.get_by_role('button', name='设备同步', exact=True).click()
+    expect(dialog.locator('[data-peer-sync]')).to_be_visible()
+    page.screenshot(path=home / 'shared-settings.png')
     dialog.get_by_role('button', name=re.compile(r'^(Close|关闭)$')).click()
+
+
+def check_current_window(page, home):
+    page.get_by_role('button', name='新建 Alcor 对话', exact=True).click()
+    page.get_by_role('button', name=re.compile(r'^(打开|收起)右侧边栏$')).wait_for()
+    session = page.context.browser.new_browser_cdp_session()
+    try:
+        pid = next(row['id'] for row in session.send('SystemInfo.getProcessInfo')['processInfo']
+                   if row['type'] == 'browser')
+    finally:
+        session.detach()
+    from windows_window_interactions import check_window_interactions
+    check_window_interactions(page, pid, home/'home/Documents/deepseek-harness/default-workspace', home)
 
 
 def check_knowledge(page, home):
@@ -150,7 +166,8 @@ def check_automation(page, navigation, home):
         'timing': {'kind': 'at', 'at': '2099-01-01T00:00:00.000Z'},
         'target': {'kind': 'new_once'},
     }})
-    navigation.get_by_role('button', name='自动化', exact=True).click()
+    expect(navigation.get_by_role('button', name='自动化', exact=True)).to_have_count(0)
+    page.evaluate("window.dispatchEvent(new Event('alcor-fixture-open-automation'))")
     expect(page.get_by_text(native_title, exact=True)).to_be_visible()
     expect(page.get_by_role('heading', name='自动化任务', exact=True)).to_be_visible()
     scope = page.get_by_role('button', name='自动化范围', exact=True)
@@ -198,7 +215,6 @@ def check_automation(page, navigation, home):
     manual = next(row for row in rpc(page, 'schedule/catalog') if row['title'] == manual_title)
     assert manual['target']['create']['agentPreset'] == 'alcor'
     assert any(row['id'] == native_task['id'] for row in rpc(page, 'schedule/catalog'))
-    switch(page, 'Alcor', 'DeepSeek Harness')
     page.get_by_role('button', name='自动化任务', exact=True).click()
     expect(page.get_by_text(template_title, exact=True)).to_be_visible()
     expect(page.get_by_text(native_title, exact=True)).to_be_visible()
@@ -207,9 +223,32 @@ def check_automation(page, navigation, home):
     ids = {row['id'] for row in rpc(page, 'schedule/catalog')}
     assert {manual['id'], created['id'], native_task['id']} <= ids
     page.screenshot(path=home / 'native-schedule.png')
-    switch(page, 'DeepSeek Harness', 'Alcor')
+    page.evaluate("window.dispatchEvent(new Event('alcor-fixture-open-automation'))")
     expect(page.get_by_role('button', name='自动化范围')).to_be_visible()
     navigation.get_by_role('button', name='事务', exact=True).click()
+
+
+def automation_fixture(home):
+    fixture = home / 'shared-automation-fixture'
+    fixture.mkdir()
+    (fixture / 'package.json').write_text(json.dumps({
+        'name': 'alcor-shared-automation-fixture', 'version': '1.0.0', 'type': 'module',
+        'exports': {'.': './index.js', './client': './client.js', './package.json': './package.json'},
+        'dsh': {'bundle': {'patch': './cordis.patch.yml'}, 'client': {'platform': 'web', 'inject': ['layout']}},
+    }), encoding='utf-8')
+    (fixture / 'cordis.patch.yml').write_text('- insert:\n    - id: shared-automation-fixture\n      name: alcor-shared-automation-fixture\n')
+    (fixture / 'index.js').write_text('export function apply() {}')
+    (fixture / 'client.js').write_text("""window.__ModuleLoader__.load({id:'alcor-shared-automation-fixture',factory(){
+      return {inject:['layout'],apply(ctx){
+        const open=()=>ctx.layout.selectPanel('alcor-schedules');
+        window.addEventListener('alcor-fixture-open-automation',open);
+        ctx.effect(()=>()=>window.removeEventListener('alcor-fixture-open-automation',open));
+      }};}});""")
+    return fixture
+
+
+def bundle_state(rows):
+    return {row['name']: (row.get('version'), row['enabled'], (row.get('error') or {}).get('code')) for row in rows}
 
 
 def profile_commands(app, home, env):
@@ -218,18 +257,20 @@ def profile_commands(app, home, env):
     modules = app.parent / 'resources/app.asar/dsh/node_modules/@deepseek-ai'
     node_env = {**env, 'ELECTRON_RUN_AS_NODE': '1', 'npm_config_ignore_scripts': 'true'}
     def plugin_cli(*arguments):
-        subprocess.run([app, '--expose-internals', modules / 'dsh-desktop-host/lib/cli.js', 'plugin',
-                        '--profile', 'desktop', *arguments],
-                       cwd=home, env=node_env, check=True, timeout=180)
+        result = subprocess.run([app, '--expose-internals', modules / 'dsh-desktop-host/lib/cli.js', 'plugin',
+                                 '--profile', 'desktop', *arguments],
+                                cwd=home, env=node_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+        if result.returncode:
+            raise RuntimeError('Official Windows plugin CLI failed: ' + redact(result.stdout.decode('utf-8', 'replace'))[-4000:])
     def select_bundle(enabled, position):
         module = (modules / 'dsh-app-boot/lib/index.js').as_uri()
         script = f"""import {{readProfileManifest,writeProfileBundles}} from {json.dumps(module)};
-            const dir=process.argv[1], name='@alcor/secretary', manifest=readProfileManifest('dsh',dir);
+            const dir=process.argv[1], name='@starpickerr/dsh-alcor-secretary', manifest=readProfileManifest('dsh',dir);
             const bundles=manifest.dsh.profile.bundles.filter(x=>x!==name);
             if ({json.dumps(enabled)}) bundles.splice({position},0,name);
             writeProfileBundles(dir,manifest,bundles);"""
         subprocess.run([app, '--input-type=module', '-e', script, profile], cwd=home, env=node_env, check=True)
-        assert ('@alcor/secretary' in json.loads(manifest.read_text())['dsh']['profile']['bundles']) == enabled
+        assert ('@starpickerr/dsh-alcor-secretary' in json.loads(manifest.read_text())['dsh']['profile']['bundles']) == enabled
 
     return plugin_cli, select_bundle
 
@@ -238,6 +279,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('app', 'package', 'aurabot'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--mail', type=Path)
+    parser.add_argument('--elearning', type=Path)
     parser.add_argument('--upgrade-app', type=Path, help='Optional pinned newer official executable')
     parser.add_argument('--expect-compatible-upgrade', action='store_true',
                         help='Require the same business row on the newer host with a compatible plugin build')
@@ -263,9 +306,10 @@ def main():
         'bundles': ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']}}}))
     (profile / 'cordis.patch.yml').write_text('- id: ui-settings-models\n  config:\n    credentialOnboarding: false\n')
     plugin_cli, select_bundle = profile_commands(app, home, env)
-    for package in (args.package, args.aurabot):
-        plugin_cli('add', package.resolve(strict=True), '--ignore-scripts')
-    secretary_position = json.loads(manifest.read_text())['dsh']['profile']['bundles'].index('@alcor/secretary')
+    for package in (args.package, args.aurabot, args.mail, args.elearning, automation_fixture(home)):
+        if package:
+            plugin_cli('add', package.resolve(strict=True), '--ignore-scripts')
+    secretary_position = json.loads(manifest.read_text())['dsh']['profile']['bundles'].index('@starpickerr/dsh-alcor-secretary')
 
     with sync_playwright() as pw:
         with desktop(pw, app, home, env, 'shared') as page:
@@ -274,103 +318,107 @@ def main():
             request = {'request': {'path': str(directory)}}
             created = rpc(page, 'workspace/create', request)
             assert created['created']
-            switch(page, 'DeepSeek Harness', 'Alcor')
+            nav = page.get_by_role('navigation', name='Alcor 应用导航', exact=True)
+            tasks = nav.get_by_role('button', name='事务', exact=True)
+            tasks.focus()
+            tasks.press('Enter')
             expect(page.get_by_role('heading', name='事务', exact=True)).to_be_visible()
+            expect(tasks).to_have_attribute('aria-current', 'page')
+            expect(page.get_by_role('button', name='切换使用模式', exact=False)).to_have_count(0)
             page.get_by_role('button', name='清单管理', exact=True).click()
             expect(page.get_by_role('dialog', name='清单管理', exact=True)).to_be_visible()
             try:
-                page.get_by_role('button', name='切换使用模式，当前 Alcor').click(trial=True, timeout=800)
+                nav.get_by_role('button', name='日程', exact=True).click(trial=True, timeout=800)
             except PlaywrightTimeout:
                 pass
             else:
-                raise AssertionError('The top button should be blocked by the open dialog')
+                raise AssertionError('The open dialog must block background navigation')
             page.keyboard.press('Escape')
             assert isinstance(rpc(page, 'alcorOrganizer/business',
                                   {'request': {'domain': 'tasks', 'method': 'categories'}}), list)
             task = rpc(page, 'alcorOrganizer/business', {'request': {'domain': 'tasks', 'method': 'create_todo',
                        'arguments': {'payload': {'title': 'Synthetic Windows lifecycle'}}}})
-            nav = page.get_by_role('navigation', name='秘书功能', exact=True)
-            expect(page.locator('.alcor-sidebar-actions .alcor-sidebar-chat')).to_contain_text('新对话')
-            apps = nav.get_by_role('group', name='应用')
-            system = nav.get_by_role('group', name='系统')
             workspace = page.get_by_role('tree', name='会话', exact=True)
-            expect(workspace.get_by_role('treeitem', name='shared-workspace', exact=True)).to_be_visible()
-            expect(page.get_by_role('navigation', name='全局面板')).to_have_count(0)
-            assert apps.bounding_box()['y'] < system.bounding_box()['y'] < workspace.bounding_box()['y']
-            expect(apps.get_by_role('button', name='Aurabot')).to_have_count(0)
+            for title in ('默认工作区', 'shared-workspace'):
+                expect(workspace.get_by_role('treeitem', name=title, exact=True)).to_be_visible()
+            expect(nav.get_by_role('button', name='Aurabot', exact=True)).to_have_count(0)
             page.screenshot(path=home / 'original-alcor-tasks.png')
             knowledge_filename = check_knowledge(page, home)
             check_automation(page, nav, home)
-            check_shared_settings(page, 'alcor', home)
-            system.get_by_role('button', name='Aurabot', exact=True).click()
+            check_shared_settings(page, home)
+            nav.get_by_role('button', name='简报', exact=True).click()
+            expect(page.get_by_role('heading', name='简报', exact=True)).to_be_visible()
+            page.get_by_role('button', name='简报设置', exact=True).click()
+            page.get_by_role('button', name='返回简报', exact=True).click()
+            page.get_by_role('button', name='Aurabot', exact=True).click()
             expect(page.get_by_role('heading', name='大肥鱼', exact=True)).to_be_visible()
-            page.screenshot(path=home / 'aurabot-alcor.png')
+            page.screenshot(path=home / 'shared-aurabot.png')
             (home / 'alcor-ax.txt').write_text(redact(page.locator('body').aria_snapshot()), encoding='utf8')
-            system.get_by_role('button', name='插件', exact=True).click()
+            page.get_by_role('button', name='插件', exact=True).click()
             expect(page.get_by_role('heading', name='插件', exact=True)).to_be_visible()
             bundles = rpc(page, 'pluginManager/listBundles')
+            for name, package in [('mail', args.mail), ('elearning', args.elearning)]:
+                if package:
+                    bundle = next(row for row in bundles if row['name'] == PUBLIC_NAMES[name])
+                    assert bundle['enabled'] and not bundle.get('error'), bundle
+                    endpoint = 'alcorMail/state' if name == 'mail' else 'alcorSchool/elearningAccount'
+                    status = rpc(page, endpoint, {'request': {}})
+                    assert status['installed'] and not status['configured'] and not status['connected'], name
+                    if name == 'mail':
+                        assert status['accounts'] == []
             existing = rpc(page, 'workspace/create', request)
             assert not existing['created'] and existing['workspace']['workspaceId'] == created['workspace']['workspaceId']
-            expect(page.get_by_role('treeitem', name='shared-workspace', exact=True)).to_be_visible()
-            switch(page, 'Alcor', 'DeepSeek Harness')
-            expect(nav).to_have_count(0)
-            check_shared_settings(page, 'dsh', home)
-            page.get_by_role('navigation', name='全局面板').get_by_role('button', name='Aurabot', exact=True).click()
-            expect(page.get_by_role('heading', name='大肥鱼', exact=True)).to_be_visible()
-            page.screenshot(path=home / 'aurabot-dsh.png')
-            assert rpc(page, 'pluginManager/listBundles') == bundles
-            switch(page, 'DeepSeek Harness', 'Alcor')
+            expect(workspace.get_by_role('treeitem', name='shared-workspace', exact=True)).to_be_visible()
+            for enabled in (False, True):
+                result = rpc(page, 'pluginManager/setBundleEnabled', {'name': '@starpickerr/dsh-alcor-secretary', 'enabled': enabled})
+                assert result['application'] == 'applied', result
+                expect(nav).to_have_count(int(enabled))
+                expect(page.get_by_role('button', name='Aurabot', exact=True)).to_be_visible()
+                expect(workspace).to_be_visible()
+            assert bundle_state(rpc(page, 'pluginManager/listBundles')) == bundle_state(bundles)
         with desktop(pw, app, home, env, 'restart') as page:
-            expect(page.get_by_role('button', name='切换使用模式，当前 Alcor')).to_be_visible()
+            expect(page.get_by_role('navigation', name='Alcor 应用导航')).to_be_visible()
         select_bundle(False, secretary_position)
         with desktop(pw, app, home, env, 'disabled') as page:
             page.get_by_role('button', name='Aurabot', exact=True).click()
             expect(page.get_by_role('heading', name='大肥鱼', exact=True)).to_be_visible()
-            expect(page.get_by_role('button', name='切换使用模式', exact=False)).to_have_count(0)
+            expect(page.get_by_role('navigation', name='Alcor 应用导航')).to_have_count(0)
         select_bundle(True, secretary_position)
         with desktop(pw, app, home, env, 'restored') as page:
-            expect(page.get_by_role('button', name='切换使用模式，当前 Alcor')).to_be_visible()
+            expect(page.get_by_role('navigation', name='Alcor 应用导航')).to_be_visible()
             restored = rpc(page, 'pluginManager/listBundles')
             (home / 'catalogs.json').write_text(json.dumps([bundles, restored], ensure_ascii=False), encoding='utf8')
-            assert sorted(restored, key=lambda b: b['name']) == sorted(bundles, key=lambda b: b['name'])
+            assert bundle_state(restored) == bundle_state(bundles)
             expect(page.get_by_role('treeitem', name='shared-workspace', exact=True)).to_be_visible()
-        plugin_cli('remove', '@alcor/secretary')
+        plugin_cli('remove', '@starpickerr/dsh-alcor-secretary')
         with desktop(pw, app, home, env, 'removed') as page:
-            expect(page.get_by_role('button', name='切换使用模式', exact=False)).to_have_count(0)
+            expect(page.get_by_role('navigation', name='Alcor 应用导航')).to_have_count(0)
             expect(page.get_by_role('treeitem', name='shared-workspace', exact=True)).to_be_visible()
         plugin_cli('add', args.package.resolve(strict=True), '--ignore-scripts')
         with desktop(pw, app, home, env, 'reinstalled') as page:
             records = rpc(page, 'alcorOrganizer/business', {'request': {'domain': 'tasks', 'method': 'list_todos'}})
             assert any(row['id'] == task['id'] and row['title'] == task['title'] for row in records)
+            print('PASS native lifecycle, independent panels, restart and reinstated business data', flush=True)
+            check_current_window(page, home)
         if args.upgrade_app:
             config = profile / 'cordis.patch.yml'
             original = config.read_bytes()
             with desktop(pw, args.upgrade_app, home, env, 'official-upgrade') as page:
                 catalog = rpc(page, 'pluginManager/listBundles')
-                entry = next(b for b in catalog if b['name'] == '@alcor/secretary')
+                entry = next(b for b in catalog if b['name'] == '@starpickerr/dsh-alcor-secretary')
                 if args.expect_compatible_upgrade:
                     assert not entry.get('error'), entry
-                    expect(page.get_by_role('button', name='切换使用模式', exact=False)).to_be_visible()
+                    expect(page.get_by_role('navigation', name='Alcor 应用导航')).to_be_visible()
                     rows = rpc(page, 'alcorOrganizer/business', {'request': {'domain': 'tasks', 'method': 'list_todos'}})
                     assert any(row['id'] == task['id'] and row['title'] == task['title'] for row in rows)
                     expect(page.get_by_role('treeitem', name='shared-workspace', exact=True)).to_be_visible()
-                    if page.get_by_role('button', name='切换使用模式，当前 DeepSeek Harness', exact=True).count():
-                        switch(page, 'DeepSeek Harness', 'Alcor')
                     page.get_by_role('button', name='知识库', exact=True).click()
                     page.get_by_label('搜索知识库').fill('ALCOREDGE161')
                     expect(page.get_by_role('button', name='文档 ' + knowledge_filename, exact=True)).to_be_visible()
-                    page.locator('.alcor-sidebar-chat').click()
-                    page.get_by_role('button', name=re.compile(r'^(打开|收起)右侧边栏$')).wait_for()
-                    session = page.context.browser.new_browser_cdp_session()
-                    try:
-                        pid = next(row['id'] for row in session.send('SystemInfo.getProcessInfo')['processInfo']
-                                   if row['type'] == 'browser')
-                    finally:
-                        session.detach()
-                    check_window_interactions(page, pid, home/'home/Documents/deepseek-harness/default-workspace', home)
+                    check_current_window(page, home)
                 else:
                     assert entry['error']['code'] == 'incompatible-version'
-                    expect(page.get_by_role('button', name='切换使用模式', exact=False)).to_have_count(0)
+                    expect(page.get_by_role('navigation', name='Alcor 应用导航')).to_have_count(0)
                     page.get_by_role('button', name='插件', exact=True).click()
                     expect(page.get_by_role('heading', name='插件', exact=True)).to_be_visible()
                 assert rpc(page, 'agentPresets/list')['presets']
@@ -380,7 +428,7 @@ def main():
                 assert any(row['id'] == task['id'] and row['title'] == task['title'] for row in rows)
                 assert config.read_bytes() == original
             print('PASS official host upgrade and recovery: DSH available, task and profile configuration retained')
-    print('PASS shared official Windows desktop: top switch, AuraBot, workspace, catalog, restart, disable, reinstall and retention')
+    print('PASS shared official Windows desktop: app rail, AuraBot, workspace, catalog, restart, disable, reinstall and retention')
 
 
 if __name__ == '__main__':

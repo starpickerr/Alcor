@@ -30,7 +30,10 @@ class Provider(BaseHTTPRequestHandler):
         if "alcor_knowledge" in tools:
             if last["role"] == "tool":
                 result = json.loads(last["content"])
-                if "edges" in result:
+                if "removed" in result:
+                    assert result["removed"] is True, result
+                    delta = {"content": "已删除空文件夹。"}
+                elif "edges" in result:
                     names = {r["id"]: r["title"] for r in result["nodes"]}
                     assert any(names[e["source"]] == "复习提纲" and names[e["target"]] == "期末通知.png" for e in result["edges"]), result
                     delta = {"content": "复习提纲引用了期末通知。"}
@@ -38,7 +41,13 @@ class Provider(BaseHTTPRequestHandler):
                     assert any(row["title"] == "期末通知.png" for row in result["items"]), result
                     delta = {"content": "已找到考试范围原图。"}
             else:
-                action = {"action": "graph"} if "查图谱" in str(last["content"]) else {"action": "search", "query": "Chapter five"}
+                prompt = str(last["content"])
+                if "删除空文件夹" in prompt:
+                    action = {"action": "delete_empty_folder", "path": "对话清理测试"}
+                elif "查图谱" in prompt:
+                    action = {"action": "graph"}
+                else:
+                    action = {"action": "search", "query": "Chapter five"}
                 delta = {
                     "tool_calls": [
                         {
@@ -79,11 +88,112 @@ def check_graph_filter(scope):
     }"""), "The folder filter must leave enough height for the selected label"
 
 
+def check_markdown_reader(page):
+    directory = page.get_by_role("navigation", name="知识库目录")
+    reader = page.get_by_role("article", name="资料详情")
+    original = "# 中文 Markdown 标题\n\n**重点**\n\n```js\nconsole.log(1)\n```\n"
+    updated = "# 已保存标题\n\n**修改已持久化**\n"
+    name = "渲染复现.MD"
+    page.locator('input[type="file"]').set_input_files({
+        "name": name, "mimeType": "text/markdown", "buffer": original.encode(),
+    })
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name="保存", exact=True).click()
+    entry = directory.get_by_role("button", name=f"文档 {name}", exact=True)
+    search = page.get_by_label("搜索知识库")
+    search.fill("console")
+    entry.click()
+    expect(reader.get_by_role("heading", name="中文 Markdown 标题")).to_be_visible()
+    expect(reader.get_by_role("button", name="编辑", exact=True)).to_have_count(0)
+    expect(reader.locator("strong").filter(has_text="重点")).to_be_visible()
+    expect(reader.get_by_text("console.log(1)", exact=True)).to_be_visible()
+    source = reader.get_by_role("button", name="源码", exact=True)
+    preview = reader.get_by_role("button", name="预览", exact=True)
+    source.click()
+    editor = reader.get_by_role("textbox", name="Markdown 源码")
+    expect(editor).to_have_value(original)
+    expect(reader.locator(".alcor-knowledge-text")).to_have_count(0)
+    search.clear()
+    editor.fill(updated)
+    page.set_viewport_size({"width": 540, "height": 740})
+    page.get_by_role("button", name="返回目录", exact=True).click()
+    entry.click()
+    expect(preview).to_have_attribute("aria-pressed", "true")
+    source.click()
+    expect(editor).to_have_value(updated)
+    preview.click()
+    expect(reader.get_by_role("heading", name="中文 Markdown 标题")).to_be_visible()
+    expect(reader.get_by_role("heading", name="已保存标题")).to_have_count(0)
+    source.click()
+    expect(editor).to_have_value(updated)
+    reader.get_by_role("button", name="保存", exact=True).click()
+    preview.click()
+    expect(reader.get_by_role("heading", name="已保存标题")).to_be_visible()
+    page.get_by_role("button", name="返回目录", exact=True).click()
+    entry.click()
+    expect(reader.get_by_role("heading", name="已保存标题")).to_be_visible()
+    source.click()
+    expect(editor).to_have_value(updated)
+    preview.click()
+    page.set_viewport_size({"width": 1280, "height": 850})
+
+
+def check_markdown_note(page):
+    directory = page.get_by_role("navigation", name="知识库目录")
+    reader = page.get_by_role("article", name="资料详情")
+    old = "    MarkdownSourceOnly417\n\n# 原有笔记标题\n\n**已有格式**\n"
+    new = "# 已保存笔记标题\n\n**保存的内容**\n"
+    directory.get_by_role("group", name="目录操作", exact=True).get_by_role("button", name="新建文件", exact=True).click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_label("标题", exact=True).fill("Markdown 笔记验收")
+    dialog.get_by_label("笔记", exact=True).fill(old)
+    dialog.get_by_role("button", name="保存", exact=True).click()
+    entry = directory.get_by_role("button", name="笔记 Markdown 笔记验收", exact=True)
+    search = page.get_by_label("搜索知识库")
+    search.fill("MarkdownSourceOnly417")
+    entry.click()
+    expect(reader.get_by_role("heading", name="原有笔记标题")).to_be_visible()
+    expect(reader.locator("strong").filter(has_text="已有格式")).to_be_visible()
+    expect(reader.locator("pre").filter(has_text="MarkdownSourceOnly417")).to_be_visible()
+    expect(reader.get_by_role("button", name="编辑", exact=True)).to_have_count(0)
+    source = reader.get_by_role("button", name="源码", exact=True)
+    preview = reader.get_by_role("button", name="预览", exact=True)
+    source.click()
+    editor = reader.get_by_role("textbox", name="Markdown 源码")
+    expect(editor).to_have_value(old)
+    expect(editor).to_be_editable()
+    expect(reader.locator(".alcor-knowledge-text")).to_have_count(0)
+    search.clear()
+    editor.fill(new)
+    preview.click()
+    expect(reader.get_by_role("heading", name="原有笔记标题")).to_be_visible()
+    source.click()
+    expect(editor).to_have_value(new)
+    reader.get_by_role("button", name="保存", exact=True).click()
+    expect(reader.get_by_role("heading", name="已保存笔记标题")).to_be_visible()
+    with page.expect_download() as download:
+        reader.get_by_role("link", name="下载 .md", exact=True).click()
+    assert download.value.suggested_filename == "Markdown 笔记验收.md"
+    assert Path(download.value.path()).read_text(encoding="utf-8") == new
+    page.set_viewport_size({"width": 540, "height": 740})
+    page.get_by_role("button", name="返回目录", exact=True).click()
+    entry.click()
+    expect(reader.get_by_role("heading", name="已保存笔记标题")).to_be_visible()
+    source.click()
+    expect(editor).to_have_value(new)
+    reader.get_by_role("button", name="删除资料", exact=True).click()
+    dialog.get_by_role("button", name="永久删除", exact=True).click()
+    expect(entry).to_have_count(0)
+    page.set_viewport_size({"width": 1280, "height": 850})
+
+
 def check(page, docs):
     open_secretary(page)
     page.get_by_role("group", name="应用", exact=True).get_by_role("button", name="知识库").click()
     expect(page.get_by_role("heading", name="选择资料")).to_be_visible()
     expect(page.get_by_label("收藏范围")).to_have_count(0)
+    check_markdown_note(page)
+    check_markdown_reader(page)
     add = page.get_by_role("button", name="导入文件", exact=True)
     dialog = page.get_by_role("dialog")
     reader = page.get_by_role("article", name="资料详情")
@@ -139,12 +249,14 @@ def check(page, docs):
     expect(location.locator("svg")).to_have_count(2)
     entry.click(button="right")
     expect(page.get_by_role("menuitem", name="移动到…", exact=True)).to_have_count(0)
-    entry.drag_to(directory.get_by_role("button", name="课程", exact=True))
+    page.keyboard.press("Escape")
+    row_icon = {"x": 16, "y": 14}
+    entry.drag_to(directory.get_by_role("button", name="课程", exact=True), source_position=row_icon, target_position=row_icon)
     expect(page.get_by_role("status").get_by_text("已移到 课程", exact=True)).to_be_visible()
     expect(location.get_by_text("课程", exact=True)).to_be_visible()
     expect(location.get_by_text("数据结构", exact=True)).to_have_count(0)
     expect(location.locator("svg")).to_have_count(1)
-    entry.drag_to(directory.get_by_role("button", name="数据结构", exact=True))
+    entry.drag_to(directory.get_by_role("button", name="数据结构", exact=True), source_position=row_icon, target_position=row_icon)
     expect(page.get_by_role("status").filter(has_text="已移到 课程 / 数据结构")).to_be_visible()
     expect(location.get_by_text("数据结构", exact=True)).to_be_visible()
     assert directory.bounding_box()["x"] < reader.bounding_box()["x"]
@@ -163,6 +275,15 @@ def check(page, docs):
     blank = directory.get_by_role("button", name="笔记 空白文件", exact=True)
     blank.focus()
     page.keyboard.press("Tab")
+    rename_blank = directory.get_by_role("button", name="重命名文件：空白文件", exact=True)
+    expect(rename_blank).to_be_focused()
+    rename_blank.press("Enter")
+    expect(dialog.get_by_label("文件名称")).to_have_value("空白文件")
+    expect(dialog.get_by_role("button", name="保存", exact=True)).to_be_disabled()
+    dialog.get_by_label("文件名称").press("Escape")
+    expect(dialog).not_to_be_visible()
+    rename_blank.focus()
+    page.keyboard.press("Tab")
     delete_blank = directory.get_by_role("button", name="删除文件：空白文件", exact=True)
     expect(delete_blank).to_be_focused()
     delete_blank.press("Enter")
@@ -176,9 +297,28 @@ def check(page, docs):
     dialog.get_by_label("标题", exact=True).fill("待删除资料")
     dialog.get_by_role("button", name="保存", exact=True).click()
     disposable = directory.get_by_role("button", name="笔记 待删除资料", exact=True)
+    disposable.click()
+    directory.get_by_role("button", name="重命名文件：待删除资料").click()
+    dialog.get_by_label("文件名称").fill("新资料名称")
+    page.screenshot(path=str(desktop.ARTIFACTS / "knowledge-rename.png"), animations="disabled")
+    dialog.get_by_role("button", name="保存", exact=True).click()
+    disposable = directory.get_by_role("button", name="笔记 新资料名称", exact=True)
     expect(disposable).to_be_visible()
+    expect(reader.get_by_role("heading", name="新资料名称")).to_be_visible()
     test_folder.hover()
-    delete_folder = directory.get_by_role("button", name="删除文件夹：测试文件夹", exact=True)
+    directory.get_by_role("button", name="重命名文件夹：测试文件夹").click()
+    dialog.get_by_label("文件夹名称").fill("课程")
+    dialog.get_by_role("button", name="保存", exact=True).click()
+    expect(dialog.get_by_role("alert")).to_contain_text("同名文件夹")
+    dialog.get_by_label("文件夹名称").fill("更名目录")
+    dialog.get_by_label("文件夹名称").press("Enter")
+    test_folder = directory.get_by_role("button", name="更名目录", exact=True)
+    expect(test_folder).to_have_attribute("aria-expanded", "true")
+    expect(disposable).to_be_visible()
+    expect(location).to_contain_text("更名目录")
+    expect(location).to_contain_text("临时子目录")
+    test_folder.hover()
+    delete_folder = directory.get_by_role("button", name="删除文件夹：更名目录", exact=True)
     delete_folder.click()
     expect(dialog).to_contain_text("1 份资料和 1 个子文件夹")
     dialog.get_by_role("button", name="取消", exact=True).click()
@@ -383,7 +523,7 @@ def check(page, docs):
     node.press("Space")
     inspector.get_by_role("button", name="打开资料", exact=True).click()
     expect(reading.get_by_role("region", name="引用了")).to_contain_text("期末通知.png")
-    reading.locator(".alcor-knowledge-text").get_by_role("button", name="教学大纲").click()
+    reading.locator(".alcor-markdown-preview").get_by_role("link", name="教学大纲").click()
     expect(reading.get_by_role("region", name="被引用")).to_contain_text("复习提纲")
     reading.get_by_role("button", name="返回上一份资料").click()
     expect(reading.get_by_role("region", name="引用了")).to_be_visible()
@@ -488,7 +628,21 @@ def check(page, docs):
     page.get_by_role("button", name="返回目录", exact=True).click()
     expect(page.get_by_label("搜索知识库")).to_be_in_viewport()
     expect(add).to_be_in_viewport()
+    directory.get_by_role("button", name="文档 学期记录.txt").hover()
+    directory.get_by_role("button", name="重命名文件：学期记录.txt").click()
+    expect(dialog.get_by_label("文件名称")).to_have_value("学期记录.txt")
+    dialog.get_by_label("文件名称").fill("学期总结.txt")
+    expect(dialog.get_by_role("button", name="保存")).to_be_in_viewport()
+    page.screenshot(path=str(desktop.ARTIFACTS / "knowledge-rename-narrow.png"), animations="disabled")
+    dialog.get_by_role("button", name="保存", exact=True).click()
+    expect(directory.get_by_role("button", name="文档 学期总结.txt")).to_be_in_viewport()
     page.set_viewport_size({"width": 1280, "height": 850})
+    folder_tools.get_by_role("button", name="新建文件夹", exact=True).click()
+    dialog.get_by_label("保存位置").select_option("")
+    dialog.get_by_label("文件夹名称").fill("对话清理测试")
+    dialog.get_by_role("button", name="新建", exact=True).click()
+    empty_folder = directory.get_by_role("button", name="对话清理测试", exact=True)
+    expect(empty_folder).to_be_visible()
     page.locator(".alcor-sidebar-chat").click()
     composer = page.locator('[data-composer-input][contenteditable="true"]')
     composer.fill("从知识库给我找出考试范围的原图。")
@@ -501,6 +655,12 @@ def check(page, docs):
     composer.fill("查图谱，复习提纲引用了哪张通知？")
     composer.press("Enter")
     expect(page.get_by_text("复习提纲引用了期末通知。", exact=True)).to_be_visible(timeout=60000)
+    composer.fill("删除空文件夹「对话清理测试」。")
+    composer.press("Enter")
+    expect(page.get_by_text("已删除空文件夹。", exact=True)).to_be_visible(timeout=60000)
+    page.get_by_role("group", name="应用", exact=True).get_by_role("button", name="知识库").click()
+    expect(directory.get_by_role("button", name="课程", exact=True)).to_be_visible()
+    expect(empty_folder).to_have_count(0)
 
 
 if __name__ == "__main__":
@@ -521,7 +681,7 @@ if __name__ == "__main__":
                 check(page, docs)
                 assert not errors, errors
             print(
-                "PASS: split reader, directory actions, drag and undo, recursive deletion, OCR, original download, graph, references and narrow layout"
+                "PASS: split reader, file and folder rename, drag and undo, recursive deletion, OCR, original download, graph, references, narrow layout and chat empty-folder deletion"
             )
     finally:
         server.shutdown()

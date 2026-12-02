@@ -4,7 +4,7 @@
 
 将 `alcor-bear-animation/`、`alcor-bear-config.json`、`alcor-bear-manifest.json` 放到 AuraBot 数据目录的 `modules-data/pet/packs/`，在上游桌宠中选择 `alcor-bear`。从「系统 → Aurabot」安装 pet 社区模块并启动桌宠；右键小熊选择「打开对话框」聊天。启用、关闭、聊天和物理效果均由上游模块管理。
 
-源矢量为本仓库 `packages/alcor-secretary/src/assets/alcor-mascot.svg`；着色版本为本目录 `alcor-bear.svg`。没有复制上游默认鲸鱼素材。上游 pet 代码保持原样，来源为 `aureth-labs/dsh-aurabot-qq-mods`，模块版本 1.0.18，提交 `750f18a03b8904e9d836944ea0b6ad9419b0845c`，代码许可证 MIT。形象素材沿用本项目许可。
+源矢量为本仓库 `packages/dsh-alcor-secretary/src/assets/alcor-mascot.svg`；着色版本为本目录 `alcor-bear.svg`。没有复制上游默认鲸鱼素材。上游 pet 代码保持原样，来源为 `aureth-labs/dsh-aurabot-qq-mods`，模块版本 1.0.18，提交 `750f18a03b8904e9d836944ea0b6ad9419b0845c`，代码许可证 MIT。形象素材沿用本项目许可。
 
 重建需要 Python（Pillow、Playwright Chromium）及支持 libvpx-vp9 的 FFmpeg：
 

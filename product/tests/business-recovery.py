@@ -9,7 +9,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'packages/alcor-secretary'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'packages/dsh-alcor-secretary'))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '../dsh-apple-sync/python'))
 
 from business.worker import Business
@@ -184,9 +184,9 @@ class Recovery(unittest.TestCase):
                 self.assertEqual(result['deleted_categories'], 1)
                 with self.assertRaises(KeyError):
                     service.get_category(local['id'])
-                archives = [row for row in service.list_apple_inbound_recoveries()
-                            if row['entity'] == 'category' and row['target_id'] == local['id']]
-                self.assertEqual(len(archives), 1)
+                with service._connect() as db:
+                    count = db.execute("SELECT COUNT(*) FROM apple_inbound_recovery WHERE entity='category' AND target_id=?", (local['id'],)).fetchone()[0]
+                self.assertEqual(count, 1)
                 service.create_category({'name': 'Delete locally'})
                 sync.sync()
                 local = next(row for row in service.categories() if row['name'] == 'Delete locally')

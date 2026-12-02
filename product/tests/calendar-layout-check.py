@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from playwright.sync_api import expect,sync_playwright
 import official_desktop_check as desktop
 from web_check import open_secretary
-sys.path.insert(0,str(desktop.ROOT/'packages/alcor-secretary'))
+sys.path.insert(0,str(desktop.ROOT/'packages/dsh-alcor-secretary'))
 from business.worker import Business
 
 

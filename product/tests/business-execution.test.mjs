@@ -1,15 +1,15 @@
-import { discoverBriefingSources } from '../../packages/alcor-organizer/src/briefing-sources.js'
+import { discoverBriefingSources } from '../../packages/dsh-alcor-organizer/src/briefing-sources.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
-import { ReminderDelivery } from '../../packages/alcor-organizer/src/reminders.js'
-import { BriefingGenerator } from '../../packages/alcor-organizer/src/briefing.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
+import { ReminderDelivery } from '../../packages/dsh-alcor-organizer/src/reminders.js'
+import { BriefingGenerator } from '../../packages/dsh-alcor-organizer/src/briefing.js'
 import { assertObjectJsonSchema } from '@deepseek-ai/dsh-tools'
-import { buildBriefing } from '../../packages/alcor-organizer/src/records.js'
+import { buildBriefing } from '../../packages/dsh-alcor-organizer/src/records.js'
 
 class TestBriefingGenerator extends BriefingGenerator {
   constructor(ctx, worker) {
@@ -40,7 +40,7 @@ class TestBriefingGenerator extends BriefingGenerator {
 
 async function fixture(context) {
   const directory = await mkdtemp(join(tmpdir(), 'stella-business-execution-'))
-  const options = { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) }
+  const options = { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) }
   const worker = new BusinessWorker(directory, options)
   context.after(async () => { await worker.close(); await rm(directory, { recursive: true, force: true }) })
   const invoke = (domain, method, args = {}) => worker.call('invoke', { domain, method, arguments: args })
@@ -152,10 +152,11 @@ test('model briefings collect MCP pages, validate complete decisions, save avail
   assert.equal(same.id, first.id)
   assert.equal(same.business.snapshot.briefing.status, 'partial')
   assert.equal(modelCalls, 1)
-  const inputStamp = new Date().toISOString()
-  const invalid = await worker.call('generated_briefing', { record, request_id: randomUUID(), sources: [{ source: 'test', items: [{ source_id: 'bad', title: 'Bad', occurred_at: inputStamp }], cursors: {} }], submissions: [] })
+  // Put the new item strictly after the saved cursor, independent of the OS clock resolution.
+  const inputStamp = new Date(Date.parse(pages.at(-1).until) + 1000).toISOString()
+  const invalid = await worker.call('generated_briefing', { record, run_at: inputStamp, request_id: randomUUID(), sources: [{ source: 'test', items: [{ source_id: 'bad', title: 'Bad', occurred_at: inputStamp }], cursors: {} }], submissions: [] })
   assert(invalid.model)
-  await assert.rejects(worker.call('generated_briefing', { record, request_id: randomUUID(), sources: [{ source: 'test', items: [{ source_id: 'bad', title: 'Bad', occurred_at: inputStamp }], cursors: {} }], submissions: [{ decisions: [] }] }), /不能遗漏/)
+  await assert.rejects(worker.call('generated_briefing', { record, run_at: inputStamp, request_id: randomUUID(), sources: [{ source: 'test', items: [{ source_id: 'bad', title: 'Bad', occurred_at: inputStamp }], cursors: {} }], submissions: [{ decisions: [] }] }), /不能遗漏/)
 })
 
 

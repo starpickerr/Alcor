@@ -11,7 +11,7 @@ from fresh_profile_fixture import fresh_test_home, initialize_fresh
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = json.loads((ROOT.parent / 'dsh-fudan-elearning/plugin/package.json').read_text())['version']
-PACK = Path(os.environ.get('ALCOR_ELEARNING_REVIEW_PACK', str(ROOT / '.local/artifacts' / f'alcor-elearning-{VERSION}.tgz')))
+PACK = Path(os.environ.get('ALCOR_ELEARNING_REVIEW_PACK', str(ROOT / '.local/artifacts' / f'starpickerr-dsh-fudan-elearning-{VERSION}.tgz')))
 NAMES = {'mcp__elearning__' + name for name in ('list_courses', 'fetch', 'list_files', 'download_file', 'get_assignment', 'submit_assignment')}
 
 
@@ -63,11 +63,11 @@ export function apply(ctx) {
             page.get_by_role('button', name=re.compile(r'^(Plugins|插件)$')).click()
             page.get_by_text('dsh-fudan-elearning', exact=True).click()
             expect(page.get_by_label('学工号', exact=True)).to_have_value('synthetic-transfer-user')
-            desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': '@alcor/elearning', 'enabled': False})
+            desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': '@starpickerr/dsh-fudan-elearning', 'enabled': False})
             assert not errors, errors
         with desktop.desktop(playwright, home, 'school-disabled') as (page, errors):
             inventory(page, observed, set())
-            desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': '@alcor/elearning', 'enabled': True})
+            desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': '@starpickerr/dsh-fudan-elearning', 'enabled': True})
             assert not errors, errors
         with desktop.desktop(playwright, home, 'school-restored') as (page, errors):
             inventory(page, observed, NAMES)
@@ -77,8 +77,8 @@ export function apply(ctx) {
             assert not state['connected'] and not state['configured']
             inventory(page, observed, set())
             assert not errors, errors
-        desktop.native_cli(home, 'school-uninstall', 'remove', '@alcor/elearning')
-        assert '@alcor/elearning' not in json.loads((profile / 'package.json').read_text()).get('dependencies', {})
+        desktop.native_cli(home, 'school-uninstall', 'remove', '@starpickerr/dsh-fudan-elearning')
+        assert '@starpickerr/dsh-fudan-elearning' not in json.loads((profile / 'package.json').read_text()).get('dependencies', {})
     print('PASS: official Desktop installs the school bundle, discovers six real frozen tools, preserves credentials over restart, disables, revokes and uninstalls; no real school calls')
 
 

@@ -15,15 +15,15 @@ import Tools from '@deepseek-ai/dsh-tools'
 import Approval from '@deepseek-ai/dsh-user-approval'
 import * as Native from '@deepseek-ai/dsh-tool-executor-native'
 import * as Ptc from '@deepseek-ai/dsh-tool-executor-ptc'
-import { apply } from '../../packages/alcor-secretary/src/tools.js'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
+import { apply } from '../../packages/dsh-alcor-secretary/src/tools.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
 
 for (const mode of ['native', 'ptc']) test(`${mode}: secretary registered tool uses current user turn, native approval and real owner`, async t => {
   const root = await mkdtemp(join(tmpdir(), 'alcor-local-runtime-')), output = await mkdtemp(join(process.cwd(), '.alcor-local-runtime-'))
-  const worker = new BusinessWorker(root, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) }), ctx = new Context()
+  const worker = new BusinessWorker(root, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) }), ctx = new Context()
   t.after(async () => { await ctx.fiber.dispose(); await worker.close(); await rm(root, { recursive: true, force: true }); await rm(output, { recursive: true, force: true }) })
   const file = join(output, 'organizer.mjs')
-  await build({ entryPoints: ['packages/alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
+  await build({ entryPoints: ['packages/dsh-alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
   const Organizer = (await import(pathToFileURL(file).href)).default, organizer = Object.create(Organizer.prototype)
   organizer.active = true; organizer.queue = Promise.resolve(); organizer.businessWorker = worker
   organizer.ctx = { get: () => undefined }; organizer.deleteAuthorizers = new WeakMap()

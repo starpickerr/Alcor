@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {guardSource} from '../../packages/alcor-plugin-info/src/host-policy.js'
-import {sessionMode} from '../../packages/alcor-plugin-info/src/assignments.js'
-import {readBriefingSourcePage} from '../../packages/alcor-organizer/src/briefing-sources.js'
+import {guardSource} from '../../packages/dsh-alcor-plugin-information/src/host-policy.js'
+import {sessionMode} from '../../packages/dsh-alcor-plugin-information/src/assignments.js'
+import {readBriefingSourcePage} from '../../packages/dsh-alcor-organizer/src/briefing-sources.js'
 
 test('an existing session loses source execution immediately and regains its catalogue at the next step',()=>{
   let value='both', guard

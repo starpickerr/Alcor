@@ -22,7 +22,7 @@ def main():
     args = parser.parse_args()
     if not args.ffmpeg:
         parser.error('Provide an FFmpeg executable with libvpx-vp9 support using --ffmpeg')
-    original = (ROOT / 'packages/alcor-secretary/src/assets/alcor-mascot.svg').read_text()
+    original = (ROOT / 'packages/dsh-alcor-secretary/src/assets/alcor-mascot.svg').read_text()
     outline = re.search(r' d="([^"]+)"', original).group(1)
     outer = outline.split('Z', 1)[0] + 'Z'
     scarf = re.search(r'M301\.0 377\.1.*?Z', outline).group(0)

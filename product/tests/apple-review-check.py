@@ -21,9 +21,9 @@ def main():
         (profile/'package.json').write_text(json.dumps({'name':'apple-review','private':True,'dsh':{'profile':{'bundles':['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app']}}}))
         (profile/'cordis.patch.yml').write_text(f'- id: workspace-controller\n  config:\n    documentsDirectory: {home / "documents"}\n')
         apple_version=json.loads((desktop.ROOT/'../dsh-apple-sync/package.json').read_text())['version']
-        pack=Path(os.environ.get('STELLA_APPLE_REVIEW_PACK',str(desktop.ROOT/f'.local/artifacts/alcor-apple-sync-{apple_version}.tgz')))
+        pack=Path(os.environ.get('STELLA_APPLE_REVIEW_PACK',str(desktop.ROOT/f'.local/artifacts/starpickerr-dsh-apple-sync-{apple_version}.tgz')))
         desktop.native_cli(home,'review-install','add',str(desktop.PACK),str(pack),'--ignore-scripts')
-        worker=profile/'node_modules/@alcor/apple-sync/python/worker.py'
+        worker=profile/'node_modules/@starpickerr/dsh-apple-sync/python/worker.py'
         worker.unlink()
         worker.write_text((Path(__file__).parent/'fixtures/apple-review-worker.py').read_text())
         state_file=worker.parent/'review-state.json'
@@ -39,7 +39,7 @@ def main():
             page.set_viewport_size({'width':1440,'height':1100})
             open_secretary(page)
             page.get_by_role('button',name='Plugins',exact=True).or_(page.get_by_role('button',name='插件',exact=True)).click()
-            page.get_by_text('@alcor/apple-sync',exact=True).click()
+            page.get_by_text('@starpickerr/dsh-apple-sync',exact=True).click()
             settings=page.locator('.apple-sync-settings');expect(settings).to_be_visible()
             calendar=page.get_by_role('region',name='Apple 日历',exact=True);reminders=page.get_by_role('region',name='Apple 提醒事项',exact=True)
             expect(calendar.get_by_text('每周项目回顾',exact=True)).to_be_visible()

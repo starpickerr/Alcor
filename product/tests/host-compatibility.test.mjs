@@ -16,7 +16,7 @@ for (const name of ['alcor-extension', 'alcor-launcher', 'alcor-secretary', 'alc
 }
 
 test('shared secretary and organizer name the verified rc.2 release explicitly', async () => {
-  for (const name of ['alcor-secretary','alcor-organizer']) {
+  for (const name of ['dsh-alcor-secretary','dsh-alcor-organizer']) {
     const manifest=JSON.parse(await readFile(new URL(`../../packages/${name}/package.json`,import.meta.url)))
     assert(manifest.engines.dsh.split(' || ').includes('0.2.2-rc.2'))
     assert(!/[~^*><]/.test(manifest.engines.dsh))

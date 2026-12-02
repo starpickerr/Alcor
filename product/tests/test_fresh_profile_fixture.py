@@ -19,7 +19,7 @@ class FreshFixtureTest(unittest.TestCase):
                 'credentials': dict.fromkeys(('elearning', 'email'), 'absent'), 'schedule': {'mapped': 0}})
             self.assertEqual((profile / 'alcor/.migration.json').stat().st_mode & 0o777, 0o600)
             root = Path(__file__).resolve().parents[2]
-            check = """import { assertProfileMigrated } from './packages/alcor-organizer/src/profile-migration.js';
+            check = """import { assertProfileMigrated } from './packages/dsh-alcor-organizer/src/profile-migration.js';
               assertProfileMigrated({ get: () => ({ dir: process.argv[1], home: process.argv[2], startedBundles: [] }) });"""
             subprocess.run(['node', '--input-type=module', '-e', check, str(profile), str(dsh)], cwd=root, check=True)
             with self.assertRaises(ValueError): initialize_fresh(home, dsh, profile)

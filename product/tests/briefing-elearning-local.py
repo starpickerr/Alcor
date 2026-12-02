@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'packages/alcor-secretary'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'packages/dsh-alcor-secretary'))
 from business.briefing.domain.generator import NeedModel
 from business.briefing.domain.models import FilterRule, SourceItem, EmailMessage
 from business.briefing.domain.routing import ASSIGNMENT_ONLY_RULE, routed_draft, validate_policy

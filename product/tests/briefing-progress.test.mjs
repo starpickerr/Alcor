@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { briefingRunning, briefingProgressVisible } from '../../packages/alcor-secretary/src/briefing-progress.js'
+import { briefingRunning, briefingProgressVisible } from '../../packages/dsh-alcor-secretary/src/briefing-progress.js'
 
 test('only active and recoverable briefing states occupy progress space', () => {
   for (const phase of ['starting', 'collecting', 'model', 'failed', 'cancelled', 'interrupted']) {

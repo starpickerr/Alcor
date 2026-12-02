@@ -13,13 +13,11 @@ with fresh_test_home('alcor-runtime-logs-') as temp, sync_playwright() as pw:
         pass
     d.native_cli(home, 'logs-install', 'add', str(d.PACK), '--ignore-scripts')
     with d.desktop(pw, home, 'logs') as (page, errors):
-        page.get_by_role('button', name='切换使用模式，当前 DeepSeek Harness').click()
-        page.get_by_role('menuitem', name='Alcor', exact=True).click()
-        system = page.get_by_role('group', name='系统', exact=True)
-        system.get_by_role('button', name='日志', exact=True).click()
-        expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible()
+        rail = page.get_by_role('navigation', name='Alcor 应用导航')
+        expect(rail.get_by_role('button', name='日志', exact=True)).to_have_count(0)
+        dialog = d.open_diagnostics(page)
+        heading = dialog.get_by_role('heading', name='故障诊断', exact=True)
         records = page.get_by_role('list', name='日志记录', exact=True)
-        expect(records.locator('summary').filter(has_text='Alcor 日志采集已启动。')).to_be_visible()
         refresh = page.get_by_role('button', name='刷新', exact=True)
         expect(refresh).to_have_count(1)
         expect(refresh.locator('svg')).to_have_count(1)
@@ -28,6 +26,10 @@ with fresh_test_home('alcor-runtime-logs-') as temp, sync_playwright() as pw:
         source_filter = header.get_by_label('来源', exact=True)
         time_filter = header.get_by_label('时间', exact=True)
         category = header.get_by_role('combobox', name='类别', exact=True)
+        expect(category).to_have_value('diagnostic')
+        expect(records.locator('summary').filter(has_text='Alcor 日志采集已启动。')).to_have_count(0)
+        category.select_option('normal')
+        expect(records.locator('summary').filter(has_text='Alcor 日志采集已启动。')).to_be_visible()
         expect(header.get_by_role('combobox')).to_have_count(3)
         expect(header.get_by_text('耗时', exact=True)).to_have_count(0)
         for source in ['Alcor：事务', 'Alcor：日程', 'Alcor：简报', 'Alcor：账单', 'Alcor：自动化', 'Apple 同步', 'eLearning', '邮件']:
@@ -42,7 +44,7 @@ with fresh_test_home('alcor-runtime-logs-') as temp, sync_playwright() as pw:
         recent.click()
         expect(records.locator('dl').get_by_text('耗时', exact=True)).to_be_visible()
         expect(records.locator('dl')).to_contain_text(re.compile(r'\d+ ms'))
-        expect(category.locator('option')).to_have_count(6)
+        expect(category.locator('option')).to_have_count(7)
         expect(category.get_by_role('option', name='错误', exact=True)).to_have_count(0)
         expect(category.get_by_role('option', name='调试', exact=True)).to_have_count(0)
         category.select_option('normal')
@@ -88,7 +90,7 @@ with fresh_test_home('alcor-runtime-logs-') as temp, sync_playwright() as pw:
         reset.click()
         expect(reset).to_have_count(0)
         expect(search).to_have_value('')
-        expect(category).to_have_value('normal')
+        expect(category).to_have_value('diagnostic')
         expect(time_filter).to_have_value('all')
         expect(source_filter).to_have_value('')
         expect(records).to_be_visible()
@@ -103,8 +105,9 @@ with fresh_test_home('alcor-runtime-logs-') as temp, sync_playwright() as pw:
               await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame);
               await Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => {})));
             }''')
-            page.locator('.alcor-logs').evaluate('element => { element.scrollTop = 0 }')
-            expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible()
+            heading.scroll_into_view_if_needed()
+            expect(heading).to_be_in_viewport()
+            expect(dialog.get_by_role('button', name='故障诊断', exact=True)).to_be_in_viewport(ratio=1)
             expect(time_filter).to_be_visible()
             expect(source_filter).to_be_visible()
             for control, selector in [(category, '.alcor-log-category'), (source_filter, '.alcor-log-source'), (time_filter, 'time')]:
@@ -115,12 +118,10 @@ with fresh_test_home('alcor-runtime-logs-') as temp, sync_playwright() as pw:
                     assert control_box['width'] <= cell_box['width'] + 1, (width, control_box, cell_box)
                 else:
                     assert control_box['width'] < 75, (width, control_box)
-            assert page.locator('.alcor-logs').evaluate('e => e.scrollWidth <= e.clientWidth'), width
-            leading = page.locator('[data-shell-leading]')
-            if leading.is_visible():
-                a, b = leading.bounding_box(), page.get_by_role('heading', name='运行日志', exact=True).bounding_box()
-                assert a['y'] + a['height'] <= b['y'] or a['x'] + a['width'] <= b['x'], (a, b)
+            assert page.locator('.alcor-logs, .alcor-log-results').evaluate_all(
+                'elements => elements.every(e => e.scrollWidth <= e.clientWidth)'), width
             category.select_option('failure')
+            expect(records.locator('summary').filter(has_text='tasks.get_todo')).to_be_visible()
             expect(reset).to_be_visible()
             reset_box = reset.bounding_box()
             source_box = source_filter.bounding_box()
@@ -128,16 +129,14 @@ with fresh_test_home('alcor-runtime-logs-') as temp, sync_playwright() as pw:
             assert abs(reset_box['y'] + reset_box['height']/2 - source_box['y'] - source_box['height']/2) < 2, width
             page.screenshot(path=str(d.ARTIFACTS / f'runtime-logs-{width}.png'), scale='css')
             reset.click()
-            expect(category).to_have_value('normal')
+            expect(category).to_have_value('diagnostic')
         page.set_viewport_size({'width': 1280, 'height': 900})
-        page.get_by_role('button', name='切换使用模式，当前 Alcor').click()
-        page.get_by_role('menuitem', name='DeepSeek Harness', exact=True).click()
-        page.get_by_role('button', name='切换使用模式，当前 DeepSeek Harness').click()
-        page.get_by_role('menuitem', name='Alcor', exact=True).click()
-        expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible()
+        dialog.get_by_role('button', name=re.compile(r'^(Close|关闭)$')).click()
+        page.get_by_role('button', name=re.compile('^(插件|Plugins)$')).click()
+        d.open_diagnostics(page)
         assert not errors, errors
     with d.desktop(pw, home, 'logs-restart') as (page, errors):
-        expect(page.get_by_role('heading', name='运行日志', exact=True)).to_be_visible(timeout=30000)
+        d.open_diagnostics(page)
         page.get_by_role('searchbox', name='搜索', exact=True).fill('worker_operation_failed')
         expect(page.get_by_role('list', name='日志记录').locator('summary').filter(has_text='tasks.get_todo')).to_be_visible()
         assert not errors, errors

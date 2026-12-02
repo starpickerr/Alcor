@@ -5,15 +5,15 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
-import { automationMethods } from '../../packages/alcor-organizer/src/page-tools.js'
-import { classifyActor, classifyCapability } from '../../packages/alcor-secretary/src/security-policy.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
+import { automationMethods } from '../../packages/dsh-alcor-organizer/src/page-tools.js'
+import { classifyActor, classifyCapability } from '../../packages/dsh-alcor-secretary/src/security-policy.js'
 
 const business = (domain, method, args = {}) => classifyCapability('alcor_business', { domain, method, arguments: args }).kind
 
 test('every actual business catalog method is classified, and new operations fail closed', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'alcor-policy-catalog-'))
-  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   t.after(async () => { await worker.close(); await rm(directory, { recursive: true, force: true }) })
   for (const domain of ['tasks', 'calendar', 'bills', 'briefing']) {
     const methods = await worker.call('invoke', { domain, method: 'catalog', arguments: {} })
@@ -51,7 +51,7 @@ test('actor classification needs host-supplied source, rejects mixed and unknown
 
 test('billing owner rejects a stale deletion snapshot inside its transaction', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'alcor-policy-bill-'))
-  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   t.after(async () => { await worker.close(); await rm(directory, { recursive: true, force: true }) })
   const call = (method, args, request_id) => worker.call('invoke', { domain: 'bills', method, arguments: args, request_id })
   const entry = await call('create_ledger', { name: 'Synthetic item', amount_minor: 123, currency: 'CNY', entry_type: 'expense', occurred_at: '2026-11-06T09:00:00+08:00', category: 'Test' }, 'create-test')
@@ -71,7 +71,7 @@ test('local todo deletion snapshot is compared in the owner write transaction', 
 from contextlib import closing
 import sqlite3, sys, tempfile, threading
 from pathlib import Path
-sys.path.insert(0, 'packages/alcor-secretary')
+sys.path.insert(0, 'packages/dsh-alcor-secretary')
 from business.tasks.domain.service import TodoService
 with tempfile.TemporaryDirectory(prefix='alcor-security-todo-') as root:
     path = Path(root) / 'todos.sqlite3'
@@ -125,7 +125,7 @@ test('local nonrecurring calendar deletion rechecks target and category binding 
   execFileSync(testPython, ['-B', '-c', `
 import sys, tempfile
 from pathlib import Path
-sys.path.insert(0, 'packages/alcor-secretary')
+sys.path.insert(0, 'packages/dsh-alcor-secretary')
 from business.calendar.domain.service import CalendarService
 with tempfile.TemporaryDirectory(prefix='alcor-security-calendar-') as root:
     svc = CalendarService(Path(root) / 'calendar.sqlite3')
@@ -159,7 +159,7 @@ test('billing owner checks receipt and current target in the same write transact
   execFileSync(testPython, ['-B', '-c', `
 import tempfile, sys
 from pathlib import Path
-sys.path.insert(0, 'packages/alcor-secretary')
+sys.path.insert(0, 'packages/dsh-alcor-secretary')
 from business.bills.domain.store import BillStore
 from business.bills.domain.service import BillsService
 with tempfile.TemporaryDirectory(prefix='alcor-receipt-owner-') as root:

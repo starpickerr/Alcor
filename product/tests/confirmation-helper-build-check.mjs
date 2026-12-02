@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 
 assert.equal(process.platform, 'darwin', 'Run native confirmation acceptance on macOS')
 const root = fileURLToPath(new URL('../../', import.meta.url))
-const native = resolve(root, 'packages/alcor-secretary/native')
+const native = resolve(root, 'packages/dsh-alcor-secretary/native')
 const helper = resolve(native, 'AlcorConfirm')
 const legacy = resolve(native, 'Alcor Confirm.app')
 
@@ -24,7 +24,7 @@ for (let run = 1; run <= 2; run++) {
 mkdirSync(legacy)
 writeFileSync(resolve(legacy, 'legacy.txt'), 'stale generated helper fixture')
 try {
-  const [pack] = JSON.parse(execFileSync('npm', ['pack', '--workspace', '@alcor/secretary', '--dry-run', '--ignore-scripts', '--json'], { cwd: root, encoding: 'utf8', timeout: 180000 }))
+  const [pack] = JSON.parse(execFileSync('npm', ['pack', '--workspace', '@starpickerr/dsh-alcor-secretary', '--dry-run', '--ignore-scripts', '--json'], { cwd: root, encoding: 'utf8', timeout: 180000 }))
   assert(pack.files.some(file => file.path === 'native/AlcorConfirm' && (file.mode & 0o111)), 'Package omits the executable')
   assert(!pack.files.some(file => file.path.includes('Alcor Confirm.app')), 'Package includes the legacy app bundle')
 } finally { rmSync(legacy, { recursive: true, force: true }) }

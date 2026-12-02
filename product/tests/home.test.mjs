@@ -5,7 +5,7 @@ import { mkdtemp, writeFile, mkdir, symlink, rm, readFile } from 'node:fs/promis
 import { tmpdir, homedir } from 'node:os'
 import { join } from 'node:path'
 import { prepareProductHome, selectPreviewProfile, initializeFreshPreview } from '../../scripts/product/home.mjs'
-import { isMigrationMarker } from '../../packages/alcor-organizer/src/migration-contract.js'
+import { isMigrationMarker } from '../../packages/dsh-alcor-organizer/src/migration-contract.js'
 import { withFileLock } from '@deepseek-ai/dsh-atomic-write'
 
 test('preview root rejects personal/project directories, foreign contents and symlink roots', async () => {

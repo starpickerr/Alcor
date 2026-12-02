@@ -92,15 +92,26 @@ test('eLearning uses native DSH credentials, rotates and revokes the live MCP, a
 
 test('school connection checks distinguish safe failure categories without showing raw errors', async t => {
   const { checkConnection } = await loadSourceModule(t, 'elearning', 'elearning.js')
-  const { checkMessage } = await import('../../packages/alcor-plugin-info/src/elearning-status.js')
+  const { checkMessage } = await import('../../packages/dsh-alcor-plugin-information/src/elearning-status.js')
   const check = result => checkConnection({ tools: { executable: () => true, execute: async () => ({ results: [{ result }] }) } })
-  for (const code of ['browser_unavailable', 'network_error', 'login_form_error', 'login_timeout', 'login_required', 'permission_denied']) {
+  for (const code of ['browser_unavailable', 'browser_missing',
+    'network_error', 'login_form_error', 'login_timeout', 'login_required', 'permission_denied']) {
     const result = await check({ isError: true, error: { message: JSON.stringify({ error_code: code, message: 'synthetic-secret' }) } })
     assert.equal(result.code, code)
     assert.equal(result.status, code === 'login_required' ? 'login_required' : 'query_failed')
     assert(!checkMessage(result).includes('synthetic-secret'))
   }
   assert.deepEqual(await check({ isError: true, error: { message: 'Login: private URL and credentials' } }), { status: 'query_failed', code: 'query_failed' })
+  assert.deepEqual(await check({ isError: true, error: { message: JSON.stringify({
+    error_code: 'unrecognized_tool_error', message: 'private URL and credentials',
+  }) } }), { status: 'query_failed', code: 'query_failed' })
+  const browserFailures = ['browser_unavailable', 'browser_missing']
+    .map(code => checkMessage({ status: 'query_failed', code }))
+  assert.equal(new Set(browserFailures).size, 2)
+  for (const message of browserFailures) {
+    assert.match(message, /重新安装 eLearning 插件/)
+    assert.doesNotMatch(message, /(?:Edge|Chrome|Chromium)|打开浏览器/)
+  }
   assert.deepEqual(await check({ value: { structuredContent: { value: [] } } }), { status: 'ready', courseCount: 0 })
   assert.equal((await checkConnection({ tools: { executable: () => false } })).status, 'disconnected')
 })

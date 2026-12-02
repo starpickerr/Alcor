@@ -6,7 +6,7 @@ import { build } from 'esbuild'
 
 const root = new URL('../../', import.meta.url)
 const react = { createElement: (type, props, ...children) => ({ type, props, children }) }
-const built = await build({ entryPoints: [fileURLToPath(new URL('packages/alcor-secretary/src/delete-preview.jsx', root))], bundle: true, packages: 'external', format: 'cjs', platform: 'node', write: false })
+const built = await build({ entryPoints: [fileURLToPath(new URL('packages/dsh-alcor-secretary/src/delete-preview.jsx', root))], bundle: true, packages: 'external', format: 'cjs', platform: 'node', write: false })
 const module = { exports: {} }
 new Function('module', 'exports', 'require', built.outputFiles[0].text)(module, module.exports, () => react)
 const preview = plan => JSON.stringify(module.exports.DeletePreview({ state: { plan } }))
@@ -27,11 +27,11 @@ test('deletion preview distinguishes Apple submission, import unlink and local-o
 
 test('page failures do not promise preserved data or recommend blind deletion retries', async () => {
   for (const name of ['calendar-page.jsx', 'tasks-page.jsx']) {
-    const source = await readFile(new URL(`packages/alcor-secretary/src/${name}`, root), 'utf8')
+    const source = await readFile(new URL(`packages/dsh-alcor-secretary/src/${name}`, root), 'utf8')
     assert.doesNotMatch(source, /删除会同步至 Apple/)
     assert.match(source, /删除未完成，请先核对 Apple 和本地状态，勿重复提交/)
   }
-  const source = await readFile(new URL('packages/alcor-secretary/src/business.jsx', root), 'utf8')
+  const source = await readFile(new URL('packages/dsh-alcor-secretary/src/business.jsx', root), 'utf8')
   assert.doesNotMatch(source, /操作失败，请刷新核对后重试/)
   assert.match(source, /操作结果未确认，请先核对当前状态/)
 })

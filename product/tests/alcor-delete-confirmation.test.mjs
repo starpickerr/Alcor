@@ -9,7 +9,7 @@ test('confirmation subprocess accepts only this request reply; malformed, denied
   const output = await mkdtemp(join(process.cwd(), '.alcor-confirm-test-'))
   t.after(async () => { delete globalThis.__alcorConfirmSynthetic; await rm(output, { recursive: true, force: true }) })
   const file = join(output, 'confirmation.mjs')
-  await build({ entryPoints: ['packages/alcor-secretary/src/mac-delete-confirmation.js'], outfile: file, bundle: true,
+  await build({ entryPoints: ['packages/dsh-alcor-secretary/src/mac-delete-confirmation.js'], outfile: file, bundle: true,
     format: 'esm', platform: 'node', logLevel: 'silent', plugins: [{ name: 'synthetic-child-only', setup(builder) {
       builder.onResolve({ filter: /^node:child_process$/ }, () => ({ path: 'child', namespace: 'synthetic' }))
       builder.onLoad({ filter: /.*/, namespace: 'synthetic' }, () => ({ contents: `
@@ -54,7 +54,7 @@ test('confirmation subprocess accepts only this request reply; malformed, denied
 })
 
 test('core confirmation has no Apple or EventKit dependency and is packaged with secretary', async () => {
-  const source = await readFile('packages/alcor-secretary/native/Confirm.swift', 'utf8')
+  const source = await readFile('packages/dsh-alcor-secretary/native/Confirm.swift', 'utf8')
   assert.doesNotMatch(source, /import EventKit|EKEventStore|requestAccess|saveEvent|removeEvent/)
   assert(source.indexOf('guard data.count') < source.indexOf('NSApplication.shared'))
   assert.match(source, /response == \.alertSecondButtonReturn/)
@@ -63,7 +63,7 @@ test('core confirmation has no Apple or EventKit dependency and is packaged with
   assert(source.indexOf('app.finishLaunching()') < source.indexOf('alert.runModal()'))
   assert(source.includes('alert.buttons[0].keyEquivalent = "\\r"'))
   assert(source.includes('alert.buttons[1].keyEquivalent = ""'))
-  const pkg = JSON.parse(await readFile('packages/alcor-secretary/package.json', 'utf8'))
-  assert(pkg.files.includes('native')); assert.equal(pkg.dependencies?.['@alcor/apple-sync'], undefined)
+  const pkg = JSON.parse(await readFile('packages/dsh-alcor-secretary/package.json', 'utf8'))
+  assert(pkg.files.includes('native')); assert.equal(pkg.dependencies?.['@starpickerr/dsh-apple-sync'], undefined)
   assert.match(await readFile('scripts/product/build-client.mjs', 'utf8'), /build-confirmation.mjs/)
 })

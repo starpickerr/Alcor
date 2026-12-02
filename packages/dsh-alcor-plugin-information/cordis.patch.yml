@@ -1,0 +1,3 @@
+- insert:
+    - id: alcor-plugin-info
+      name: '@starpickerr/dsh-alcor-plugin-information'

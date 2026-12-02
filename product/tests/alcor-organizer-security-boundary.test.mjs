@@ -5,15 +5,15 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
 
 test('actual organizer queue rechecks authorization before real worker dispatch', async t => {
   const output = await mkdtemp(join(process.cwd(), '.alcor-isolated-build-'))
   const data = await mkdtemp(join(tmpdir(), 'alcor-organizer-boundary-'))
-  const worker = new BusinessWorker(data, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(data, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   t.after(async () => { await worker.close(); await rm(output, { recursive: true, force: true }); await rm(data, { recursive: true, force: true }) })
   const file = join(output, 'organizer.mjs')
-  await build({ entryPoints: ['packages/alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
+  await build({ entryPoints: ['packages/dsh-alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
   const Organizer = (await import(pathToFileURL(file).href)).default
   const organizer = Object.create(Organizer.prototype)
   organizer.ctx = {}; organizer.active = true; organizer.businessWorker = worker

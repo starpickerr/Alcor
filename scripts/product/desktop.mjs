@@ -51,7 +51,7 @@ const newProfile = await access(join(profile, 'package.json')).then(() => false,
   throw error
 })
 createPluginProfile(profile)
-const secretary = 'link:' + join(root, 'packages/alcor-secretary')
+const secretary = 'link:' + join(root, 'packages/dsh-alcor-secretary')
 if (newProfile) {
   // The official CLI exits after plugin operations, so it must own a child process.
   const setup = `import { runCli } from ${JSON.stringify(pathToFileURL(join(root, 'node_modules/@deepseek-ai/dsh/lib/bin.js')).href)};

@@ -45,12 +45,12 @@ probe_data.mkdir(parents=True,exist_ok=True)
 if isolated.PLUGIN_INFO.exists():
     isolated.native_cli(paths['alcor'],'legacy-info-install','add',isolated.PLUGIN_INFO)
 if (Path(config['clientData'])/'alcor-extension-installed.json').exists():
-    isolated.native_cli(paths['dsh'],'reset-test-extension','add',isolated.ROOT/'.local/artifacts/alcor-extension-0.1.0.tgz')
+    isolated.native_cli(paths['dsh'],'reset-test-extension','add',isolated.ROOT/'.local/artifacts/starpickerr-dsh-alcor-extension-0.1.0.tgz')
     manifest_file=Path(paths['dsh']['profile'])/'package.json'
     manifest=json.loads(manifest_file.read_text())
     selected=manifest['dsh']['profile']['bundles']
-    if '@alcor/extension' not in selected:
-        selected.append('@alcor/extension')
+    if '@starpickerr/dsh-alcor-extension' not in selected:
+        selected.append('@starpickerr/dsh-alcor-extension')
     manifest_file.write_text(json.dumps(manifest,indent=2)+'\n')
 
 
@@ -138,7 +138,7 @@ def reattach(playwright,browser):
 
 def extension_card(dsh):
     dsh.get_by_role('button',name='插件',exact=True).click()
-    card=dsh.locator('[data-plugin-package="@alcor/extension"]')
+    card=dsh.locator('[data-plugin-package="@starpickerr/dsh-alcor-extension"]')
     expect(card).to_be_visible(timeout=20000)
     expect(card.locator('.alcor-client-plugin-scope')).to_have_text('Alcor 环境')
     return card
@@ -175,10 +175,10 @@ with sync_playwright() as playwright:
         assert unavailable(dsh,'alcorOrganizer/business')['status']==404
         assert desktop.rpc(alcor,'alcorSecretary/overview')
         bundles=desktop.rpc(dsh,'pluginManager/listBundles')
-        assert not any(row['name'] in ['@alcor/launcher','@alcor/secretary'] for row in bundles if row.get('installed'))
-        assert any(row['name']=='@alcor/extension' and row['enabled'] for row in bundles)
+        assert not any(row['name'] in ['@starpickerr/dsh-alcor-launcher','@starpickerr/dsh-alcor-secretary'] for row in bundles if row.get('installed'))
+        assert any(row['name']=='@starpickerr/dsh-alcor-extension' and row['enabled'] for row in bundles)
         for page in [alcor,dsh]:
-            assert not any(row['name']=='@alcor/plugin-info' and row.get('installed') for row in desktop.rpc(page,'pluginManager/listBundles'))
+            assert not any(row['name']=='@starpickerr/dsh-alcor-plugin-information' and row.get('installed') for row in desktop.rpc(page,'pluginManager/listBundles'))
         card=extension_card(dsh)
         expect(card.get_by_role('switch')).to_be_checked()
         expect(dsh.locator('[data-plugin-package="dsh-environment-probe"] .alcor-client-plugin-scope')).to_have_text('DSH 环境')
@@ -226,7 +226,7 @@ with sync_playwright() as playwright:
         origin=alcor.evaluate('globalThis.__DSH_TRANSPORT__.streamBaseUrl')
         from urllib.parse import urlsplit
         port=urlsplit(origin).port
-        result=desktop.rpc(dsh,'pluginManager/setBundleEnabled',{'name':'@alcor/extension','enabled':False})
+        result=desktop.rpc(dsh,'pluginManager/setBundleEnabled',{'name':'@starpickerr/dsh-alcor-extension','enabled':False})
         assert result['application']!='failed',result
         print('Native Alcor disable:',result['application'],flush=True)
         wait_phase(owner,'disabled','dsh')
@@ -252,15 +252,15 @@ with sync_playwright() as playwright:
         card=extension_card(dsh)
         expect(card.get_by_role('switch')).not_to_be_checked()
         assert isolated.probe(dsh)['boots']==probes['dsh']['boots']+2
-        removed=desktop.rpc(dsh,'pluginManager/removeBundle',{'name':'@alcor/extension'})
+        removed=desktop.rpc(dsh,'pluginManager/removeBundle',{'name':'@starpickerr/dsh-alcor-extension'})
         assert removed['application']!='failed',removed
-        assert not any(row['name']=='@alcor/extension' and row.get('installed') for row in desktop.rpc(dsh,'pluginManager/listBundles'))
+        assert not any(row['name']=='@starpickerr/dsh-alcor-extension' and row.get('installed') for row in desktop.rpc(dsh,'pluginManager/listBundles'))
     finally:
         stop(process,browser,log)
     process,browser,owner,alcor,dsh,log=start(playwright,'uninstalled-restart',disabled=True)
     try:
-        assert not any(row['name']=='@alcor/extension' and row.get('installed') for row in desktop.rpc(dsh,'pluginManager/listBundles')),'Uninstalled Alcor was automatically reinstalled'
-        installed=desktop.rpc(dsh,'pluginManager/installBundle',{'spec':str(isolated.ROOT/'.local/artifacts/alcor-extension-0.1.0.tgz')})
+        assert not any(row['name']=='@starpickerr/dsh-alcor-extension' and row.get('installed') for row in desktop.rpc(dsh,'pluginManager/listBundles')),'Uninstalled Alcor was automatically reinstalled'
+        installed=desktop.rpc(dsh,'pluginManager/installBundle',{'spec':str(isolated.ROOT/'.local/artifacts/starpickerr-dsh-alcor-extension-0.1.0.tgz')})
         assert installed['application']!='failed',installed
         wait_phase(owner,'ready')
         browser,owner,alcor,dsh=reattach(playwright,browser)

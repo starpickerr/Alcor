@@ -1,3 +1,4 @@
+import { packageDirectory } from './source-test-modules.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -12,7 +13,7 @@ const root=new URL('../../',import.meta.url).pathname
 const names=['apple-sync','secretary','elearning','mail']
 const load=path=>loadOverlayPatches('synthetic',path)
 const base=load(runtime+'dsh-base/cordis.patch.yml'),web=load(runtime+'dsh-web-app/cordis.patch.yml')
-const alcor=names.map(n=>load(root+'packages/alcor-'+n+'/cordis.patch.yml'))
+const alcor=names.map(n=>load(root+packageDirectory(n)+'/cordis.patch.yml'))
 const team=load(runtime+'dsh-experimental-agent-team-profile/cordis.patch.yml')
 for(const [name,layers] of [['bad',[base,...alcor,web]],['good',[base,web,...alcor]],['existing-official-team',[base,web,...alcor.slice(0,4),team,alcor[4]]],['disabled',[base,web]]]){
  const warnings=[];const entries=composeEntries(layers,s=>warnings.push(s));

@@ -8,16 +8,16 @@ import { bindScopeParent, createScope, scopeTarget } from '@deepseek-ai/dsh-scop
 import * as McpClient from '@deepseek-ai/dsh-mcp-client'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
-import { apply } from '../../packages/alcor-secretary/src/tools.js'
+import { apply } from '../../packages/dsh-alcor-secretary/src/tools.js'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
-import { recordSchema } from '../../packages/alcor-organizer/src/records.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
+import { recordSchema } from '../../packages/dsh-alcor-organizer/src/records.js'
 
 test('trusted business tools write durable page objects and retain retry receipts', async context => {
   const directory = await mkdtemp(join(tmpdir(), 'stella-tool-business-'))
-  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(directory, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   const ctx = new Context(); ctx.provide('agents', { turnBoundaryOf: () => ({ openTurnStartSeq: simulatedTurn, lastTurn: simulatedTurn }) }); let simulatedTurn = 0
   context.after(async () => { await ctx.fiber.dispose(); await worker.close(); await rm(directory, { recursive: true, force: true }) })
   await ctx.plugin(SystemPrompt, {})
@@ -137,12 +137,17 @@ test('scheduled briefings use saved sources, deny delegated/unknown turns and re
   await ctx.plugin(SystemPrompt, {})
   await ctx.plugin(Tools)
   await ctx.plugin(NativeExecutor)
-  const saved = []
+  const saved = [], deliveryIds = []
+  const generateBriefing = async input => {
+    saved.push(input)
+    return { id: input.requestId, date: input.date, body: 'Synthetic saved briefing', business: { snapshot: { briefing: { error_message: '邮件未覆盖' } } } }
+  }
   ctx.provide('alcorSecretary', { mcpAllowed: () => false })
   ctx.provide('alcorOrganizer', {
     business: async () => [{ source: 'alcor_tasks', accountId: 'local' }, { source: 'elearning', accountId: 'school' }],
     localBriefingSources: async () => assert.fail('Scheduled briefings must use the shared saved-source selection'),
-    generateBriefing: async input => { saved.push(input); return { id: input.requestId, date: input.date, body: 'Synthetic saved briefing', business: { snapshot: { briefing: { error_message: '邮件未覆盖' } } } } },
+    generateBriefing,
+    generateScheduledBriefing: (input, ids) => { deliveryIds.push(ids); return generateBriefing(input) },
     startBriefing: async input => ({ requestId: input.requestId, phase: 'starting', sessionId: 'independent-root' }),
     taskReview: async () => ({ open: [{ title: 'Synthetic task' }], completed: 0 }),
   })
@@ -150,7 +155,7 @@ test('scheduled briefings use saved sources, deny delegated/unknown turns and re
   const agent = { session: { header: {} } }
   bindScopeParent(agent, preset)
   await ctx.plugin(Object.assign(inner => { apply(createScope(inner, preset).ctx) }, { inject: ['tools', 'systemPrompt', 'alcorSecretary', 'alcorOrganizer'] }))
-  const turn = (agent, kind) => (simulatedTurn++, ctx.waterfall(scopeTarget(agent, agent), 'agent/pre-step', { agent, messages: [{ source: { kind } }] }, async () => {}))
+  const turn = (agent, kind) => (simulatedTurn++, ctx.waterfall(scopeTarget(agent, agent), 'agent/pre-step', { agent, messages: [{ id: `host-${simulatedTurn}`, source: { kind } }] }, async () => {}))
   const call = async (agent, name) => (await ctx.tools.execute({ agent, signal: new AbortController().signal, calls: [{ type: 'tool-call', id: 'business-probe', name, arguments: '{}' }] })).results[0].result
   assert.equal((await call(agent, 'alcor_generate_briefing')).isError, true)
   await turn(agent, 'schedule')
@@ -177,6 +182,7 @@ test('scheduled briefings use saved sources, deny delegated/unknown turns and re
   assert.equal(started.value.coverageWarning, '邮件未覆盖')
   assert(JSON.stringify(started).includes('\"saved\":true'))
   assert.equal(saved.length, 4, 'Manual and scheduled chats both wait for the saved briefing')
+  assert.deepEqual(deliveryIds, [['host-1'], ['host-1'], ['host-2']], 'Only scheduler turns hand over trusted message IDs')
   assert.equal(Object.hasOwn(saved[3], 'trigger'), false)
   await call(agent, 'alcor_generate_briefing')
   assert.equal(saved[4].requestId, saved[3].requestId, 'Replaying one tool call must reuse its run')
@@ -193,7 +199,7 @@ test('scheduled briefings use saved sources, deny delegated/unknown turns and re
 
 test('bill import is callable in user turns, writes ledger data directly, and refuses delegated/unknown calls', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'stella-bill-tool-'))
-  const worker = new BusinessWorker(dir, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(dir, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   const ctx = new Context(); ctx.provide('agents', { turnBoundaryOf: () => ({ openTurnStartSeq: simulatedTurn, lastTurn: simulatedTurn }) }); let simulatedTurn = 0
   t.after(async () => { await ctx.fiber.dispose(); await worker.close(); await rm(dir, { recursive: true, force: true }) })
   await ctx.plugin(SystemPrompt, {}); await ctx.plugin(Tools); await ctx.plugin(NativeExecutor)
@@ -361,10 +367,11 @@ for (const mode of ['native', 'ptc']) test(`${mode}: all personal and scheduled 
     ctx.provide('workingDirectory', { ensure: async () => tmpdir() }); await ctx.plugin(await import('@deepseek-ai/dsh-tool-executor-ptc'))
   } else await ctx.plugin(NativeExecutor)
   let effects = 0
+  const generateBriefing = async () => { effects++; return { id: 'synthetic', date: '2026-01-01', body: '' } }
   ctx.provide('alcorSecretary', {})
   ctx.provide('fs', { resolve: async path => path, stat: async () => ({ type: 'file', size: 1 }), readBytes: async () => Buffer.from('x'), writeText: async () => { effects++ } })
   ctx.provide('alcorOrganizer', { business: async request => { effects++; return request.method === 'list_sources' ? [] : request.method === 'export_ledger_csv' ? { content: 'x' } : { accepted: true } }, localBriefingSources: async () => [],
-    taskReview: async () => { effects++; return {} }, startBriefing: async () => { effects++; return {} }, generateBriefing: async () => { effects++; return { id: 'synthetic', date: '2026-01-01', body: '' } } })
+    taskReview: async () => { effects++; return {} }, startBriefing: async () => { effects++; return {} }, generateBriefing, generateScheduledBriefing: generateBriefing })
   ctx.tools.register({ name: 'mcp__synthetic__read', description: 'Synthetic', parameters: {}, output: { schema: { type: 'object', additionalProperties: true }, render: () => [{ type: 'text', text: '{}' }] }, execute: async () => { effects++; return {} } })
   const preset = {}, agent = { ctx, session: { id: 'turn-source', header: {}, append: () => 1 } }; bindScopeParent(agent, preset)
   await ctx.plugin(Object.assign(inner => apply(createScope(inner, preset).ctx), { inject: ['tools', 'systemPrompt', 'alcorSecretary', 'alcorOrganizer', 'fs'] }))

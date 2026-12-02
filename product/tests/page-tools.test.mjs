@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { callAutomation } from '../../packages/alcor-organizer/src/page-tools.js'
-import { readDateFile, writeBillCsv } from '../../packages/alcor-secretary/src/page-files.js'
+import { callAutomation } from '../../packages/dsh-alcor-organizer/src/page-tools.js'
+import { readDateFile, writeBillCsv } from '../../packages/dsh-alcor-secretary/src/page-files.js'
 
 test('automation tool routing uses the page contract and cannot escape Stella ownership', async () => {
   const calls = []

@@ -7,7 +7,7 @@ import Approval from '@deepseek-ai/dsh-user-approval'
 import * as Native from '@deepseek-ai/dsh-tool-executor-native'
 import * as Ptc from '@deepseek-ai/dsh-tool-executor-ptc'
 import { tmpdir } from 'node:os'
-import { createBillDeleteGate } from '../../packages/alcor-secretary/src/security-bill-gate.js'
+import { createBillDeleteGate } from '../../packages/dsh-alcor-secretary/src/security-bill-gate.js'
 
 async function fixture(t, mode = 'native') {
   const ctx = new Context(); t.after(() => ctx.fiber.dispose())

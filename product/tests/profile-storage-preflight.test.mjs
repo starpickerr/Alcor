@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { assertProfileMigrated, initializeProfile } from '../../packages/alcor-organizer/src/profile-migration.js'
+import { assertProfileMigrated, initializeProfile } from '../../packages/dsh-alcor-organizer/src/profile-migration.js'
 
 const fresh = () => ({ schema: 1, status: 'complete', source: 'fresh', directories: { business: 'absent', appleSync: 'absent', email: 'absent', elearning: 'absent' }, domains: { organizer: 'absent', secretary: 'absent' }, credentials: { elearning: 'absent', email: 'absent' }, schedule: { mapped: 0 } })
 async function fixture(t) {
@@ -11,7 +11,7 @@ async function fixture(t) {
   t.after(() => rm(home, { recursive: true, force: true }))
   await mkdir(join(dir, 'alcor'), { recursive: true })
   await mkdir(join(home, 'storages'))
-  const profile = { dir, home, startedBundles: ['@alcor/secretary'] }
+  const profile = { dir, home, startedBundles: ['@starpickerr/dsh-alcor-secretary'] }
   const ctx = { get: name => name === 'profileContext' ? profile : undefined }
   const marker = value => writeFile(join(dir, 'alcor', '.migration.json'), JSON.stringify(value))
   return { home, dir, profile, ctx, marker }

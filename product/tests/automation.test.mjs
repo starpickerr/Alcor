@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { automationRequest, alcorTarget } from '../../packages/alcor-organizer/src/automation.js'
+import { automationRequest, alcorTarget } from '../../packages/dsh-alcor-organizer/src/automation.js'
 
 test('Stella automation keeps its identity across new targets and workspace changes', () => {
   assert.deepEqual(alcorTarget(undefined), { kind: 'new_once', create: { agentPreset: 'alcor' } })

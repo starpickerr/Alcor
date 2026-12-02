@@ -2,8 +2,8 @@ import { automationUiPlugin } from '../../scripts/product/automation-ui.mjs'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createModeController, readModeState, startSecretarySession, canonicalPanel, legacyPanelIds } from '../../packages/alcor-secretary/src/mode.js'
-import {uiMode,modeHook} from '../../packages/alcor-plugin-info/src/assignments.js'
+import { createModeController, observeSharedMode, readModeState, startSecretarySession, canonicalPanel, legacyPanelIds } from '../../packages/dsh-alcor-secretary/src/mode.js'
+import {uiMode,modeHook} from '../../packages/dsh-alcor-plugin-information/src/assignments.js'
 
 function fixture(initial = null) {
   let saved = initial
@@ -212,7 +212,7 @@ test('mode migration preserves legacy locations, custom data, and new-key preced
 test('new and legacy presets register equivalent isolated compositions', async () => {
   const { readFile } = await import('node:fs/promises')
   const { parse } = await import('yaml')
-  const rows = parse(await readFile(new URL('../../packages/alcor-secretary/cordis.patch.yml', import.meta.url), 'utf8'))
+  const rows = parse(await readFile(new URL('../../packages/dsh-alcor-secretary/cordis.patch.yml', import.meta.url), 'utf8'))
     .flatMap(row => row.insert ?? []).filter(row => row.name === '@deepseek-ai/dsh-agent-preset')
   assert.deepEqual(rows.map(row => row.config.id), ['alcor', 'alcor-briefing', 'stella', 'stella-briefing'])
   const normalize = plugins => plugins.map(plugin => ({ ...plugin, id: plugin.id.replace(/^stella-/, "alcor-") }))
@@ -233,7 +233,7 @@ test('a destination appearing during migration takes precedence', () => {
 
 test('every legacy owned panel maps once while unrelated host panels remain unchanged', () => {
   const aliases = { stella: 'alcor-tasks', 'stella-history': 'alcor-tasks', 'stella-attention': 'alcor-tasks', 'stella-agents': 'alcor-tasks', 'stella-sources': 'alcor-briefing',
-    'stella-tasks': 'alcor-tasks', 'stella-calendar': 'alcor-calendar', 'stella-briefing': 'alcor-briefing', 'stella-bills': 'alcor-bills', 'stella-schedules': 'alcor-schedules' }
+    'stella-tasks': 'alcor-tasks', 'stella-calendar': 'alcor-calendar', 'stella-briefing': 'alcor-briefing', 'stella-bills': 'alcor-bills', 'stella-schedules': 'alcor-schedules', 'alcor-logs': 'alcor-tasks' }
   assert.deepEqual(new Set(legacyPanelIds), new Set(Object.keys(aliases)))
   for (const [old, current] of Object.entries(aliases)) {
     assert.equal(canonicalPanel(old), current)
@@ -335,7 +335,7 @@ test('a selected legacy layout alias redirects to its registered new panel and s
 
 test('host main slots register new panels and legacy aliases with equivalent destinations', async () => {
   const { build } = await import('esbuild'), { createRequire } = await import('node:module')
-  const output = await build({ plugins: [automationUiPlugin()], entryPoints: [fileURLToPath(new URL('../../packages/alcor-secretary/src/client.jsx', import.meta.url))],
+  const output = await build({ plugins: [automationUiPlugin()], entryPoints: [fileURLToPath(new URL('../../packages/dsh-alcor-secretary/src/client.jsx', import.meta.url))],
     bundle: true, packages: 'external', platform: 'node', format: 'cjs', loader: { '.css': 'text', '.svg': 'dataurl' }, write: false })
   const module = { exports: {} }, noop = () => {}, calls = []
   const React = { createElement: noop, useEffect: noop, useState: noop, useRef: noop }
@@ -351,6 +351,8 @@ test('host main slots register new panels and legacy aliases with equivalent des
   }
   assert.equal(calls.some(row => row.key === 'schedules'), false)
   assert.equal(calls.some(row => row.name === 'settings.section' && row.id === 'alcor'), false)
+  assert.equal(calls.filter(row => row.name === 'settings.section' && row.id === 'alcor-diagnostics').length, 1)
+  assert.equal(calls.find(row => row.key === 'alcor-logs')?.inject().view, 'alcor-tasks')
   for (const key of ['stella-schedules','alcor-schedules']) assert.equal(calls.filter(row=>row.key===key).length,1)
   const previous = globalThis.__ALCOR_CLIENT_SHELL__
   try {
@@ -367,6 +369,7 @@ test('host main slots register new panels and legacy aliases with equivalent des
   }
   assert.equal(calls.find(row => row.key === 'schedules').inject().scope, 'all')
   assert.equal(calls.filter(row => row.name === 'settings.section' && row.id === 'alcor').length, 1)
+  assert.equal(calls.filter(row => row.name === 'settings.section' && row.id === 'alcor-diagnostics').length, 1)
 })
 
 
@@ -384,7 +387,7 @@ test('retired social settings restore to secretary tasks without redirecting thi
 test('official shared profile keeps official UI owners enabled', async () => {
   const { readFile } = await import('node:fs/promises')
   const { parse } = await import('yaml')
-  const rows = parse(await readFile(new URL('../../packages/alcor-secretary/cordis.patch.yml', import.meta.url), 'utf8'))
+  const rows = parse(await readFile(new URL('../../packages/dsh-alcor-secretary/cordis.patch.yml', import.meta.url), 'utf8'))
   const official = new Set(['ui-layout', 'ui-workspace', 'ui-settings-general', 'ui-schedule', 'ui-settings-models'])
   assert.equal(rows.some(row => official.has(row.id) && row.disabled), false)
   assert.equal(rows.flatMap(row => row.insert ?? []).some(row => row.name?.startsWith('./vendor/')), false)
@@ -426,4 +429,21 @@ test('shared settings follow the actual product mode without a partitioned works
   assert.equal(uiMode(),'dsh')
   c.dispose()
   assert.equal(globalThis[modeHook],undefined)
+})
+
+test('the unified window follows selection without changing the host default preset or moving the user', () => {
+  const f = fixture()
+  const stop = observeSharedMode(f.ctx)
+  assert.deepEqual(f.changes, [])
+  assert.equal(uiMode(), 'dsh')
+  assert.equal(f.preset, undefined)
+  f.ctx.layout.selectPanel('alcor-tasks')
+  assert.equal(uiMode(), 'alcor')
+  f.ctx.layout.selectPanel('plugins')
+  assert.equal(uiMode(), 'alcor')
+  f.ctx.layout.selectPanel(null)
+  assert.equal(uiMode(), 'dsh')
+  stop()
+  assert.equal(f.listeners.size, 0)
+  assert.equal(globalThis[modeHook], undefined)
 })

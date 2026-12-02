@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 test('real worker Apple preview is read-only and cannot authorize raw deletion or an invalid private native snapshot', () => {
   execFileSync(testPython, ['-B', '-c', `
 import sys,tempfile
-sys.path.insert(0,'packages/alcor-secretary')
+sys.path.insert(0,'packages/dsh-alcor-secretary')
 from business.worker import Business
 with tempfile.TemporaryDirectory(prefix='alcor-apple-closed-') as root:
  b=Business(root);row=b.tasks.create_todo({'title':'Synthetic linked task'})

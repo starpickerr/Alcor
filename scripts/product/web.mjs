@@ -18,7 +18,7 @@ let newProfile = false
 try {
   await writeFile(join(profile, 'package.json'), JSON.stringify({
     name: 'alcor-preview-profile', private: true,
-    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@alcor/secretary'] } },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@starpickerr/dsh-alcor-secretary'] } },
   }, null, 2) + '\n', { flag: 'wx', mode: 0o600 })
   newProfile = true
 } catch (error) { if (error.code !== 'EEXIST') throw error }
@@ -35,8 +35,8 @@ environment.PATH = join(root, 'node_modules/.bin') + delimiter + (environment.PA
 environment.DSH_HOME = canonical
 environment.DSH_TELEMETRY_DISABLED = '1'
 const cli = join(root, 'node_modules/@deepseek-ai/dsh/lib/bin.js')
-const secretary = 'link:' + join(root, 'packages/alcor-secretary')
-if (newProfile || (!profileManifest.dependencies?.['@alcor/secretary'] && profileManifest.dsh.profile.bundles.includes('@alcor/secretary'))) {
+const secretary = 'link:' + join(root, 'packages/dsh-alcor-secretary')
+if (newProfile || (!profileManifest.dependencies?.['@starpickerr/dsh-alcor-secretary'] && profileManifest.dsh.profile.bundles.includes('@starpickerr/dsh-alcor-secretary'))) {
   await new Promise((done, fail) => {
     const install = spawn(process.execPath, [cli, 'plugin', '--profile', profileName, 'add', secretary, '--ignore-scripts'], { cwd: workspace, env: environment, stdio: 'inherit' })
     install.on('error', fail)

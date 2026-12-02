@@ -1,4 +1,4 @@
-"""Official shared-profile switch acceptance with disposable data only."""
+"""Official dual-sidebar and shared-profile acceptance with disposable data only."""
 
 import json
 import re
@@ -53,7 +53,10 @@ with fresh_test_home("alcor-official-shared-") as temp, sync_playwright() as pw:
     (
         fixture / "client.js"
     ).write_text("""window.__ModuleLoader__.load({id:'alcor-shared-panel-fixture',factory(require){
-      const React=require('react');return {inject:['slots'],apply(ctx){
+      const React=require('react');return {inject:['slots','layout'],apply(ctx){
+        const openAutomation = () => ctx.layout.selectPanel('alcor-schedules');
+        window.addEventListener('alcor-fixture-open-automation', openAutomation);
+        ctx.effect(() => () => window.removeEventListener('alcor-fixture-open-automation', openAutomation));
         ctx.slots.inject('sidebar.panellist',()=>ctx.slots.register({name:'sidebar.panellist',id:'shared-panel-fixture',label:()=> 'Ecosystem fixture'},()=>null));
         ctx.slots.inject('main',()=>ctx.slots.register({name:'main',key:'shared-panel-fixture'},()=>React.createElement('h1',null,'Shared ecosystem page')));
       }};}});""")
@@ -66,48 +69,37 @@ with fresh_test_home("alcor-official-shared-") as temp, sync_playwright() as pw:
         directory.mkdir()
         workspace_request = {"request": {"path": str(directory)}}
         workspace = d.rpc(page, "workspace/create", workspace_request)["workspace"]
-        switch = page.get_by_role("button", name="切换使用模式，当前 DeepSeek Harness")
-        expect(switch).to_be_visible(timeout=30000)
-        box = switch.bounding_box()
-        assert 0 <= box["y"] < 60, box
-        assert 0 <= box['x'] < 180, box
-        assert switch.evaluate("e=>getComputedStyle(e).webkitAppRegion") == "no-drag"
-        switch.focus()
-        switch.press("ArrowDown")
-        expect(page.get_by_role("menuitem", name="Alcor", exact=True)).to_be_visible()
-        page.keyboard.press("Escape")
-        page.screenshot(path=str(d.ARTIFACTS / "dsh-top.png"), scale="css")
-        switch.click()
-        page.get_by_role("menuitem", name="Alcor", exact=True).click()
+        rail = page.get_by_role("navigation", name="Alcor 应用导航", exact=True)
+        expect(rail).to_be_visible()
+        expect(rail.get_by_role('button', name='自动化', exact=True)).to_have_count(0)
+        expect(page.get_by_role("button", name=re.compile("切换使用模式"))).to_have_count(0)
+        tasks = rail.get_by_role("button", name="事务", exact=True)
+        tasks.focus()
+        tasks.press("Enter")
         expect(page.get_by_role("heading", name="事务", exact=True)).to_be_visible()
-        navigation = page.get_by_label("Alcor 秘书导航", exact=True)
-        expect(navigation.get_by_role("group", name="应用")).to_be_visible()
-        expect(
-            navigation.get_by_role("treeitem", name="默认工作区", exact=True)
-        ).to_be_visible()
-        expect(
-            navigation.get_by_role("treeitem", name="shared-workspace", exact=True)
-        ).to_be_visible()
+        expect(tasks).to_have_attribute("aria-current", "page")
+        workspace_tree = page.get_by_role("tree", name="会话", exact=True)
+        for title in ("默认工作区", "shared-workspace"):
+            expect(workspace_tree.get_by_role("treeitem", name=title, exact=True)).to_be_visible()
         existing = d.rpc(page, "workspace/create", workspace_request)
         assert (
             not existing["created"]
             and existing["workspace"]["workspaceId"] == workspace["workspaceId"]
         )
-        system = navigation.get_by_role("group", name="系统")
         native_task = d.rpc(page, 'schedule/create', {'request': {
             'title': 'Shared native fixture', 'prompt': 'Synthetic only',
             'timing': {'kind': 'at', 'at': '2099-01-01T00:00:00.000Z'},
             'target': {'kind': 'new_once'},
         }})
-        navigation.get_by_role('button', name='自动化', exact=True).click()
+        page.evaluate("window.dispatchEvent(new Event('alcor-fixture-open-automation'))")
         expect(page.get_by_role('heading', name='自动化任务', exact=True)).to_be_visible()
         expect(page.get_by_text('Shared native fixture', exact=True)).to_be_visible()
         scope = page.get_by_role('button', name='自动化范围', exact=True)
         scope.click()
-        page.get_by_role('menuitem', name='Alcor 自动化', exact=True).click()
+        page.get_by_role('menuitem', name='仅显示 Alcor 任务', exact=True).click()
         expect(page.get_by_text('Shared native fixture', exact=True)).to_have_count(0)
         scope.click()
-        page.get_by_role('menuitem', name='全部自动化', exact=True).click()
+        page.get_by_role('menuitem', name='显示全部任务', exact=True).click()
         expect(page.get_by_text('Shared native fixture', exact=True)).to_be_visible()
         page.get_by_role('button', name='选择创建方式', exact=True).click()
         page.get_by_role('menuitem', name='每日简报', exact=True).click()
@@ -142,116 +134,64 @@ with fresh_test_home("alcor-official-shared-") as temp, sync_playwright() as pw:
         expect(page.get_by_role('button', name='关闭创建页', exact=True)).to_be_visible()
         page.get_by_role('button', name='关闭创建页', exact=True).click()
         assert any(row['id'] == native_task['id'] for row in d.rpc(page, 'schedule/catalog'))
-        page.get_by_role('button', name='切换使用模式，当前 Alcor').click()
-        page.get_by_role('menuitem', name='DeepSeek Harness', exact=True).click()
         page.get_by_role('button', name='自动化任务', exact=True).click()
         expect(page.get_by_text('Shared Alcor template fixture', exact=True)).to_be_visible()
         expect(page.get_by_text('Shared native fixture', exact=True)).to_be_visible()
         expect(page.get_by_role('button', name='自动化范围')).to_have_count(0)
-        page.get_by_role('button', name='切换使用模式，当前 DeepSeek Harness').click()
-        page.get_by_role('menuitem', name='Alcor', exact=True).click()
+        page.evaluate("window.dispatchEvent(new Event('alcor-fixture-open-automation'))")
         expect(page.get_by_role('button', name='自动化范围')).to_be_visible()
-        navigation.get_by_role('button', name='事务', exact=True).click()
+        tasks.click()
         d.check_settings(page)
-        expect(
-            system.get_by_role("button", name="Ecosystem fixture", exact=True)
-        ).to_be_visible()
-        expect(
-            navigation.get_by_role("group", name="应用").get_by_role(
-                "button", name="Ecosystem fixture", exact=True
-            )
-        ).to_have_count(0)
+        ecosystem = page.get_by_role("button", name="Ecosystem fixture", exact=True)
+        expect(ecosystem).to_be_visible()
+        expect(rail.get_by_role("button", name="Ecosystem fixture", exact=True)).to_have_count(0)
         page.screenshot(path=str(d.ARTIFACTS / "shared.png"))
         (d.ARTIFACTS / "shared-ax.txt").write_text(page.locator("body").aria_snapshot())
         page.get_by_role("button", name="清单管理", exact=True).click()
         expect(page.get_by_role("dialog", name="清单管理", exact=True)).to_be_visible()
         try:
-            page.get_by_role("button", name="切换使用模式，当前 Alcor").click(
-                trial=True, timeout=1000
-            )
+            rail.get_by_role("button", name="日程", exact=True).click(trial=True, timeout=1000)
         except PlaywrightTimeout:
-            pass  # Native modal must block interaction with the background switch.
+            pass
         else:
-            raise AssertionError("Mode switch intercepted the native modal")
+            raise AssertionError("The tasks dialog must block background navigation")
         page.keyboard.press("Escape")
         page.set_viewport_size({"width": 720, "height": 600})
-        narrow_switch = page.get_by_role("button", name="切换使用模式，当前 Alcor")
-        expect(narrow_switch).to_be_visible()
-        bounds = narrow_switch.bounding_box()
-        assert (
-            0 <= bounds["x"] < 180
-            and bounds["x"] + bounds["width"] <= 720
-            and bounds["y"] < 60
-        ), bounds
-        opener = page.locator('[data-shell-leading]').get_by_role(
-            'button', name='展开侧边栏', exact=True
-        )
-        expect(opener).to_be_visible()
+        expect(rail).to_be_in_viewport()
+        opener = page.locator('[data-sidebar-opener]')
         opener.click()
-        expect(navigation).to_have_attribute('role', 'dialog')
-        expect(navigation).to_have_attribute('aria-modal', 'true')
-        expect(navigation.get_by_role('group', name='应用')).to_be_visible()
-        navigation.get_by_role('button', name='收起侧边栏', exact=True).click()
-        expect(opener).to_be_visible()
-        page.screenshot(path=str(d.ARTIFACTS / "alcor-top-narrow.png"), scale="css")
+        expect(workspace_tree).to_be_in_viewport()
+        page.keyboard.press("Escape")
+        expect(page.locator('[data-shortcut-modal="sidebar"][aria-modal="true"]')).to_have_count(0)
         page.set_viewport_size({"width": 1280, "height": 900})
-        system.get_by_role("button", name="Ecosystem fixture", exact=True).click()
-        expect(
-            page.get_by_role("heading", name="Shared ecosystem page", exact=True)
-        ).to_be_visible()
-        system.get_by_role("button", name="插件", exact=True).click()
+        ecosystem.click()
+        expect(page.get_by_role("heading", name="Shared ecosystem page", exact=True)).to_be_visible()
+        plugins = page.get_by_role("button", name="插件", exact=True)
+        plugins.click()
         expect(page.get_by_role("heading", name="插件", exact=True)).to_be_visible()
-        alcor_bundles = d.rpc(page, "pluginManager/listBundles")
-        page.get_by_role("button", name="切换使用模式，当前 Alcor").click()
-        page.get_by_role("menuitem", name="DeepSeek Harness", exact=True).click()
-        expect(
-            page.get_by_role("button", name="切换使用模式，当前 DeepSeek Harness")
-        ).to_be_visible()
-        page.get_by_role("button", name="Ecosystem fixture", exact=True).click()
-        expect(
-            page.get_by_role("heading", name="Shared ecosystem page", exact=True)
-        ).to_be_visible()
-        assert d.rpc(page, "pluginManager/listBundles") == alcor_bundles
-        expect(
-            page.get_by_role("treeitem", name="shared-workspace", exact=True)
-        ).to_be_visible()
-        disabled = d.rpc(page, 'pluginManager/setBundleEnabled', {'name': '@alcor/secretary', 'enabled': False})
-        assert disabled['application'] == 'applied', disabled
-        expect(page.get_by_role('button', name='切换使用模式，当前 DeepSeek Harness')).to_have_count(0)
-        enabled = d.rpc(page, 'pluginManager/setBundleEnabled', {'name': '@alcor/secretary', 'enabled': True})
-        assert enabled['application'] == 'applied', enabled
-        page.get_by_role('button', name='切换使用模式，当前 DeepSeek Harness').click()
-        page.get_by_role('menuitem', name='Alcor', exact=True).click()
-        page.get_by_label('Alcor 秘书导航', exact=True).get_by_role('button', name='自动化', exact=True).click()
-        expect(page.get_by_role('button', name='自动化范围')).to_be_visible()
+        bundles = d.rpc(page, "pluginManager/listBundles")
+        tasks.click()
+        assert d.rpc(page, "pluginManager/listBundles") == bundles
+        expect(workspace_tree.get_by_role("treeitem", name="shared-workspace", exact=True)).to_be_visible()
+        for enabled in (False, True):
+            result = d.rpc(page, 'pluginManager/setBundleEnabled', {'name':'@starpickerr/dsh-alcor-secretary','enabled':enabled})
+            assert result['application'] == 'applied', result
+            expect(rail).to_have_count(int(enabled))
+            expect(ecosystem).to_be_visible()
+            expect(workspace_tree).to_be_visible()
+        page.evaluate("window.dispatchEvent(new Event('alcor-fixture-open-automation'))")
         expect(page.get_by_text('Shared native fixture', exact=True)).to_be_visible()
-        page.get_by_role('button', name='切换使用模式，当前 Alcor').click()
-        page.get_by_role('menuitem', name='DeepSeek Harness', exact=True).click()
-        assert not errors, errors
-    with d.desktop(pw, home, "shared-save-alcor") as (page, errors):
-        page.get_by_role("button", name="切换使用模式，当前 DeepSeek Harness").click()
-        page.get_by_role("menuitem", name="Alcor", exact=True).click()
-        expect(page.get_by_label("Alcor 秘书导航", exact=True)).to_be_visible()
-        expect(
-            page.get_by_role("treeitem", name="默认工作区", exact=True)
-        ).to_be_visible()
         assert not errors, errors
     with d.desktop(pw, home, "shared-restart") as (page, errors):
-        expect(
-            page.get_by_role("button", name="切换使用模式，当前 Alcor")
-        ).to_be_visible(timeout=30000)
-        expect(page.get_by_label("Alcor 秘书导航", exact=True)).to_be_visible()
-        expect(
-            page.get_by_role("treeitem", name="默认工作区", exact=True)
-        ).to_be_visible()
+        expect(page.get_by_role("navigation", name="Alcor 应用导航")).to_be_visible()
+        expect(page.get_by_role("treeitem", name="shared-workspace", exact=True)).to_be_visible()
         page.get_by_role("button", name="插件", exact=True).click()
         expect(page.get_by_role("heading", name="插件", exact=True)).to_be_visible()
         assert not errors, errors
     d.select_bundle(home, False)
     with d.desktop(pw, home, "disabled") as (page, errors):
-        expect(page.get_by_role("button", name="插件", exact=True)).to_be_visible()
-        expect(
-            page.get_by_role("button", name="切换使用模式，当前 DeepSeek Harness")
-        ).to_have_count(0)
+        expect(page.get_by_role("navigation", name="Alcor 应用导航")).to_have_count(0)
+        expect(page.get_by_role("treeitem", name="shared-workspace", exact=True)).to_be_visible()
+        expect(page.get_by_role("button", name="Ecosystem fixture", exact=True)).to_be_visible()
         assert not errors, errors
-print("PASS: official shared-profile switch, restart and disabled recovery")
+print("PASS: official dual sidebar, shared workspace, settings, automation, restart and disabled recovery")

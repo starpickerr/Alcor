@@ -8,10 +8,10 @@ import Tools from '@deepseek-ai/dsh-tools'
 import * as Native from '@deepseek-ai/dsh-tool-executor-native'
 import * as Ptc from '@deepseek-ai/dsh-tool-executor-ptc'
 import {tmpdir} from 'node:os'
-import {apply} from '../../packages/alcor-secretary/src/tools.js'
-import {classifyCapability} from '../../packages/alcor-secretary/src/security-policy.js'
+import {apply} from '../../packages/dsh-alcor-secretary/src/tools.js'
+import {classifyCapability} from '../../packages/dsh-alcor-secretary/src/security-policy.js'
 
-const source=readFileSync(new URL('../../packages/alcor-secretary/src/security-policy.js',import.meta.url),'utf8')
+const source=readFileSync(new URL('../../packages/dsh-alcor-secretary/src/security-policy.js',import.meta.url),'utf8')
 const operations=[]
 for(const domain of ['tasks','calendar','bills','briefing','automation','apple']){
  const block=source.match(new RegExp(`\\n  ${domain}: \\{([\\s\\S]*?)\\n  \\},`))?.[1]

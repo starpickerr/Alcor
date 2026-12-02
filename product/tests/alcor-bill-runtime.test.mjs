@@ -12,12 +12,12 @@ import Tools from '@deepseek-ai/dsh-tools'
 import Approval from '@deepseek-ai/dsh-user-approval'
 import * as Native from '@deepseek-ai/dsh-tool-executor-native'
 import * as Ptc from '@deepseek-ai/dsh-tool-executor-ptc'
-import { apply } from '../../packages/alcor-secretary/src/tools.js'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
+import { apply } from '../../packages/dsh-alcor-secretary/src/tools.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
 
 for (const mode of ['native', 'ptc']) test(`${mode}: real secretary tool gate reaches real worker owner and honors host decisions`, async t => {
   const dir = await mkdtemp(join(tmpdir(), 'alcor-bill-runtime-'))
-  const worker = new BusinessWorker(dir, { worker: new URL('../../packages/alcor-secretary/business/worker.py', import.meta.url) })
+  const worker = new BusinessWorker(dir, { worker: new URL('../../packages/dsh-alcor-secretary/business/worker.py', import.meta.url) })
   const ctx = new Context(); t.after(async () => { await ctx.fiber.dispose(); await worker.close(); await rm(dir, { recursive: true, force: true }) })
   ctx.provide('sessionProjections', { register: async () => ({ stateOf: () => ({ turnOpen: true, policy: null }) }) })
   let hostTurn = 1
@@ -35,7 +35,7 @@ for (const mode of ['native', 'ptc']) test(`${mode}: real secretary tool gate re
   const out = await mkdtemp(join(process.cwd(), '.bill-build-'))
   t.after(() => rm(out, { recursive: true, force: true }))
   const file = join(out, 'organizer.mjs')
-  await build({ entryPoints: ['packages/alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
+  await build({ entryPoints: ['packages/dsh-alcor-organizer/src/index.ts'], outfile: file, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
   const Organizer = (await import(pathToFileURL(file).href)).default
   const organizer = Object.create(Organizer.prototype)
   organizer.ctx = ctx; organizer.active = true; organizer.queue = Promise.resolve(); organizer.businessWorker = worker

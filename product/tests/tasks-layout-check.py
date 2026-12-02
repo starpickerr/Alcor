@@ -71,11 +71,15 @@ def check_today_plan(page, business, artifacts):
     expect(card(daily)).to_have_count(0)
 
     today_tab.click()
-    page.get_by_role('textbox', name='快速添加事务', exact=True).fill('今天快速添加')
-    page.get_by_role('button', name='添加事务', exact=True).click()
-    expect(panel.get_by_role('button', name='今天快速添加', exact=True)).to_be_visible()
-    quick = next(item for item in business('list_todos') if item['title'] == '今天快速添加')
-    assert quick['planned_on'] == current and quick['due_on'] is None
+    expect(page.get_by_role('form', name='快速添加事务', exact=True)).to_have_count(0)
+    page.get_by_role('button', name='新建事务', exact=True).click()
+    form = page.get_by_role('form', name='新增事务', exact=True)
+    expect(form.get_by_label('安排日期', exact=True)).to_have_value(current)
+    form.get_by_label('标题', exact=True).fill('今天新建事务')
+    form.get_by_role('button', name='保存事务', exact=True).click()
+    expect(panel.get_by_role('button', name='今天新建事务', exact=True)).to_be_visible()
+    saved = next(item for item in business('list_todos') if item['title'] == '今天新建事务')
+    assert saved['planned_on'] == current and saved['due_on'] is None
     overdue = create('过期的截止日期', due_on=yesterday)
     page.get_by_role('button', name='刷新', exact=True).click()
     expect(panel.locator('section[data-group="overdue"]')).to_contain_text(overdue['title'])
@@ -91,7 +95,7 @@ def check_today_plan(page, business, artifacts):
     page.screenshot(path=str(artifacts / 'today-narrow-dark.png'), animations='disabled')
     page.emulate_media(color_scheme='light')
     page.set_viewport_size({'width': 1440, 'height': 1100})
-    print('PASS: today/plan routing, reload, recurrence detail identity, single completion, undo, quick planning, overdue, undated and narrow dark layout', flush=True)
+    print('PASS: today/plan routing, reload, recurrence detail identity, single completion, undo, new task planning, overdue, undated and narrow dark layout', flush=True)
 
 
 def main():
@@ -147,8 +151,11 @@ def main():
             nav.get_by_role('button',name='planA',exact=True).click()
             expect(page.get_by_role('button',name='预约牙齿检查',exact=True)).to_have_count(0)
             expect(page.get_by_role('button',name='完成 Python 练习',exact=True)).to_be_visible()
-            page.get_by_role('textbox',name='快速添加事务',exact=True).fill('补充阅读笔记')
-            page.get_by_role('button',name='添加事务',exact=True).click()
+            page.get_by_role('button',name='新建事务',exact=True).click()
+            create_form = page.get_by_role('form',name='新增事务',exact=True)
+            create_form.get_by_label('标题',exact=True).fill('补充阅读笔记')
+            create_form.get_by_label('事务清单',exact=True).select_option(lists[0]['id'])
+            create_form.get_by_role('button',name='保存事务',exact=True).click()
             expect(page.get_by_role('button',name='补充阅读笔记',exact=True)).to_be_visible()
             created=next(item for item in business('list_todos') if item['title']=='补充阅读笔记')
             assert created['category_id']==lists[0]['id']
@@ -225,7 +232,7 @@ def main():
             page.screenshot(path=str(artifacts/'04-tasks-dark.png'),animations='disabled')
             page.emulate_media(color_scheme='light');page.set_viewport_size({'width':390,'height':844})
             assert page.locator('body').evaluate('e=>e.scrollWidth<=e.clientWidth')
-            expect(page.get_by_role('button',name='添加事务',exact=True)).to_be_in_viewport()
+            expect(page.get_by_role('button',name='新建事务',exact=True)).to_be_in_viewport()
             page.screenshot(path=str(artifacts/'05-tasks-narrow.png'),animations='disabled')
             card.get_by_role('button',name='完成 Python 练习',exact=True).press('Shift+F10')
             expect(page.get_by_role('menuitem',name='删除事务',exact=True)).to_be_visible();page.keyboard.press('Escape')
@@ -240,6 +247,6 @@ def main():
             expect(panel).to_have_count(0)
             assert not any(row['id']==disposable['id'] for row in business('list_todos'))
             assert not errors,errors
-    print('PASS: native task layout, category identity/quick create, search, context menu, completion, details/editor preservation, narrow and dark')
+    print('PASS: native task layout, category identity/task creation, search, context menu, completion, details/editor preservation, narrow and dark')
 
 if __name__=='__main__':main()

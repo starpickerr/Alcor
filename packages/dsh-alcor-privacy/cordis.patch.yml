@@ -1,0 +1,4 @@
+- insert:
+    - id: alcor-keychain
+      name: '@starpickerr/dsh-alcor-privacy'
+      disabled: true

@@ -1,3 +1,4 @@
+import { packageDirectory } from './source-test-modules.mjs'
 import { python as testPython } from './platform-python.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -17,17 +18,17 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import Tools from '@deepseek-ai/dsh-tools'
 import Approval from '@deepseek-ai/dsh-user-approval'
 import * as Native from '@deepseek-ai/dsh-tool-executor-native'
-import { apply } from '../../packages/alcor-secretary/src/tools.js'
-import { BusinessWorker } from '../../packages/alcor-organizer/src/business.js'
+import { apply } from '../../packages/dsh-alcor-secretary/src/tools.js'
+import { BusinessWorker } from '../../packages/dsh-alcor-organizer/src/business.js'
 const exec=promisify(execFile)
 // Real SDK, Host classes, two worker processes and SQLite. EventKit and prompt answerer alone are synthetic.
 for(const kind of ['calendar','reminders'])for(const choice of ['keep_apple','keep_alcor'])for(const scenario of ['success','owner-reply-lost','changed-after-preview','wrong-source','permission-revoked','no-owner-receipt','owner-page',...(kind==='calendar'?['same-series-other-occurrence']:[])])test(`${kind} ${choice} ${scenario}: exact-bound conflict through real workers`,async t=>{
   const root=await mkdtemp(join(tmpdir(),'alcor-bound-conflict-wire-')),output=await mkdtemp(join(process.cwd(),'.bound-wire-build-')),ctx=new Context()
-  const ownerWorker=new BusinessWorker(join(root,'owner'),{worker:new URL('../../packages/alcor-secretary/business/worker.py',import.meta.url)})
+  const ownerWorker=new BusinessWorker(join(root,'owner'),{worker:new URL('../../packages/dsh-alcor-secretary/business/worker.py',import.meta.url)})
   let appleWorker
   t.after(async()=>{await ctx.fiber.dispose();if(appleWorker)await appleWorker.close();await ownerWorker.close();await rm(root,{recursive:true,force:true});await rm(output,{recursive:true,force:true})})
   const classes={}
-  for(const name of ['organizer','apple-sync']){const outfile=join(output,name+'.mjs');await build({entryPoints:[name==='apple-sync' ? '../dsh-apple-sync/src/alcor-sync.ts' : `packages/alcor-${name}/src/index.ts`],outfile,bundle:true,packages:'external',format:'esm',platform:'node',target:'node24',logLevel:'silent'});classes[name]=(await import(pathToFileURL(outfile))).default}
+  for(const name of ['organizer','apple-sync']){const outfile=join(output,name+'.mjs');await build({entryPoints:[name==='apple-sync' ? '../dsh-apple-sync/src/alcor-sync.ts' : `${packageDirectory(name)}/src/index.ts`],outfile,bundle:true,packages:'external',format:'esm',platform:'node',target:'node24',logLevel:'silent'});classes[name]=(await import(pathToFileURL(outfile))).default}
   const owner=Object.create(classes.organizer.prototype),apple=Object.create(classes['apple-sync'].prototype)
   owner.active=true;owner.queue=Promise.resolve();owner.exportAuthorizers=new WeakMap();owner.businessWorker=ownerWorker;owner.ctx={get:key=>key==='alcorAppleSync'?apple:undefined}
   apple.active=true;apple.ctx={alcorOrganizer:owner};apple.preparedExports=new Map();apple.runningExports=new Map()

@@ -1,30 +1,42 @@
-<p align="center"><img src="packages/alcor-secretary/src/assets/alcor-avatar.svg" alt="Alcor" width="112" /></p>
+<p align="center"><img src="packages/dsh-alcor-secretary/src/assets/alcor-avatar.svg" alt="Alcor" width="112" /></p>
 
 # Alcor
 
 [English](README.md) · [中文](product/README.md) · [繁體中文（舊版）](docs/zh/README-Hant.md) · [日本語（旧版）](docs/ja/README.md)
 
-Alcor is a personal assistant plugin for the official DeepSeek Harness (DSH) desktop app. It adds tasks, a calendar, bills, briefings and automation, with its own bear branding and sidebar. Use the top-left menu to switch between Alcor and the native DSH interface in the same window.
+Alcor is a personal assistant plugin for the official DeepSeek Harness (DSH) desktop app. It adds tasks, a calendar, bills, briefings and automation, with its own bear branding and sidebar. Its leftmost icon rail opens Alcor apps and logs next to the native DSH workspace sidebar.
 
 Both views share the same running host, profile, models, conversations, workspaces, configuration and plugin directory. Alcor installs through the standard plugin manager and leaves the official app, signature and updater intact. DSH can update independently; compatibility is checked for each supported release.
 
 ## A look inside
 
-Alcor keeps its application and system groups; switching back restores the official DSH sidebar. The workspace named `shared-workspace` below is the same workspace in both views.
-
-| Alcor | Official DSH |
+| Tasks | Message channels |
 | --- | --- |
-| ![Alcor task page with application groups and the shared workspace](docs/images/alcor-shared-tasks.png) | ![Native DSH interface with the same shared workspace](docs/images/dsh-shared-workspace.png) |
+| ![Alcor tasks beside the native workspace](docs/images/alcor-tasks-sidebar.png) | ![QQ and WeChat channels beside the same workspace](docs/images/alcor-channel-sidebar.png) |
 
-These are real renderer captures from official DSH 0.2.2-rc.2 with Alcor 0.1.104 in a disposable test profile. All visible records are synthetic. See the [product guide](product/README.md#自动化) for the automation view.
+Both captures are from official DSH 0.2.2-rc.5 on macOS with Alcor 0.1.173, Message Channels 0.13.1 and a disposable test profile.
 
 ## Desktop installation
 
-In official DSH Desktop 0.2.2-rc.5, open **Plugins → Add Plugin**, enter `@starpickerr/dsh-alcor-secretary`, and enable it after installation. The [same 0.1.185 package](https://github.com/starpickerr/dsh-alcor-secretary/releases/tag/secretary-v0.1.185) supports Apple silicon Macs and Windows x64. No npm account or custom registry is needed.
+The dual sidebar has been verified on official DSH 0.2.2-rc.5 for macOS Apple Silicon with Alcor 0.1.173 and Message Channels 0.13.1. Earlier component versions are documented in the [rc.5 compatibility record](product/compatibility/dsh-0.2.2-rc.5.md) and [release history](product/releases.md).
 
-If you have an older `@alcor/secretary` installation, disable it without uninstalling, restart DSH, and install the new package in the same profile. Check your bills, tasks and calendar before retiring the old entry.
+Alcor 0.1.104 has been exercised on official DSH 0.2.2-rc.1 and rc.2 on macOS Apple Silicon and Windows x64. On rc.3, the current five Alcor bundles have passed macOS Apple Silicon host/package upgrade validation; Secretary 0.1.105 and AgentHub 0.1.5 have also passed Windows x64 upgrade and shared-window checks. Optional bundles have their own platform and host-version requirements; see the [tested scope](product/README.md#平台与验证范围) and [official release identities](product/desktop-release.lock.json).
 
-Optional plugins have independent releases: [Apple Sync (macOS)](https://github.com/starpickerr/dsh-apple-sync/releases), [Email](https://github.com/starpickerr/dsh-email/releases) and [Fudan eLearning](https://github.com/starpickerr/dsh-fudan-elearning/releases). The [current installation and development guide](https://github.com/starpickerr/dsh-alcor-secretary/blob/develop/product/README.md) follows the development branch.
+1. Open the plugin manager in an initialized DSH profile and enter `@starpickerr/dsh-alcor-secretary`. No npm account or custom registry is needed. For existing installations, see the [migration notes](product/releases.md).
+2. Install any optional plugins you need from the table below.
+3. Reopen DSH to see the Alcor icon rail at the far left and the DSH workspace sidebar beside it in the same window.
+
+Use the plugin manager to enable, disable or uninstall Alcor, then reopen DSH. Existing Stella or separate Alcor environments need a backed-up, verified migration before reuse; installing a bundle does not automatically transfer their data. See the [installation and data guide](product/README.md#安装与数据).
+
+| Plugin | What it adds |
+| --- | --- |
+| `@starpickerr/dsh-alcor-secretary` | Manage tasks and subtasks, view events, record bills, generate briefings and schedule updates. |
+| `@starpickerr/dsh-apple-sync` | Sync events and tasks with Apple Calendar and Reminders after selecting and authorizing sources. |
+| `@starpickerr/dsh-fudan-elearning` | Connect a Fudan eLearning account to read courses, assignments and announcements. |
+| `@starpickerr/dsh-email` | Read IMAP mail, download attachments and send mail over SMTP. |
+| `@starpickerr/dsh-message-channels` | Open QQ and WeChat conversations and configure their accounts in the app rail. |
+
+The optional AuraBot desktop pet has its own package; see the [channel guide](product/channels.md) and [bear artwork](assets/desktop-pet/README.md).
 
 ## Local development
 

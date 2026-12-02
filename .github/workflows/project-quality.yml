@@ -73,12 +73,12 @@ jobs:
       STELLA_PYTHON: python
     defaults:
       run:
-        working-directory: Alcor
+        working-directory: dsh-alcor-secretary
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          path: Alcor
+          path: dsh-alcor-secretary
       - name: Read fixed Legacy companion revisions
         id: sources
         run: python scripts/check_legacy_sources.py --github-output "$GITHUB_OUTPUT"
@@ -101,7 +101,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: Alcor/desktop/package-lock.json
+          cache-dependency-path: dsh-alcor-secretary/desktop/package-lock.json
       - name: Verify Legacy companion commits and source digests
         run: python scripts/check_legacy_sources.py
       - name: Install project dependencies
@@ -123,8 +123,8 @@ jobs:
         with:
           name: stella-quality-report
           path: |
-            Alcor/.agents/audits/code-review/Full-Audit-*.md
-            Alcor/evals/reports/latest.json
+            dsh-alcor-secretary/.agents/audits/code-review/Full-Audit-*.md
+            dsh-alcor-secretary/evals/reports/latest.json
           if-no-files-found: ignore
   linux-boundaries:
     runs-on: ubuntu-24.04

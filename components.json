@@ -5,14 +5,14 @@
   "tsx": false,
   "tailwind": {
     "config": "",
-    "css": "packages/alcor-secretary/src/business-pages.css",
+    "css": "packages/dsh-alcor-secretary/src/business-pages.css",
     "baseColor": "neutral",
     "cssVariables": true
   },
   "aliases": {
-    "components": "./packages/alcor-secretary/src",
-    "utils": "./packages/alcor-secretary/src",
-    "ui": "./packages/alcor-secretary/src"
+    "components": "./packages/dsh-alcor-secretary/src",
+    "utils": "./packages/dsh-alcor-secretary/src",
+    "ui": "./packages/dsh-alcor-secretary/src"
   },
   "registries": {
     "@magicui": "https://magicui.design/r/{name}.json"

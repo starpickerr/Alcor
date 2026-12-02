@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
-import { RuntimeLogs, redactLog, projectLog, recordSourceFailure } from '../../packages/alcor-secretary/src/log-host.js'
-import { logSchemas } from '../../packages/alcor-secretary/src/log-contract.js'
+import { RuntimeLogs, redactLog, projectLog, recordSourceFailure } from '../../packages/dsh-alcor-secretary/src/log-host.js'
+import { logSchemas } from '../../packages/dsh-alcor-secretary/src/log-contract.js'
 
 async function fixture(t, saved = new Map()) {
   const ctx = new Context()
@@ -225,6 +225,23 @@ test('source tool failures keep actionable codes and exclude remote response con
   assert(!JSON.stringify(page).includes('private-content'))
 })
 
+test('default diagnostics combine warnings and failures before paginating', async t => {
+  const { ctx, logs } = await fixture(t)
+  const logger = ctx.logger('alcor-tasks')
+  logger.error('first failure')
+  for (let index = 0; index < 100; index++) {
+    logger.warn('test warning %s', index)
+    logger.info('unrelated information %s', index)
+  }
+  const first = logs.list({ category: 'diagnostic' })
+  assert.equal(first.matched, 101)
+  assert.equal(first.entries.length, 100)
+  assert(first.entries.every(row => row.level === 'warn'))
+  const second = logs.list({ category: 'diagnostic', before: first.nextBefore })
+  assert.deepEqual(second.entries.map(row => row.message), ['first failure'])
+  assert.equal(second.nextBefore, null)
+})
+
 test('old Apple existence probes become bounded debug history while direct failures remain visible', async t => {
   const message = '[worker_operation_failed] calendar.get_event · KeyError · 请求 3cc58a30-2693-4fe3-896d-61319e5455e6\n原因：event not found\n位置：worker.py:574 in apple_peer'
   const rows = Array.from({ length: 201 }, (_, index) => ({
@@ -304,9 +321,9 @@ test('source labels follow plugin ownership across old histories and restart', a
 test('independent Alcor ecosystem plugins retain their own source names', async t => {
   const { ctx, logs } = await fixture(t)
   for (const [logger, source] of [
-    ['@alcor/apple-sync', 'Apple 同步'], ['apple-sync', 'Apple 同步'], ['apple', 'Apple 同步'],
+    ['@starpickerr/dsh-apple-sync', 'Apple 同步'], ['apple-sync', 'Apple 同步'], ['apple', 'Apple 同步'],
     ['alcor-elearning', 'eLearning'], ['school-remote', 'eLearning'],
-    ['mail-remote', '邮件'], ['mail-connection', '邮件'], ['@alcor/mail', '邮件'],
+    ['mail-remote', '邮件'], ['mail-connection', '邮件'], ['@starpickerr/dsh-email', '邮件'],
     ['alcor-agent-hub', 'AgentHub'],
   ]) {
     ctx.logger(logger).info('plugin diagnostic')

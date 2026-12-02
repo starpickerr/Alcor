@@ -6,7 +6,7 @@ test('read-only local snapshots do not grant deletion and all original rows surv
   execFileSync(testPython, ['-B', '-c', `
 import sys,tempfile
 from pathlib import Path
-sys.path.insert(0,'packages/alcor-secretary')
+sys.path.insert(0,'packages/dsh-alcor-secretary')
 from business.worker import Business
 with tempfile.TemporaryDirectory(prefix='alcor-local-snapshot-') as root:
  b=Business(root)
@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory(prefix='alcor-local-snapshot-') as root:
 test('reversible local cutoff preserves conditional receipt, replay, restart and ordinary undo', () => {
   execFileSync(testPython, ['-B', '-c', `
 import sys,tempfile
-sys.path.insert(0,'packages/alcor-secretary')
+sys.path.insert(0,'packages/dsh-alcor-secretary')
 from business.worker import Business
 with tempfile.TemporaryDirectory(prefix='alcor-local-cutoff-') as root:
  b=Business(root);row=b.calendar.create_event({'title':'Series','start_at':'2026-11-01T09:00:00Z','end_at':'2026-11-01T10:00:00Z','repeat_frequency':'daily','repeat_timezone':'UTC'})

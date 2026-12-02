@@ -27,7 +27,7 @@ const patches = ['0002-client-product-entry.patch', '0004-workspace-browser-fact
 const hash = value => createHash('sha256').update(value).digest('hex')
 const readJson = async path => JSON.parse(await readFile(path, 'utf8'))
 
-export async function verifyNativeUi(directory = join(root, 'packages/alcor-secretary/vendor')) {
+export async function verifyNativeUi(directory = join(root, 'packages/dsh-alcor-secretary/vendor')) {
   const lock = await readJson(join(root, 'product/upstream.lock.json'))
   const provenance = await readJson(join(directory, 'NATIVE-UI-PROVENANCE.json'))
   if (provenance.format !== 1 || provenance.repository !== lock.repository || provenance.tag !== lock.tag
@@ -84,9 +84,9 @@ export async function buildNativeUi(source = renamedEnv('ALCOR_UPSTREAM_DIR', 'S
     patchHashes[name] = hash(await readFile(path))
   }
 
-  const destination = join(root, 'packages/alcor-secretary/vendor')
-  await mkdir(join(root, 'packages/alcor-secretary'), { recursive: true })
-  const temporary = await mkdtemp(join(root, 'packages/alcor-secretary/.native-ui-'))
+  const destination = join(root, 'packages/dsh-alcor-secretary/vendor')
+  await mkdir(join(root, 'packages/dsh-alcor-secretary'), { recursive: true })
+  const temporary = await mkdtemp(join(root, 'packages/dsh-alcor-secretary/.native-ui-'))
   const staged = join(temporary, 'vendor')
   const backup = join(temporary, 'previous')
   const provenance = { format: 1, repository: lock.repository, tag: lock.tag, commit: lock.commit, version: lock.npmVersion, patches: patchHashes, clients: {} }

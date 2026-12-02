@@ -12,15 +12,19 @@ on:
 jobs:
   native-source-connectors:
     if: github.event_name != 'pull_request'
-    runs-on: macos-15
+    strategy:
+      matrix:
+        runner: [macos-15, windows-latest]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     defaults:
       run:
-        working-directory: Alcor
+        shell: bash
+        working-directory: dsh-alcor-secretary
     steps:
       - uses: actions/checkout@v7
         with:
-          path: Alcor
+          path: dsh-alcor-secretary
       - name: Read current connector source revisions
         id: sources
         run: |
@@ -30,7 +34,7 @@ jobs:
               for source in json.load(open('product/source-releases.lock.json'))['sources']:
                   name = source['module'].removesuffix('_mcp')
                   output.write(f'{name}_repository=starpickerr/{source["repo"]}\n')
-                  output.write(f'{name}_revision={source["pluginTag"]}\n')
+                  output.write(f'{name}_revision={source["pluginRevision"]}\n')
           PY
       - uses: actions/checkout@v7
         with:
@@ -47,7 +51,7 @@ jobs:
         with:
           node-version: '26'
           cache: npm
-          cache-dependency-path: Alcor/package-lock.json
+          cache-dependency-path: dsh-alcor-secretary/package-lock.json
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -55,48 +59,60 @@ jobs:
           cache-dependency-path: dsh-*/requirements.lock
       - name: Install fixed connector build dependencies
         run: |
-          npm ci --ignore-scripts
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            npm ci --force --ignore-scripts
+            interpreter=Scripts/python.exe
+          else
+            npm ci --ignore-scripts
+            interpreter=bin/python
+          fi
           for source in dsh-fudan-elearning dsh-email; do
             python -m venv "../$source/.venv"
-            "../$source/.venv/bin/python" -m pip install --require-hashes -r "../$source/requirements.lock"
-            "../$source/.venv/bin/python" -m pip install PyInstaller==6.22.3
+            "../$source/.venv/$interpreter" -m pip install --require-hashes -r "../$source/requirements.lock"
+            "../$source/.venv/$interpreter" -m pip install PyInstaller==6.22.3
             npm ci --prefix "../$source/plugin" --ignore-scripts
           done
+          echo "SOURCE_TEST_PYTHON=../dsh-fudan-elearning/.venv/$interpreter" >> "$GITHUB_ENV"
       - name: Verify pinned sources and package current connectors
         run: npm run product:sources:pack
       - name: Test actual frozen protocols without development paths or real accounts
         run: |
-          mkdir -p .local/source-check/@alcor/elearning .local/source-check/@alcor/mail
           for source in elearning mail; do
-            archive=$(node -e 'const name=process.argv[1]; const path=name === "mail" ? "dsh-email" : "dsh-fudan-elearning"; const p=require("../"+path+"/plugin/package.json"); console.log("alcor-"+name+"-"+p.version+".tgz")' "$source")
-            tar -xzf ".local/artifacts/$archive" --strip-components=1 -C ".local/source-check/@alcor/$source"
+            repo=dsh-email
+            if [[ "$source" == elearning ]]; then repo=dsh-fudan-elearning; fi
+            bundle=$(node -p "require('../$repo/plugin/package.json').name")
+            version=$(node -p "require('../$repo/plugin/package.json').version")
+            archive=${bundle#@}
+            archive=${archive/\//-}-$version.tgz
+            mkdir -p ".local/source-check/$bundle"
+            tar -xzf ".local/artifacts/$archive" --strip-components=1 -C ".local/source-check/$bundle"
           done
-          ../dsh-fudan-elearning/.venv/bin/python product/tests/source-protocol-check.py .local/source-check
+          "$SOURCE_TEST_PYTHON" product/tests/source-protocol-check.py .local/source-check
   linux-native-plugin:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: Alcor
+        working-directory: dsh-alcor-secretary
     steps:
       - uses: actions/checkout@v7
         with:
-          path: Alcor
-      - name: Read pinned connector plugin tags
+          path: dsh-alcor-secretary
+      - name: Read pinned connector revisions
         id: connectors
         shell: bash
         run: |
-          node -e 'for (const source of require("./product/source-releases.lock.json").sources) console.log(`${source.module.replace(/_mcp$/, "")}_tag=${source.pluginTag}`)' >> "$GITHUB_OUTPUT"
+          node -e 'for (const source of require("./product/source-releases.lock.json").sources) console.log(`${source.module.replace(/_mcp$/, "")}_revision=${source.pluginRevision}`)' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           repository: starpickerr/dsh-email
-          ref: ${{ steps.connectors.outputs.email_tag }}
+          ref: ${{ steps.connectors.outputs.email_revision }}
           path: dsh-email
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
           repository: starpickerr/dsh-fudan-elearning
-          ref: ${{ steps.connectors.outputs.elearning_tag }}
+          ref: ${{ steps.connectors.outputs.elearning_revision }}
           path: dsh-fudan-elearning
           persist-credentials: false
       - name: Read pinned Apple plugin revision
@@ -114,7 +130,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: Alcor/package-lock.json
+          cache-dependency-path: dsh-alcor-secretary/package-lock.json
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
@@ -136,26 +152,26 @@ jobs:
       PYTHONUTF8: '1'
     defaults:
       run:
-        working-directory: Alcor
+        working-directory: dsh-alcor-secretary
     steps:
       - uses: actions/checkout@v7
         with:
-          path: Alcor
-      - name: Read pinned connector plugin tags
+          path: dsh-alcor-secretary
+      - name: Read pinned connector revisions
         id: connectors
         shell: bash
         run: |
-          node -e 'for (const source of require("./product/source-releases.lock.json").sources) console.log(`${source.module.replace(/_mcp$/, "")}_tag=${source.pluginTag}`)' >> "$GITHUB_OUTPUT"
+          node -e 'for (const source of require("./product/source-releases.lock.json").sources) console.log(`${source.module.replace(/_mcp$/, "")}_revision=${source.pluginRevision}`)' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           repository: starpickerr/dsh-email
-          ref: ${{ steps.connectors.outputs.email_tag }}
+          ref: ${{ steps.connectors.outputs.email_revision }}
           path: dsh-email
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
           repository: starpickerr/dsh-fudan-elearning
-          ref: ${{ steps.connectors.outputs.elearning_tag }}
+          ref: ${{ steps.connectors.outputs.elearning_revision }}
           path: dsh-fudan-elearning
           persist-credentials: false
       - name: Read pinned Apple plugin revision
@@ -173,7 +189,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: Alcor/package-lock.json
+          cache-dependency-path: dsh-alcor-secretary/package-lock.json
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
@@ -190,31 +206,45 @@ jobs:
         run: |
           $env:ALCOR_BUSINESS_PYTHON = (Get-Command python).Source
           node --test product/tests/business-python.test.mjs product/tests/business-execution.test.mjs product/tests/alcor-delete-confirmation.test.mjs product/tests/mail-credentials.test.mjs product/tests/elearning-credentials.test.mjs product/tests/host-compatibility.test.mjs product/tests/environments.test.mjs product/tests/shared-business-tools.test.mjs product/tests/native-runtime-boundary.test.mjs
+      - name: Test Windows peer sync and recent desktop services
+        shell: pwsh
+        run: |
+          $env:ALCOR_BUSINESS_PYTHON = (Get-Command python).Source
+          node --test product/tests/peer-*.test.mjs product/tests/alcor-channel-reminders.test.mjs product/tests/alcor-local-briefing-boundary.test.mjs product/tests/runtime-logs.test.mjs product/tests/sidebar-plugins.test.mjs
+      - name: Save the Windows secretary package
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: secretary-windows-x64
+          path: dsh-alcor-secretary/.local/artifacts/starpickerr-dsh-alcor-secretary-*.tgz
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
   native-product:
     runs-on: macos-15
     timeout-minutes: 25
     defaults:
       run:
-        working-directory: Alcor
+        working-directory: dsh-alcor-secretary
     steps:
       - uses: actions/checkout@v7
         with:
-          path: Alcor
-      - name: Read pinned connector plugin tags
+          path: dsh-alcor-secretary
+      - name: Read pinned connector revisions
         id: connectors
         shell: bash
         run: |
-          node -e 'for (const source of require("./product/source-releases.lock.json").sources) console.log(`${source.module.replace(/_mcp$/, "")}_tag=${source.pluginTag}`)' >> "$GITHUB_OUTPUT"
+          node -e 'for (const source of require("./product/source-releases.lock.json").sources) console.log(`${source.module.replace(/_mcp$/, "")}_revision=${source.pluginRevision}`)' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           repository: starpickerr/dsh-email
-          ref: ${{ steps.connectors.outputs.email_tag }}
+          ref: ${{ steps.connectors.outputs.email_revision }}
           path: dsh-email
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
           repository: starpickerr/dsh-fudan-elearning
-          ref: ${{ steps.connectors.outputs.elearning_tag }}
+          ref: ${{ steps.connectors.outputs.elearning_revision }}
           path: dsh-fudan-elearning
           persist-credentials: false
       - name: Read pinned Apple plugin revision
@@ -232,7 +262,7 @@ jobs:
         with:
           node-version: '26'
           cache: npm
-          cache-dependency-path: Alcor/package-lock.json
+          cache-dependency-path: dsh-alcor-secretary/package-lock.json
       - name: Install native product dependencies
         run: |
           npm ci --ignore-scripts
@@ -241,7 +271,7 @@ jobs:
         run: npm test
       - name: Test package-owned identity and legacy-data compatibility
         run: |
-          node --experimental-test-module-mocks --test packages/alcor-privacy/tests/identity-synthetic.test.mjs
+          node --experimental-test-module-mocks --test packages/dsh-alcor-privacy/tests/identity-synthetic.test.mjs
       - name: Build the current plugin and reject legacy client inputs
         run: npm run product:pack
       - name: Build the complete native Apple package
@@ -252,3 +282,12 @@ jobs:
         run: |
           npm run product:privacy:pack
           npm run product:privacy:test
+      - name: Save the macOS secretary package
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: secretary-macos
+          path: dsh-alcor-secretary/.local/artifacts/starpickerr-dsh-alcor-secretary-*.tgz
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
