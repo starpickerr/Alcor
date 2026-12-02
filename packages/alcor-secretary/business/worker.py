@@ -378,8 +378,16 @@ class Business:
                 self.meta.execute('UPDATE reports SET document=? WHERE id=?', (json.dumps(current, ensure_ascii=False), record_id))
             self.meta.commit()
             return current
-        self.meta.execute('UPDATE projection SET archived=?,revision=revision+1,updated_at=? WHERE id=?', (int(archived), now(), record_id))
-        self.meta.commit()
+        if current['kind'] in ('task', 'event'):
+            from business.peer_organizer import archive
+            archive(self, 'tasks' if current['kind'] == 'task' else 'calendar', record_id, expected_revision, archived)
+            return next(item for item in self.records() if item['id'] == record_id)
+        if current['kind'] == 'bill':
+            from business.peer_bills import archive
+            archive(self, record_id, expected_revision, archived)
+        else:
+            self.meta.execute('UPDATE projection SET archived=?,revision=revision+1,updated_at=? WHERE id=?', (int(archived), now(), record_id))
+            self.meta.commit()
         return next(item for item in self.records() if item['id'] == record_id)
 
     def migrate(self, records):
@@ -623,7 +631,16 @@ def main():
         request = json.loads(line)
         try:
             action = request['action']
-            if action == 'briefing_run':
+            if action == 'peer_sync':
+                from business.peer_sync import invoke
+                value = invoke(business, **request['input'])
+            elif action == 'peer_sources':
+                from business.peer_organizer import mirrors
+                domain = request['input']['domain']
+                if domain not in ('tasks', 'calendar'):
+                    raise ValueError('未知来源范围。')
+                value = mirrors(business, domain)
+            elif action == 'briefing_run':
                 value = business.briefing_runs.invoke(**request['input'])
             elif action == 'prepare_delete_receipt':
                 value = business.prepare_delete_receipt(**request['input'])

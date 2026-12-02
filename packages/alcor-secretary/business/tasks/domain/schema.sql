@@ -70,3 +70,8 @@ CREATE TABLE IF NOT EXISTS todo_scheduler_links (
 CREATE TABLE IF NOT EXISTS todo_categories (
     id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, color TEXT NOT NULL, created_at TEXT NOT NULL
 );
+
+-- Imported tasks keep their due date without claiming another device's delivery.
+CREATE TABLE IF NOT EXISTS peer_received_tasks (
+    todo_id TEXT PRIMARY KEY REFERENCES todos(id) ON DELETE CASCADE
+);

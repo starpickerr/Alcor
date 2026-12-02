@@ -71,14 +71,13 @@ def check_window_interactions(page, pid, workspace, evidence):
         drag(hwnd, (x, y), (x+round(offset*scale), y))
         return dimensions()
 
-    expect(page.get_by_role('button', name='切换使用模式，当前 Alcor', exact=True)).to_be_visible()
+    expect(page.get_by_role('navigation', name='Alcor 应用导航', exact=True)).to_be_visible()
     try:
         for width in (1180, 720):
             left, top, right, _ = resize(width)
-            # Exercise the draggable area of the reserved Alcor header.
-            bar = page.locator('.alcor-mode-bar').bounding_box()
-            y = win32gui.ClientToScreen(hwnd, (0, round((bar['y']+bar['height']/2)*scale)))[1]
-            points = ((x, y) for x in range(left+250, right-160, 10))
+            # The shared rail no longer replaces DSH's native caption.
+            points = ((x,y) for y in range(top+8,top+round(42*scale),4)
+                      for x in range(left+100,right-160,12))
             start = next(point for point in points if win32gui.SendMessage(
                 hwnd, win32con.WM_NCHITTEST, 0, win32api.MAKELONG(*point)) == win32con.HTCAPTION)
             drag(hwnd, start, (start[0]+72, start[1]+48))

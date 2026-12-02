@@ -124,6 +124,8 @@ class TodoService(AppleContract):
         return not (route or {}).get("primary")
 
     def _queue_scheduler_link(self, db, todo_id, remind_at, status):
+        if db.execute("SELECT 1 FROM peer_received_tasks WHERE todo_id=?", (todo_id,)).fetchone():
+            return
         desired = self._active_reminder(remind_at, status)
         old = db.execute("SELECT 1 FROM todo_scheduler_links WHERE todo_id=?", (todo_id,)).fetchone()
         if desired or old:
@@ -139,7 +141,7 @@ class TodoService(AppleContract):
                 FROM todos AS t
                 LEFT JOIN todo_scheduler_links AS l ON l.todo_id=t.id
                 WHERE t.remind_at IS NOT NULL AND t.status NOT IN ('completed','cancelled')
-                AND l.todo_id IS NULL"""):
+                AND l.todo_id IS NULL AND t.id NOT IN (SELECT todo_id FROM peer_received_tasks)"""):
                 if (not self._apple_native_reminder(dict(row)) and
                         self._active_reminder(row["remind_at"], row["status"])):
                     db.execute("""INSERT OR IGNORE INTO todo_scheduler_links
@@ -192,13 +194,16 @@ class TodoService(AppleContract):
                     return
 
     @contextmanager
-    def _connect(self):
+    def _connect(self, *, replica=False):
         db = sqlite3.connect(str(self.db_path), timeout=10)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA busy_timeout=10000")
         try:
             yield db
+            if db.total_changes and db.in_transaction:
+                from business.peer_organizer_outbox import flush
+                flush(self, db, publish=not replica)
             db.commit()
         except Exception:
             db.rollback()
@@ -1253,7 +1258,7 @@ class TodoService(AppleContract):
             return False
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            todo = db.execute("SELECT remind_at,status FROM todos WHERE id=?", (todo_id,)).fetchone()
+            todo = db.execute("SELECT remind_at,status FROM todos WHERE id=? AND id NOT IN (SELECT todo_id FROM peer_received_tasks)", (todo_id,)).fetchone()
             if not todo or todo["remind_at"] != expected_at or todo["status"] in TERMINAL_STATUSES:
                 return False
             occurrence_id = str(uuid.uuid4())
@@ -1398,7 +1403,7 @@ class TodoService(AppleContract):
         leased = []
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            rows = db.execute("SELECT * FROM todos WHERE due_on IS NOT NULL AND due_time IS NOT NULL AND status NOT IN ('completed','cancelled')").fetchall()
+            rows = db.execute("SELECT * FROM todos WHERE id NOT IN (SELECT todo_id FROM peer_received_tasks) AND due_on IS NOT NULL AND due_time IS NOT NULL AND status NOT IN ('completed','cancelled')").fetchall()
             for stored in rows:
                 row = dict(stored)
                 if self._apple_native_reminder(row):
@@ -1438,7 +1443,7 @@ class TodoService(AppleContract):
                                         db.execute("""UPDATE reminder_deliveries SET status='pending',claim_id=NULL,
                                             lease_until=NULL,error=NULL WHERE occurrence_id=?""", (cancelled[0],))
                     candidate += timedelta(days=1)
-            for row in db.execute("SELECT * FROM todos WHERE remind_at IS NOT NULL AND status NOT IN ('completed','cancelled')"):
+            for row in db.execute("SELECT * FROM todos WHERE id NOT IN (SELECT todo_id FROM peer_received_tasks) AND remind_at IS NOT NULL AND status NOT IN ('completed','cancelled')"):
                 if self._apple_native_reminder(dict(row)):
                     continue
                 remind_at = datetime.fromisoformat(row["remind_at"]).astimezone(timezone.utc)
@@ -1678,7 +1683,7 @@ class TodoService(AppleContract):
         claimed = []
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            rows = db.execute("SELECT * FROM todos WHERE due_on IS NOT NULL AND due_time IS NOT NULL AND status NOT IN ('completed','cancelled')").fetchall()
+            rows = db.execute("SELECT * FROM todos WHERE id NOT IN (SELECT todo_id FROM peer_received_tasks) AND due_on IS NOT NULL AND due_time IS NOT NULL AND status NOT IN ('completed','cancelled')").fetchall()
             for stored in rows:
                 row = dict(stored)
                 if self._apple_native_reminder(row):
@@ -1705,7 +1710,7 @@ class TodoService(AppleContract):
                                 item["due_on"] = day
                                 claimed.append(item)
                     candidate += timedelta(days=1)
-            for row in db.execute("SELECT * FROM todos WHERE remind_at IS NOT NULL AND status NOT IN ('completed','cancelled')"):
+            for row in db.execute("SELECT * FROM todos WHERE id NOT IN (SELECT todo_id FROM peer_received_tasks) AND remind_at IS NOT NULL AND status NOT IN ('completed','cancelled')"):
                 if self._apple_native_reminder(dict(row)):
                     continue
                 remind_at = datetime.fromisoformat(row["remind_at"]).astimezone(timezone.utc)
