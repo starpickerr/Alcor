@@ -1,3 +1,4 @@
+import { packageDirectory } from './source-test-modules.mjs'
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
@@ -23,9 +24,9 @@ import { remote as appleRemote } from '../../../dsh-apple-sync/src/remote.js'
 let Organizer, AppleSync, output
 before(async () => {
   output = await mkdtemp(join(process.cwd(), '.alcor-approved-delete-build-'))
-  for (const [name, source] of [['organizer', 'alcor-organizer'], ['apple', 'alcor-apple-sync']]) {
+  for (const [name, source] of [['organizer', 'organizer'], ['apple', 'apple-sync']]) {
     const outfile = join(output, name + '.mjs')
-    await build({ entryPoints: [name === 'apple' ? '../dsh-apple-sync/src/alcor-sync.ts' : `packages/${source}/src/index.ts`], outfile, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
+    await build({ entryPoints: [`${packageDirectory(source)}/src/${name === 'apple' ? 'alcor-sync.ts' : 'index.ts'}`], outfile, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
     const Klass = (await import(pathToFileURL(outfile))).default
     if (name === 'organizer') Organizer = Klass; else AppleSync = Klass
   }

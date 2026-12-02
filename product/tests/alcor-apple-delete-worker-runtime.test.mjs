@@ -1,3 +1,4 @@
+import { packageDirectory } from './source-test-modules.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, rm, readFile, writeFile } from 'node:fs/promises'
@@ -29,7 +30,7 @@ for (const kind of ['calendar', 'reminders']) for (const entity of ['item', 'cat
   const classes = {}
   for (const name of ['organizer', 'apple-sync']) {
     const outfile = join(output, name+'.mjs')
-    await build({ entryPoints: [name === 'apple-sync' ? '../dsh-apple-sync/src/alcor-sync.ts' : `packages/alcor-${name}/src/index.ts`], outfile, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
+    await build({ entryPoints: [name === 'apple-sync' ? '../dsh-apple-sync/src/alcor-sync.ts' : `${packageDirectory(name)}/src/index.ts`], outfile, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
     classes[name] = (await import(pathToFileURL(outfile))).default
   }
   const owner = Object.create(classes.organizer.prototype), apple = Object.create(classes['apple-sync'].prototype)

@@ -1,3 +1,4 @@
+import { packageDirectory } from './source-test-modules.mjs'
 import { python as testPython } from './platform-python.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -27,7 +28,7 @@ for(const kind of ['calendar','reminders'])for(const choice of ['keep_apple','ke
   let appleWorker
   t.after(async()=>{await ctx.fiber.dispose();if(appleWorker)await appleWorker.close();await ownerWorker.close();await rm(root,{recursive:true,force:true});await rm(output,{recursive:true,force:true})})
   const classes={}
-  for(const name of ['organizer','apple-sync']){const outfile=join(output,name+'.mjs');await build({entryPoints:[name==='apple-sync' ? '../dsh-apple-sync/src/alcor-sync.ts' : `packages/alcor-${name}/src/index.ts`],outfile,bundle:true,packages:'external',format:'esm',platform:'node',target:'node24',logLevel:'silent'});classes[name]=(await import(pathToFileURL(outfile))).default}
+  for(const name of ['organizer','apple-sync']){const outfile=join(output,name+'.mjs');await build({entryPoints:[name==='apple-sync' ? '../dsh-apple-sync/src/alcor-sync.ts' : `${packageDirectory(name)}/src/index.ts`],outfile,bundle:true,packages:'external',format:'esm',platform:'node',target:'node24',logLevel:'silent'});classes[name]=(await import(pathToFileURL(outfile))).default}
   const owner=Object.create(classes.organizer.prototype),apple=Object.create(classes['apple-sync'].prototype)
   owner.active=true;owner.queue=Promise.resolve();owner.exportAuthorizers=new WeakMap();owner.businessWorker=ownerWorker;owner.ctx={get:key=>key==='alcorAppleSync'?apple:undefined}
   apple.active=true;apple.ctx={alcorOrganizer:owner};apple.preparedExports=new Map();apple.runningExports=new Map()

@@ -60,7 +60,7 @@ test('new services reject a selected old secretary before accessing storage', as
   const profile = await readyProfile(directory)
   for (const name of ['secretary', 'organizer']) {
     const output = join(directory, `${name}.mjs`)
-    await build({ entryPoints: [join(root, `packages/alcor-${name}/src/index.ts`)], outfile: output, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24' })
+    await build({ entryPoints: [join(root, `${packageDirectory(name)}/src/index.ts`)], outfile: output, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24' })
     const { default: Plugin } = await import(pathToFileURL(output))
     let touched = false
     const logger = Object.assign(() => ({ info() {} }), { exporter() {} })

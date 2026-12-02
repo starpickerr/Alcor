@@ -1,3 +1,4 @@
+import { packageDirectory } from './source-test-modules.mjs'
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -22,7 +23,7 @@ before(async () => {
   output = await mkdtemp(join(process.cwd(), '.restore-build-'))
   for (const name of ['apple-sync', 'organizer']) {
     const outfile = join(output, name + '.mjs')
-    await build({ entryPoints: [name === 'apple-sync' ? '../dsh-apple-sync/src/alcor-sync.ts' : `packages/alcor-${name}/src/index.ts`], outfile, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
+    await build({ entryPoints: [name === 'apple-sync' ? '../dsh-apple-sync/src/alcor-sync.ts' : `${packageDirectory(name)}/src/index.ts`], outfile, bundle: true, packages: 'external', format: 'esm', platform: 'node', target: 'node24', logLevel: 'silent' })
     const klass = (await import(pathToFileURL(outfile))).default
     if (name === 'organizer') Organizer = klass; else Apple = klass
   }
