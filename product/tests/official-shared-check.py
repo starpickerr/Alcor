@@ -174,7 +174,7 @@ with fresh_test_home("alcor-official-shared-") as temp, sync_playwright() as pw:
         assert d.rpc(page, "pluginManager/listBundles") == bundles
         expect(workspace_tree.get_by_role("treeitem", name="shared-workspace", exact=True)).to_be_visible()
         for enabled in (False, True):
-            result = d.rpc(page, 'pluginManager/setBundleEnabled', {'name':'@alcor/secretary','enabled':enabled})
+            result = d.rpc(page, 'pluginManager/setBundleEnabled', {'name':'@starpickerr/dsh-alcor-secretary','enabled':enabled})
             assert result['application'] == 'applied', result
             expect(rail).to_have_count(int(enabled))
             expect(ecosystem).to_be_visible()

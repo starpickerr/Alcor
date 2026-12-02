@@ -22,7 +22,7 @@ The dual sidebar has been verified on official DSH 0.2.2-rc.5 for macOS Apple Si
 
 Alcor 0.1.104 has been exercised on official DSH 0.2.2-rc.1 and rc.2 on macOS Apple Silicon and Windows x64. On rc.3, the current five Alcor bundles have passed macOS Apple Silicon host/package upgrade validation; Secretary 0.1.105 and AgentHub 0.1.5 have also passed Windows x64 upgrade and shared-window checks. Optional bundles have their own platform and host-version requirements; see the [tested scope](product/README.md#平台与验证范围) and [official release identities](product/desktop-release.lock.json).
 
-1. Open the plugin manager in an initialized DSH profile and install the `@alcor/secretary` bundle from its `.tgz` file.
+1. Open the plugin manager in an initialized DSH profile and enter `@starpickerr/dsh-alcor-secretary` after its public npm release. Until then, use the locally built archive. For existing installations, see the [migration notes](product/releases.md).
 2. Install any optional plugins you need from the table below.
 3. Reopen DSH to see the Alcor icon rail at the far left and the DSH workspace sidebar beside it in the same window.
 
@@ -30,11 +30,11 @@ Use the plugin manager to enable, disable or uninstall Alcor, then reopen DSH. E
 
 | Plugin | What it adds |
 | --- | --- |
-| `@alcor/secretary` | Manage tasks and subtasks, view events, record bills, generate briefings and schedule updates. |
-| `@alcor/apple-sync` | Sync events and tasks with Apple Calendar and Reminders after selecting and authorizing sources. |
-| `@alcor/elearning` | Connect a Fudan eLearning account to read courses, assignments and announcements. |
-| `@alcor/mail` | Read IMAP mail, download attachments and send mail over SMTP. |
-| `dsh-message-channel` | Open QQ and WeChat conversations and configure their accounts in the app rail. |
+| `@starpickerr/dsh-alcor-secretary` | Manage tasks and subtasks, view events, record bills, generate briefings and schedule updates. |
+| `@starpickerr/dsh-apple-sync` | Sync events and tasks with Apple Calendar and Reminders after selecting and authorizing sources. |
+| `@starpickerr/dsh-fudan-elearning` | Connect a Fudan eLearning account to read courses, assignments and announcements. |
+| `@starpickerr/dsh-email` | Read IMAP mail, download attachments and send mail over SMTP. |
+| `@starpickerr/dsh-message-channels` | Open QQ and WeChat conversations and configure their accounts in the app rail. |
 
 The optional AuraBot desktop pet has its own package; see the [channel guide](product/channels.md) and [bear artwork](assets/desktop-pet/README.md).
 

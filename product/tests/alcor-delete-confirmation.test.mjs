@@ -64,6 +64,6 @@ test('core confirmation has no Apple or EventKit dependency and is packaged with
   assert(source.includes('alert.buttons[0].keyEquivalent = "\\r"'))
   assert(source.includes('alert.buttons[1].keyEquivalent = ""'))
   const pkg = JSON.parse(await readFile('packages/alcor-secretary/package.json', 'utf8'))
-  assert(pkg.files.includes('native')); assert.equal(pkg.dependencies?.['@alcor/apple-sync'], undefined)
+  assert(pkg.files.includes('native')); assert.equal(pkg.dependencies?.['@starpickerr/dsh-apple-sync'], undefined)
   assert.match(await readFile('scripts/product/build-client.mjs', 'utf8'), /build-confirmation.mjs/)
 })

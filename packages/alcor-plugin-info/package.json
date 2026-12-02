@@ -1,5 +1,5 @@
 {
-  "name": "@alcor/plugin-info",
+  "name": "@starpickerr/dsh-alcor-plugin-information",
   "version": "0.2.0",
   "description": "查看插件的生效范围和切换模式后的后台行为",
   "type": "module",

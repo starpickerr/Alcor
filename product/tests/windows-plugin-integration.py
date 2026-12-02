@@ -1,4 +1,5 @@
 """Verify co-installation of three Alcor archives and the upstream Codex subscription plugin."""
+from package_names import PUBLIC_NAMES
 import argparse
 import json
 import tempfile
@@ -38,14 +39,14 @@ def main():
     with sync_playwright() as pw:
         # A normal Desktop initializes its package-manager policy before a user can install plugins.
         with desktop(pw, app, home, env, 'empty-profile') as page:
-            assert not any(row['name'].startswith('@alcor/') for row in rpc(page, 'pluginManager/listBundles'))
+            assert not any((row['name'].startswith('@alcor/') or row['name'] in PUBLIC_NAMES.values()) for row in rpc(page, 'pluginManager/listBundles'))
         for name in names:
             plugin_cli('add', getattr(args, name).resolve(strict=True), '--ignore-scripts')
         plugin_cli('add', 'dsh-codex-subscription@3.2.36', '--save-exact', '--ignore-scripts')
         with desktop(pw, app, home, env, 'four-plugins') as page:
             catalog = {row['name']: row for row in rpc(page, 'pluginManager/listBundles')}
             for name in names:
-                plugin = catalog['@alcor/' + name]
+                plugin = catalog[PUBLIC_NAMES[name]]
                 assert not plugin.get('error'), plugin
             plugin = catalog['dsh-codex-subscription']
             assert plugin['version'] == '3.2.36' and plugin['enabled'] and not plugin.get('error'), plugin

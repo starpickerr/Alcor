@@ -92,8 +92,10 @@ def main():
             credential=Path(env['DSH_HOME'])/'.credentials.yaml';credential.write_text('version: 1\nrefs:\n  STELLA_SYNTHETIC_KEY: synthetic-test-key\n');credential.chmod(0o600)
             packages=[]
             for package in ['secretary','elearning','mail','apple-sync']:
-                version=json.loads((desktop.ROOT/f'packages/alcor-{package}/package.json').read_text())['version']
-                packages.append(str(desktop.ROOT/f'.local/artifacts/alcor-{package}-{version}.tgz'))
+                locations = {'secretary': 'packages/alcor-secretary', 'elearning': '../dsh-fudan-elearning/plugin', 'mail': '../dsh-email/plugin', 'apple-sync': '../dsh-apple-sync'}
+                manifest = json.loads((desktop.ROOT/locations[package]/'package.json').read_text())
+                archive = manifest['name'].removeprefix('@').replace('/', '-') + '-' + manifest['version'] + '.tgz'
+                packages.append(str(desktop.ROOT/'.local/artifacts'/archive))
             desktop.native_cli(home,'skills-install','add',*packages,'--ignore-scripts')
             with desktop.desktop(playwright,home,'plugin-skills') as (page,errors):
                 open_secretary(page)

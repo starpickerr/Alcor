@@ -70,7 +70,7 @@ function documentValue(text) {
 function assertCompatibleProfile(ctx) {
   const selected = ctx.get('profileContext')?.startedBundles
   if (!Array.isArray(selected)) throw new Error('无法确认当前 Profile 的插件，已停止 Alcor 启动。')
-  if (selected.includes('@stella/privacy')) throw new Error('旧版 Stella 插件与 Alcor 不能同时启用，请先迁移 Profile。')
+  if (selected.includes('@stella/privacy') || selected.includes('@alcor/privacy')) throw new Error('新旧插件不能同时启用，请先停用旧包。')
 }
 
 export default class KeychainCredentials extends CredentialProvider {

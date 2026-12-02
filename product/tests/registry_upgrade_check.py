@@ -98,7 +98,11 @@ def registry(pairs):
 
 
 def native_update(page, name, version):
-    page.get_by_role('button', name=re.compile(r'^(Plugins|插件)$')).click()
+    plugins = page.get_by_role('button', name=re.compile(r'^(Plugins|插件)$'))
+    sidebar = page.get_by_role('button', name=re.compile(r'^(Open sidebar|打开侧边栏)$', re.I))
+    if not plugins.is_visible() and sidebar.is_visible():
+        sidebar.click()
+    plugins.click()
     card = page.locator(f'[data-plugin-package="{name}"]')
     card.get_by_role('button').first.click()
     panel = page.locator('[data-plugin-versions]')
@@ -121,13 +125,35 @@ def installed(profile, name):
     return json.loads(manifest.read_text())['version']
 
 
-def task_rows(page, method, **arguments):
+SECRETARY = '@starpickerr/dsh-alcor-secretary'
+LEGACY_SECRETARY = '@alcor/secretary'
+
+
+def business(page, domain, method, **arguments):
     return desktop.rpc(page, 'alcorOrganizer/business', {'request': {
-        'domain': 'tasks', 'method': method, 'arguments': arguments,
+        'domain': domain, 'method': method, 'arguments': arguments,
     }})
 
 
-def check_upgrade(pairs):
+def seed_records(page):
+    task = business(page, 'tasks', 'create_todo', payload={'title': 'Synthetic retained task'})
+    event = business(page, 'calendar', 'create_event', title='Synthetic retained event',
+                     start_at='2026-12-03T09:00:00Z', end_at='2026-12-03T10:00:00Z')
+    bill = business(page, 'bills', 'create_ledger', name='Synthetic retained bill', amount_minor=1234,
+                    currency='CNY', entry_type='expense', occurred_at='2026-12-03T09:00:00Z')
+    return task, event, bill
+
+
+def check_records(page, records):
+    task, event, bill = records
+    assert any(row['id'] == task['id'] and row['title'] == task['title']
+               for row in business(page, 'tasks', 'list_todos'))
+    assert business(page, 'calendar', 'get_event', id=event['id'])['title'] == event['title']
+    saved = business(page, 'bills', 'get_ledger', id=bill['id'])
+    assert (saved['name'], saved['amount_minor']) == (bill['name'], bill['amount_minor'])
+
+
+def check_upgrade(pairs, legacy_secretary=None):
     desktop.verify_release()
     desktop.ARTIFACTS.mkdir(parents=True, exist_ok=True)
     with registry(pairs) as (url, versions), fresh_test_home('alcor-registry-upgrade-') as temporary, sync_playwright() as playwright:
@@ -137,20 +163,41 @@ def check_upgrade(pairs):
         initialize_fresh(temporary, home / 'dsh', profile)
         desktop.environment(home)
         (home / 'home/.npmrc').write_text(f'registry={url}/\n')
-        with desktop.desktop(playwright, home, 'registry-baseline') as (_, errors):
+        records = None
+        if legacy_secretary:
+            manifest, _ = archive(legacy_secretary)
+            assert manifest['name'] == LEGACY_SECRETARY and SECRETARY in versions
+        with desktop.desktop(playwright, home, 'registry-baseline') as (page, errors):
+            if legacy_secretary:
+                result = desktop.rpc(page, 'pluginManager/installBundle', {'spec': str(legacy_secretary.resolve())})
+                assert result['application'] in ('applied', 'restart-required'), result
             assert not errors, errors
-        desktop.native_cli(home, 'registry-install', 'add', '--save-exact', '--ignore-scripts',
-                           *(f'{name}@{older}' for name, (older, _) in versions.items()))
+        if legacy_secretary:
+            with desktop.desktop(playwright, home, 'legacy-secretary-enabled') as (page, errors):
+                records = seed_records(page)
+                desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': LEGACY_SECRETARY, 'enabled': False})
+                assert not errors, errors
+        with desktop.desktop(playwright, home, 'registry-install') as (page, errors):
+            for name, (older, _) in versions.items():
+                result = desktop.rpc(page, 'pluginManager/installBundle', {
+                    'spec': f'{name}@{older}', 'options': {'registry': url + '/', 'saveExact': True},
+                })
+                assert result['application'] in ('applied', 'restart-required'), result
+            assert not errors, errors
         manifest_path = profile / 'package.json'
         initial = json.loads(manifest_path.read_text())
         assert all(initial['dependencies'][name] == older for name, (older, _) in versions.items())
-        task = None
+        if legacy_secretary:
+            assert initial['dependencies'][LEGACY_SECRETARY].startswith('file:')
+            assert LEGACY_SECRETARY not in initial['dsh']['profile']['bundles']
         for name, (older, newer) in versions.items():
             assert installed(profile, name) == older
             phase = name.rsplit('/', 1)[-1]
             with desktop.desktop(playwright, home, f'registry-update-{phase}') as (page, errors):
-                if name == '@alcor/secretary':
-                    task = task_rows(page, 'create_todo', payload={'title': 'Synthetic registry upgrade retention'})
+                if name in (SECRETARY, LEGACY_SECRETARY):
+                    if records is None:
+                        records = seed_records(page)
+                    check_records(page, records)
                 native_update(page, name, newer)
                 assert not errors, errors
             assert installed(profile, name) == newer
@@ -168,13 +215,15 @@ def check_upgrade(pairs):
             for name, (_, newer) in versions.items():
                 assert any(bundle.get('name') == name and bundle.get('version') == newer
                            and bundle.get('enabled') and not bundle.get('error') for bundle in bundles), name
-            if task is not None:
-                assert any(row['id'] == task['id'] for row in task_rows(page, 'list_todos'))
+            if records is not None:
+                check_records(page, records)
             assert not errors, errors
-    print('PASS: updated bundles still enabled after restart; synthetic task retained if tested')
+    print('PASS: updated bundles still enabled after restart; secretary task, calendar event and bill retained if tested')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pair', nargs=2, type=Path, action='append', required=True, metavar=('OLD', 'NEW'))
-    check_upgrade(parser.parse_args().pair)
+    parser.add_argument('--legacy-secretary', type=Path, help='Start with a local @alcor/secretary archive before the new-name pair')
+    args = parser.parse_args()
+    check_upgrade(args.pair, args.legacy_secretary)

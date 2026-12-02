@@ -1,3 +1,4 @@
+import publicNames from '../../alcor-organizer/src/package-names.json' with { type: 'json' }
 import { checkMessages as mailErrors } from '../../../../dsh-email/plugin/src/check-status.js'
 import { checkMessages as schoolErrors } from '../../alcor-plugin-info/src/elearning-status.js'
 import { reportHostFailure } from '../../alcor-organizer/src/worker-diagnostic.js'
@@ -9,6 +10,7 @@ import { logCapacity, logCategory, logDebugCapacity, logSchemas, logSources } fr
 const sources = new Map(Object.entries({ secretary: 'Alcor', organizer: 'Alcor', tasks: '事务', calendar: '日程',
   briefing: '简报', bills: '账单', automation: '自动化', apple: 'Apple 同步', 'apple-sync': 'Apple 同步',
   'school-remote': 'eLearning', elearning: 'eLearning', 'mail-remote': '邮件', 'mail-connection': '邮件', mail: '邮件', 'agent-hub': 'AgentHub' }))
+const packageLogNames = new Map(Object.entries(publicNames).map(([key, name]) => [name, key]))
 const legacySources = new Map([
   ['事务与简报', 'Alcor'],
   ['Alcor：AgentHub', 'AgentHub'],
@@ -16,7 +18,7 @@ const legacySources = new Map([
 ])
 
 export function logSource(message) {
-  const name = message.name.replace(/^@alcor\//, '').replace(/^alcor-/, '')
+  const name = (packageLogNames.get(message.name) ?? message.name.replace(/^@alcor\//, '')).replace(/^alcor-/, '')
   const business = sources.get(name)
   if (business) return legacySources.get(business) ?? business
   return redactLog(message.name).slice(0, 100) || 'DSH'

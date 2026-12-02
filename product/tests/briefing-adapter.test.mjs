@@ -27,8 +27,8 @@ test('installed sources remain discoverable before account setup without reading
   const ctx = { get: key => states.get(key), tools: { definitions: () => [], execute: async () => { assert.fail('Unconfigured sources must not execute tools') } } }
   const result = await discoverBriefingSources(ctx)
   assert.deepEqual(result.connections, [
-    { package: '@alcor/elearning', label: 'eLearning', status: 'unconfigured' },
-    { package: '@alcor/mail', label: '邮件', status: 'unconfigured' },
+    { package: '@starpickerr/dsh-fudan-elearning', label: 'eLearning', status: 'unconfigured' },
+    { package: '@starpickerr/dsh-email', label: '邮件', status: 'unconfigured' },
   ])
   assert.deepEqual(result.sources.map(row => row.source), ['calendar_agenda', 'alcor_tasks', 'alcor_bills'])
   assert.deepEqual(result.errors, [])

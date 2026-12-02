@@ -182,10 +182,10 @@ def check_sidebar(page, home):
     tasks.click()
     expect(page.get_by_role('heading', name='事务', exact=True)).to_be_visible()
     page.set_viewport_size({'width': 1130, 'height': 690})
-    desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': '@alcor/secretary', 'enabled': False})
+    desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': '@starpickerr/dsh-alcor-secretary', 'enabled': False})
     expect(rail).to_have_count(0)
     expect(tree).to_be_visible()
-    desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': '@alcor/secretary', 'enabled': True})
+    desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': '@starpickerr/dsh-alcor-secretary', 'enabled': True})
     expect(rail).to_be_visible()
     expect(tree).to_be_visible()
 

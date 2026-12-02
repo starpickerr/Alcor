@@ -24,7 +24,7 @@ const { default: Provider } = await import('../src/index.js')
 function makeContext(events) {
   return {
     reflect: { provide() {} },
-    get(name) { return name === 'profileContext' ? { startedBundles: ['@alcor/privacy'] } : undefined },
+    get(name) { return name === 'profileContext' ? { startedBundles: ['@starpickerr/dsh-alcor-privacy'] } : undefined },
     effect() {},
     events: { dispatch(_type, [name]) { return [value => events.push([name, value])] } },
     logger: { warn() {} },

@@ -25,15 +25,15 @@ if(!singleton){app.quit()}else{
  const paths={alcor:await prepareEnvironment(config.environmentRoot,'alcor'),dsh:{base:config.workbenchDsh,kind:'dsh',root:config.environmentRoot,
    dsh:config.workbenchDsh,home:config.workbenchHome,profile:join(config.workbenchDsh,'profiles/desktop'),workspace:config.workbenchWorkspace,userData:config.workbenchBrowser,packages:join(config.clientData,'packages')}}
  const dshManifest=JSON.parse(await readFile(join(paths.dsh.profile,'package.json'),'utf8'))
- if(dshManifest.dependencies?.['@alcor/secretary'] || dshManifest.dependencies?.['@alcor/launcher'])throw Error('请先完成工作台插件归属更新；未启动共用的业务环境。')
+ if(['@alcor/secretary','@starpickerr/dsh-alcor-secretary','@alcor/launcher','@starpickerr/dsh-alcor-launcher'].some(name=>dshManifest.dependencies?.[name]))throw Error('请先完成工作台插件归属更新；未启动共用的业务环境。')
  for(const kind of ['dsh','alcor']){
    const manifest=JSON.parse(await readFile(join(paths[kind].profile,'package.json'),'utf8'))
-   if(manifest.dependencies?.['@alcor/plugin-info'])await run(desktop.cli,['plugin','--profile','desktop','remove','@alcor/plugin-info'],{cwd:paths[kind].workspace,env:environmentFor(paths[kind])})
+   for(const name of ['@alcor/plugin-info','@starpickerr/dsh-alcor-plugin-information'])if(manifest.dependencies?.[name])await run(desktop.cli,['plugin','--profile','desktop','remove',name],{cwd:paths[kind].workspace,env:environmentFor(paths[kind])})
  }
  const installed=join(config.clientData,'alcor-extension-installed.json')
  try{if(JSON.parse(await readFile(installed,'utf8')).version!==1)throw Error('Alcor 安装记录无效，原数据已保留。')}catch(error){
    if(error.code!=='ENOENT')throw error
-   if(!dshManifest.dependencies?.['@alcor/extension'])await installPlugin(paths.dsh,desktop,await cachePluginArchive(paths.dsh,join(directory,'alcor-extension.tgz')))
+   if(!dshManifest.dependencies?.['@starpickerr/dsh-alcor-extension'] && !dshManifest.dependencies?.['@alcor/extension'])await installPlugin(paths.dsh,desktop,await cachePluginArchive(paths.dsh,join(directory,'alcor-extension.tgz')))
    await writeFileAtomic(installed,JSON.stringify({version:1})+'\n',{mode:0o600})
  }
  const saved=join(config.clientData,'alcor-shell-state.json')
@@ -102,7 +102,7 @@ if(!singleton){app.quit()}else{
    start:async()=>{
      await stopView('alcor')
      const manifest=JSON.parse(await readFile(join(paths.alcor.profile,'package.json'),'utf8'))
-     if(!manifest.dependencies?.['@alcor/secretary'])await installPlugin(paths.alcor,desktop,await cachePluginArchive(paths.alcor,join(directory,'alcor-secretary.tgz')))
+     if(!manifest.dependencies?.['@starpickerr/dsh-alcor-secretary'] && !manifest.dependencies?.['@alcor/secretary'])await installPlugin(paths.alcor,desktop,await cachePluginArchive(paths.alcor,join(directory,'alcor-secretary.tgz')))
      if(quitting || !lifecycle.snapshot().desired)throw Error('Alcor 启动已取消。')
      await start('alcor')
    },

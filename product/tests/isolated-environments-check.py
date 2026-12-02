@@ -1,4 +1,5 @@
 """Two unchanged official Desktops, separate homes, and one unchanged standard plugin."""
+from package_names import PUBLIC_NAMES
 from contextlib import contextmanager
 import hashlib
 import json
@@ -18,10 +19,10 @@ ROOT = Path(__file__).resolve().parents[2]
 ARTIFACTS = ROOT / '.local/isolated-desktop-check'
 APP = Path(os.environ.get('STELLA_CHECK_DESKTOP_APP', str(Path.home() / 'Applications/DeepSeek Harness.app')))
 VERSION = json.loads((ROOT / 'packages/alcor-secretary/package.json').read_text())['version']
-PACK = ROOT / f'.local/artifacts/alcor-secretary-{VERSION}.tgz'
-LAUNCHER = ROOT / '.local/artifacts/alcor-launcher-0.1.0.tgz'
+PACK = ROOT / f'.local/artifacts/starpickerr-dsh-alcor-secretary-{VERSION}.tgz'
+LAUNCHER = ROOT / '.local/artifacts/starpickerr-dsh-alcor-launcher-0.1.0.tgz'
 INFO_VERSION = json.loads((ROOT / 'packages/alcor-plugin-info/package.json').read_text())['version']
-PLUGIN_INFO = ROOT / f'.local/artifacts/alcor-plugin-info-{INFO_VERSION}.tgz'
+PLUGIN_INFO = ROOT / f'.local/artifacts/starpickerr-dsh-alcor-plugin-information-{INFO_VERSION}.tgz'
 
 
 def fixture_plugin(directory):
@@ -176,7 +177,7 @@ def main():
                 expect(dsh.get_by_role('status')).to_have_text('已在独立窗口打开。', timeout=90000)
                 cold_pid = json.loads(record.read_text())['pid']
                 manifest = json.loads((Path(environments['alcor']['profile']) / 'package.json').read_text())
-                source = manifest['dependencies']['@alcor/secretary']
+                source = manifest['dependencies']['@starpickerr/dsh-alcor-secretary']
                 assert source.startswith('file:')
                 saved = (Path(environments['alcor']['profile']) / source[5:]).resolve()
                 assert saved.is_relative_to(Path(environments['alcor']['packages']))
@@ -205,7 +206,7 @@ def main():
                 expect(page.get_by_role('heading', name='Unchanged ecosystem plugin')).to_be_visible()
                 page.screenshot(path=str(ARTIFACTS / f'{kind}-plugin.png'))
             bundles = desktop.rpc(dsh, 'pluginManager/listBundles')
-            assert not any(p['name'].startswith('@alcor/') and p['name']!='@alcor/launcher' and p.get('installed') for p in bundles)
+            assert not any((p['name'].startswith('@alcor/') or p['name'] in PUBLIC_NAMES.values()) and p['name']!='@starpickerr/dsh-alcor-launcher' and p.get('installed') for p in bundles)
             rejected = unavailable(dsh, 'alcorSecretary/overview')
             assert rejected['status'] != 200 or '"ok":false' in rejected['body'].replace(' ', ''), rejected
             created = desktop.rpc(alcor, 'alcorOrganizer/business', {'request': {'domain': 'tasks', 'method': 'create_todo',

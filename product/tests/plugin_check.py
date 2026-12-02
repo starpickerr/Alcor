@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CLI = Path(os.environ.get('STELLA_CHECK_CLI', str(ROOT / '.local/official-cli/node_modules/@deepseek-ai/dsh/lib/bin.js')))
 CLIENT_COMPAT = os.environ.get('STELLA_CHECK_CLIENT_COMPAT') == '1'
 VERSION = json.loads((ROOT / 'packages/alcor-secretary/package.json').read_text())['version']
-PACK = ROOT / f'.local/artifacts/alcor-secretary-{VERSION}.tgz'
+PACK = ROOT / f'.local/artifacts/starpickerr-dsh-alcor-secretary-{VERSION}.tgz'
 
 
 class NativeProvider(Provider):
@@ -59,10 +59,10 @@ class NativeProvider(Provider):
 def launch(environment, log, port=0, profile='compatibility'):
     directory = Path(environment['DSH_HOME']) / 'profiles' / profile
     manifest = json.loads((directory / 'package.json').read_text())
-    if '@alcor/secretary' in manifest.get('dependencies', {}):
+    if '@starpickerr/dsh-alcor-secretary' in manifest.get('dependencies', {}):
         module = CLI.parents[2] / 'dsh-app-boot/lib/index.js'
         script = f'''import {{resolveBundleDir}} from {json.dumps(module.as_uri())};
-          console.log(resolveBundleDir('dsh', '@alcor/secretary', {json.dumps(str(CLI.parents[1] / 'package.json'))}, {json.dumps(str(directory))}));'''
+          console.log(resolveBundleDir('dsh', '@starpickerr/dsh-alcor-secretary', {json.dumps(str(CLI.parents[1] / 'package.json'))}, {json.dumps(str(directory))}));'''
         resolved = Path(subprocess.check_output(['node', '--input-type=module', '-e', script], cwd=directory, env=environment, text=True).strip()).resolve()
         assert resolved.is_relative_to(directory.resolve()), 'DSH resolved Stella outside the test profile; use a standalone official CLI outside any Stella workspace'
     process = subprocess.Popen(['node', str(CLI), '--profile', profile, '--no-open', '--port', str(port)],
@@ -371,7 +371,7 @@ def main():
                     assert '你是 Alcor' not in json.dumps(owner_requests, ensure_ascii=False)
                     assert 'WORKSPACE_USER_SENTINEL' not in json.dumps(owner_requests)
                     owner_automation = rpc(page, url, 'schedule/create', {'request': {'title': 'Unrelated owner task', 'prompt': 'Owner task', 'timing': {'kind': 'every', 'every_seconds': 86400}, 'target': {'kind': 'new_once'}}})
-                    result = rpc(page, url, 'pluginManager/setBundleEnabled', {'name': '@alcor/secretary', 'enabled': False})
+                    result = rpc(page, url, 'pluginManager/setBundleEnabled', {'name': '@starpickerr/dsh-alcor-secretary', 'enabled': False})
                     native_tasks = rpc(page, url, 'schedule/catalog')
                     assert next(item for item in native_tasks if item['id'] == apps['scheduleId'])['status'] == 'paused'
                     assert next(item for item in native_tasks if item['id'] == owner_automation['id'])['status'] == 'active'
@@ -391,7 +391,7 @@ def main():
                     page.goto(url)
                     page.get_by_role('button', name='Account menu', exact=True).wait_for()
                     assert page.get_by_role('button', name='事务', exact=True).count() == 0
-                    result = rpc(page, url, 'pluginManager/setBundleEnabled', {'name': '@alcor/secretary', 'enabled': True})
+                    result = rpc(page, url, 'pluginManager/setBundleEnabled', {'name': '@starpickerr/dsh-alcor-secretary', 'enabled': True})
                     assert result['application'] == 'applied', result
                     # Official client modules may require a reload after activation.
                     page.reload()
@@ -402,11 +402,11 @@ def main():
                     business = rpc(page, url, 'alcorOrganizer/read', {'request': {}})
                     assert any(record['id'] == apps['recordId'] for record in business['records'])
                     assert any(item['id'] == apps['scheduleId'] and item['status'] == 'paused' for item in business['schedules']), business['schedules']
-                    result = rpc(page, url, 'pluginManager/removeBundle', {'name': '@alcor/secretary'})
+                    result = rpc(page, url, 'pluginManager/removeBundle', {'name': '@starpickerr/dsh-alcor-secretary'})
                     assert result['application'] == 'applied', result
                     expect(page.get_by_role('button', name='事务', exact=True)).to_have_count(0)
                     manifest = json.loads((profile / 'package.json').read_text())
-                    for name in ('@alcor/secretary', '@stella/secretary'):
+                    for name in ('@starpickerr/dsh-alcor-secretary', '@stella/secretary'):
                         assert name not in manifest.get('dependencies', {})
                         assert name not in manifest['dsh']['profile']['bundles']
                     assert next(preset['id'] for preset in rpc(page, url, 'agentPresets/list')['presets'] if preset['isDefault']) == 'owner-default'

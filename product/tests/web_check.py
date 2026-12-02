@@ -281,7 +281,7 @@ def main():
             process, url = start(home, log)
             try:
                 page, errors = open_page(context, url)
-                result = rpc(page, url, 'pluginManager/setBundleEnabled', {'name': '@alcor/secretary', 'enabled': False})
+                result = rpc(page, url, 'pluginManager/setBundleEnabled', {'name': '@starpickerr/dsh-alcor-secretary', 'enabled': False})
                 assert result['application'] == 'applied', result
                 expect(page.get_by_role('button', name='事务', exact=True)).to_have_count(0)
                 expect(page.locator('.alcor-mode-bar')).to_have_count(0)

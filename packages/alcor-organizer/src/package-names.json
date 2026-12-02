@@ -1,0 +1,12 @@
+{
+  "secretary": "@starpickerr/dsh-alcor-secretary",
+  "organizer": "@starpickerr/dsh-alcor-organizer",
+  "launcher": "@starpickerr/dsh-alcor-launcher",
+  "extension": "@starpickerr/dsh-alcor-extension",
+  "privacy": "@starpickerr/dsh-alcor-privacy",
+  "plugin-info": "@starpickerr/dsh-alcor-plugin-information",
+  "mail": "@starpickerr/dsh-email",
+  "elearning": "@starpickerr/dsh-fudan-elearning",
+  "apple-sync": "@starpickerr/dsh-apple-sync",
+  "message-channel": "@starpickerr/dsh-message-channels"
+}

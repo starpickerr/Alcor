@@ -1,3 +1,4 @@
+import publicNames from '../../packages/alcor-organizer/src/package-names.json' with { type: 'json' }
 import { loadSourceModule, packageDirectory } from './source-test-modules.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -12,7 +13,7 @@ import { discoverBriefingSources, effectiveBriefingSources } from '../../package
 
 const root = resolve(import.meta.dirname, '../..')
 const read = path => readFile(join(root, path), 'utf8')
-const packages = ['secretary', 'organizer', 'apple-sync', 'elearning', 'mail', 'privacy']
+const packages = ['secretary', 'organizer', 'apple-sync', 'elearning', 'mail', 'privacy', 'plugin-info', 'launcher', 'extension']
 async function readyProfile(directory) {
   const home = join(directory, 'home'), dir = join(home, 'profiles', 'fixture')
   await mkdir(join(dir, 'alcor'), { recursive: true })
@@ -28,7 +29,9 @@ test('workspace, lock, patches, remotes and loader identities agree', async () =
   for (const name of packages) {
     const directory = packageDirectory(name)
     const pkg = JSON.parse(await read(`${directory}/package.json`))
-    assert.equal(pkg.name, `@alcor/${name}`)
+    const current = publicNames[name]
+    if (directory.startsWith('../')) assert([current, `@alcor/${name}`].includes(pkg.name), 'Pinned or renamed connector only')
+    else assert.equal(pkg.name, current)
     if (directory.startsWith('../')) {
       const appleLock = JSON.parse(await read(directory + '/package-lock.json'))
       assert.equal(appleLock.name, pkg.name)
@@ -40,11 +43,12 @@ test('workspace, lock, patches, remotes and loader identities agree', async () =
       assert.equal(lock.packages[`node_modules/${pkg.name}`].resolved, directory)
     }
     assert.equal(lock.packages[`node_modules/@stella/${name}`], undefined)
-    if (name !== 'organizer') assert.match(await read(`${directory}/cordis.patch.yml`), new RegExp(`@alcor/${name}`))
-    if (name !== 'privacy') assert.match(await read(`${directory}/src/remote.js`), new RegExp(`@alcor/${name}`))
+    if (name !== 'organizer') assert.match(await read(`${directory}/cordis.patch.yml`), new RegExp(pkg.name))
+    if (!['privacy', 'extension'].includes(name)) assert.match(await read(`${directory}/src/remote.js`), new RegExp(`@alcor/${name}`))
     if (['secretary', 'apple-sync'].includes(name)) {
       const buildFile = { secretary: 'build-client', 'apple-sync': 'build-apple-sync' }[name]
-      assert.ok((await read(name === 'apple-sync' ? '../dsh-apple-sync/scripts/build.mjs' : `scripts/product/${buildFile}.mjs`)).includes(`id:"${pkg.name}"`))
+      const builder = await read(name === 'apple-sync' ? '../dsh-apple-sync/scripts/build.mjs' : `scripts/product/${buildFile}.mjs`)
+      assert(builder.includes(`id:"${pkg.name}"`) || builder.includes('id:${JSON.stringify(manifest.name)}'))
     }
   }
   assert.match(await read('scripts/product/build-sources.mjs'), /source-lock\.json/)
@@ -60,7 +64,7 @@ test('new services reject a selected old secretary before accessing storage', as
     const { default: Plugin } = await import(pathToFileURL(output))
     let touched = false
     const logger = Object.assign(() => ({ info() {} }), { exporter() {} })
-    const ctx = { on() {}, effect() {}, logger, get: () => ({ startedBundles: ['@stella/secretary', '@alcor/secretary'] }), storageDomain: { open: () => { touched = true; throw Error('storage touched') } } }
+    const ctx = { on() {}, effect() {}, logger, get: () => ({ startedBundles: ['@stella/secretary', '@starpickerr/dsh-alcor-secretary'] }), storageDomain: { open: () => { touched = true; throw Error('storage touched') } } }
     await assert.rejects(Plugin.prototype[Service.init].call({ ctx }), /不能同时启用/)
     assert.equal(touched, false)
     ctx.get = () => ({ startedBundles: ['@stella/secretary'] })
@@ -69,7 +73,7 @@ test('new services reject a selected old secretary before accessing storage', as
     ctx.get = () => undefined
     await assert.rejects(Plugin.prototype[Service.init].call({ ctx }), /无法确认当前 Profile/)
     assert.equal(touched, false)
-    ctx.get = () => ({ ...profile, startedBundles: ['@alcor/secretary'] })
+    ctx.get = () => ({ ...profile, startedBundles: ['@starpickerr/dsh-alcor-secretary'] })
     await assert.rejects(Plugin.prototype[Service.init].call({ ctx }), /storage touched/)
     assert.equal(touched, true)
     touched = false
@@ -82,8 +86,19 @@ test('new services reject a selected old secretary before accessing storage', as
 test('old package references and saved source selections remain usable', async () => {
   const saved = { source: 'elearning', accountId: 'student', tool: 'school', arguments: { course_ids: ['a'] } }
   const current = { ...saved, arguments: {} }
-  assert.equal(canonicalPackage('@stella/elearning'), '@alcor/elearning')
-  assert.equal(sourceOwner(saved), '@alcor/elearning')
+  for (const [old, current] of [
+    ['@alcor/elearning', '@starpickerr/dsh-fudan-elearning'],
+    ['@alcor/mail', '@starpickerr/dsh-email'],
+    ['@alcor/apple-sync', '@starpickerr/dsh-apple-sync'],
+    ['@alcor/plugin-info', '@starpickerr/dsh-alcor-plugin-information'],
+    ['dsh-message-channel', '@starpickerr/dsh-message-channels'],
+  ]) {
+    assert.equal(canonicalPackage(old), current)
+    assert.equal(canonicalPackage(current), current)
+  }
+  assert.equal(canonicalPackage('@another/email'), '@another/email')
+  assert.equal(canonicalPackage('@stella/elearning'), '@starpickerr/dsh-fudan-elearning')
+  assert.equal(sourceOwner(saved), '@starpickerr/dsh-fudan-elearning')
   assert.deepEqual(effectiveBriefingSources([saved], [current])[0].arguments, saved.arguments)
   const cards = briefingSourceCards([saved], { sources: [current], connections: [{ package: '@stella/elearning', status: 'ready' }] })
   assert.equal(cards[0].package, '@stella/elearning')
@@ -111,12 +126,12 @@ test('each new plugin rejects an old selected peer before registration', async t
     await assert.rejects(async () => invoke(), /无法确认当前 Profile/, name)
     assert.equal(sideEffect, false, name)
     if (name !== 'privacy') {
-      ctx.get = () => ({ home: directory, dir: join(directory, 'uninitialized'), startedBundles: [`@alcor/${oldName}`] })
+      ctx.get = () => ({ home: directory, dir: join(directory, 'uninitialized'), startedBundles: [publicNames[oldName]] })
       const initialize = () => plugin.apply ? plugin.apply(ctx) : plugin.default.prototype[Service.init].call({ ctx })
       await assert.rejects(async () => initialize(), /迁移尚未完成/, name)
       assert.equal(sideEffect, false, name)
     }
-    ctx.get = () => ({ ...profile, startedBundles: [`@alcor/${oldName}`] })
+    ctx.get = () => ({ ...profile, startedBundles: [publicNames[oldName]] })
     await assert.rejects(async () => invoke(), /registration touched/, name)
     assert.equal(sideEffect, true, name)
   }

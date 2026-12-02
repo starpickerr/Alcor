@@ -12,7 +12,7 @@ Alcor 是运行在 DeepSeek Harness（DSH）中的私人助理。通过原生插
 
 当前桌面目标为 Apple Silicon Mac。请使用[兼容版本清单](../../product/desktop-release.lock.json)中列出的官方 DSH 客户端。
 
-1. 在已初始化的 DSH Profile 中打开插件管理器，从 `.tgz` 文件安装 `@alcor/secretary`。
+1. 在已初始化的 DSH Profile 中打开插件管理器，在 npm 发布后按包名安装（发布前使用本机构建的归档） `@starpickerr/dsh-alcor-secretary`。
 2. 按需安装下表中的可选插件。
 3. 退出并重新打开 DSH，在窗口顶部的模式菜单中选择 **Alcor**。
 
@@ -20,11 +20,10 @@ Alcor 是运行在 DeepSeek Harness（DSH）中的私人助理。通过原生插
 
 | 插件 | 功能 |
 | --- | --- |
-| `@alcor/secretary` | 管理事务和子事务、查看日程、记录账单、生成简报及安排定时更新。 |
-| `@alcor/apple-sync` | 选择来源并授权后，与 Apple 日历和提醒事项同步日程和事务。 |
-| `@alcor/elearning` | 连接复旦 eLearning 账号，读取课程、作业和公告。 |
-| `@alcor/mail` | 连接 IMAP 邮箱，只读查询邮件并提供简报来源。 |
-| `@alcor/agent-hub` | 在 DSH 工作台中跟踪开发任务和 Agent 执行记录。 |
+| `@starpickerr/dsh-alcor-secretary` | 管理事务和子事务、查看日程、记录账单、生成简报及安排定时更新。 |
+| `@starpickerr/dsh-apple-sync` | 选择来源并授权后，与 Apple 日历和提醒事项同步日程和事务。 |
+| `@starpickerr/dsh-fudan-elearning` | 连接复旦 eLearning 账号，读取课程、作业和公告。 |
+| `@starpickerr/dsh-email` | 连接 IMAP 邮箱，只读查询邮件并提供简报来源。 |
 
 ## 本地开发
 

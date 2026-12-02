@@ -38,10 +38,10 @@ test('installed business tools and guides serve standard and Alcor chats without
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] }, execute: async () => 'native-result' })
   const patch = load(await readFile(new URL('../../packages/alcor-secretary/cordis.patch.yml', import.meta.url), 'utf8'), { schema: entryListSchema })
   const entries = patch.flatMap(row => row.insert ?? [])
-  const shared = entries.filter(row => row.name === '@alcor/secretary/tools')
+  const shared = entries.filter(row => row.name === '@starpickerr/dsh-alcor-secretary/tools')
   assert.equal(shared.length, 1, 'Business tools must be owned by the installed bundle, not only a preset')
   for (const row of entries.filter(row => row.name === '@deepseek-ai/dsh-agent-preset')) {
-    assert(!row.config.plugins.some(plugin => plugin.name === '@alcor/secretary/tools'), 'Presets must not register duplicate business tools')
+    assert(!row.config.plugins.some(plugin => plugin.name === '@starpickerr/dsh-alcor-secretary/tools'), 'Presets must not register duplicate business tools')
   }
   const bundle = await ctx.plugin(SecretaryTools)
   const call = async (agent, name, args = {}) => (await ctx.tools.execute({ agent, signal: AbortSignal.timeout(5000), calls: [

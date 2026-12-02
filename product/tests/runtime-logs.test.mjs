@@ -321,9 +321,9 @@ test('source labels follow plugin ownership across old histories and restart', a
 test('independent Alcor ecosystem plugins retain their own source names', async t => {
   const { ctx, logs } = await fixture(t)
   for (const [logger, source] of [
-    ['@alcor/apple-sync', 'Apple 同步'], ['apple-sync', 'Apple 同步'], ['apple', 'Apple 同步'],
+    ['@starpickerr/dsh-apple-sync', 'Apple 同步'], ['apple-sync', 'Apple 同步'], ['apple', 'Apple 同步'],
     ['alcor-elearning', 'eLearning'], ['school-remote', 'eLearning'],
-    ['mail-remote', '邮件'], ['mail-connection', '邮件'], ['@alcor/mail', '邮件'],
+    ['mail-remote', '邮件'], ['mail-connection', '邮件'], ['@starpickerr/dsh-email', '邮件'],
     ['alcor-agent-hub', 'AgentHub'],
   ]) {
     ctx.logger(logger).info('plugin diagnostic')

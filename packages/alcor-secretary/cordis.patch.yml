@@ -1,11 +1,11 @@
 # Use official client modules; keep the application and its updater unchanged.
 - insert:
     - id: alcor-organizer
-      name: '@alcor/secretary/organizer'
+      name: '@starpickerr/dsh-alcor-secretary/organizer'
     - id: alcor-secretary
-      name: '@alcor/secretary'
+      name: '@starpickerr/dsh-alcor-secretary'
     - id: alcor-tools
-      name: '@alcor/secretary/tools'
+      name: '@starpickerr/dsh-alcor-secretary/tools'
     - id: preset-alcor
       name: '@deepseek-ai/dsh-agent-preset'
       config:
@@ -47,7 +47,7 @@
         order: 100
         plugins:
           - id: briefing-agent
-            name: '@alcor/secretary/briefing-agent'
+            name: '@starpickerr/dsh-alcor-secretary/briefing-agent'
           - id: persona
             name: '@deepseek-ai/dsh-persona'
             config:
@@ -95,7 +95,7 @@
         order: 1100
         plugins:
           - id: briefing-agent
-            name: '@alcor/secretary/briefing-agent'
+            name: '@starpickerr/dsh-alcor-secretary/briefing-agent'
           - id: persona
             name: '@deepseek-ai/dsh-persona'
             config:

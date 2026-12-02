@@ -162,7 +162,7 @@ export async function launchEnvironment(paths, desktop, { archive, runner = run,
   if(await desktopIsRunning(paths,desktop))return runner(desktop.binary,['--user-data-dir='+paths.userData],{...options,onStarted})
   return withFileLock(join(paths.base, 'desktop-instance'), async () => {
     const manifest = await json(join(paths.profile, 'package.json'))
-    if (paths.kind === 'alcor' && !manifest.dependencies?.['@alcor/secretary']) {
+    if (paths.kind === 'alcor' && !manifest.dependencies?.['@starpickerr/dsh-alcor-secretary'] && !manifest.dependencies?.['@alcor/secretary']) {
       if (!archive) throw new Error('请先运行 npm run product:pack，构建 Alcor 原生安装包。')
       await install(paths, desktop, await cachePluginArchive(paths, archive), runner)
     }
@@ -191,7 +191,7 @@ async function main() {
   const desktop = await officialDesktop(values.app)
   if (command === 'install') return installPlugin(paths, desktop, spec)
   const pkg = JSON.parse(await readFile(new URL('../../packages/alcor-secretary/package.json', import.meta.url)))
-  const archive = join(repository, '.local', 'artifacts', `alcor-secretary-${pkg.version}.tgz`)
+  const archive = join(repository, '.local', 'artifacts', `starpickerr-dsh-alcor-secretary-${pkg.version}.tgz`)
   await launchEnvironment(paths, desktop, { archive })
 }
 

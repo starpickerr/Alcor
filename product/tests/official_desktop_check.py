@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = Path(os.environ.get('STELLA_CHECK_DESKTOP_APP', str(ROOT / '.local/desktop-official/mount/DeepSeek Harness.app')))
 ARTIFACTS = Path(os.environ.get('STELLA_CHECK_ARTIFACTS', str(ROOT / '.local/desktop-official/check-artifacts')))
 VERSION = json.loads((ROOT / 'packages/alcor-secretary/package.json').read_text())['version']
-PACK = ROOT / f'.local/artifacts/alcor-secretary-{VERSION}.tgz'
+PACK = ROOT / f'.local/artifacts/starpickerr-dsh-alcor-secretary-{VERSION}.tgz'
 RELEASE = json.loads((ROOT / 'product/desktop-release.lock.json').read_text())
 
 
@@ -124,14 +124,14 @@ def select_bundle(home, enabled):
     script = f"""import {{readProfileManifest, writeProfileBundles}} from {json.dumps(module.as_uri())};
       const directory={json.dumps(str(profile))};
       const manifest=readProfileManifest('dsh', directory);
-      const name='@alcor/secretary';
+      const name='@starpickerr/dsh-alcor-secretary';
       const previous=manifest.dsh.profile.bundles;
       const bundles={str(enabled).lower()} ? [...new Set([...previous,name])] : previous.filter(item => item!==name);
       writeProfileBundles(directory, manifest, bundles);
     """
     native_cli(home, 'enable' if enabled else 'disable', 'exec', 'node', '--input-type=module', '-e', script)
     selected = json.loads((profile / 'package.json').read_text())['dsh']['profile']['bundles']
-    assert ('@alcor/secretary' in selected) is enabled
+    assert ('@starpickerr/dsh-alcor-secretary' in selected) is enabled
 
 
 @contextmanager
@@ -337,7 +337,7 @@ def main():
                         rows = rpc(page, 'alcorOrganizer/business', {'request': {'domain': 'tasks', 'method': 'list_todos'}})
                         assert any(row['id'] == task['id'] for row in rows)
                         assert not errors, errors
-                    native_cli(home, 'uninstall', 'remove', '@alcor/secretary')
+                    native_cli(home, 'uninstall', 'remove', '@starpickerr/dsh-alcor-secretary')
                     with desktop(playwright, home, 'uninstalled-restart') as (page, errors):
                         expect(page.get_by_role('navigation', name='Alcor 应用导航')).to_have_count(0)
                         page.locator('[data-composer-input]').wait_for()

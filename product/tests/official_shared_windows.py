@@ -1,4 +1,5 @@
 """Exercise the Alcor rail and native sidebar in one disposable official Windows Profile."""
+from package_names import PUBLIC_NAMES
 import argparse
 import json
 import os
@@ -264,12 +265,12 @@ def profile_commands(app, home, env):
     def select_bundle(enabled, position):
         module = (modules / 'dsh-app-boot/lib/index.js').as_uri()
         script = f"""import {{readProfileManifest,writeProfileBundles}} from {json.dumps(module)};
-            const dir=process.argv[1], name='@alcor/secretary', manifest=readProfileManifest('dsh',dir);
+            const dir=process.argv[1], name='@starpickerr/dsh-alcor-secretary', manifest=readProfileManifest('dsh',dir);
             const bundles=manifest.dsh.profile.bundles.filter(x=>x!==name);
             if ({json.dumps(enabled)}) bundles.splice({position},0,name);
             writeProfileBundles(dir,manifest,bundles);"""
         subprocess.run([app, '--input-type=module', '-e', script, profile], cwd=home, env=node_env, check=True)
-        assert ('@alcor/secretary' in json.loads(manifest.read_text())['dsh']['profile']['bundles']) == enabled
+        assert ('@starpickerr/dsh-alcor-secretary' in json.loads(manifest.read_text())['dsh']['profile']['bundles']) == enabled
 
     return plugin_cli, select_bundle
 
@@ -308,7 +309,7 @@ def main():
     for package in (args.package, args.aurabot, args.mail, args.elearning, automation_fixture(home)):
         if package:
             plugin_cli('add', package.resolve(strict=True), '--ignore-scripts')
-    secretary_position = json.loads(manifest.read_text())['dsh']['profile']['bundles'].index('@alcor/secretary')
+    secretary_position = json.loads(manifest.read_text())['dsh']['profile']['bundles'].index('@starpickerr/dsh-alcor-secretary')
 
     with sync_playwright() as pw:
         with desktop(pw, app, home, env, 'shared') as page:
@@ -358,7 +359,7 @@ def main():
             bundles = rpc(page, 'pluginManager/listBundles')
             for name, package in [('mail', args.mail), ('elearning', args.elearning)]:
                 if package:
-                    bundle = next(row for row in bundles if row['name'] == '@alcor/' + name)
+                    bundle = next(row for row in bundles if row['name'] == PUBLIC_NAMES[name])
                     assert bundle['enabled'] and not bundle.get('error'), bundle
                     endpoint = 'alcorMail/state' if name == 'mail' else 'alcorSchool/elearningAccount'
                     status = rpc(page, endpoint, {'request': {}})
@@ -369,7 +370,7 @@ def main():
             assert not existing['created'] and existing['workspace']['workspaceId'] == created['workspace']['workspaceId']
             expect(workspace.get_by_role('treeitem', name='shared-workspace', exact=True)).to_be_visible()
             for enabled in (False, True):
-                result = rpc(page, 'pluginManager/setBundleEnabled', {'name': '@alcor/secretary', 'enabled': enabled})
+                result = rpc(page, 'pluginManager/setBundleEnabled', {'name': '@starpickerr/dsh-alcor-secretary', 'enabled': enabled})
                 assert result['application'] == 'applied', result
                 expect(nav).to_have_count(int(enabled))
                 expect(page.get_by_role('button', name='Aurabot', exact=True)).to_be_visible()
@@ -389,7 +390,7 @@ def main():
             (home / 'catalogs.json').write_text(json.dumps([bundles, restored], ensure_ascii=False), encoding='utf8')
             assert bundle_state(restored) == bundle_state(bundles)
             expect(page.get_by_role('treeitem', name='shared-workspace', exact=True)).to_be_visible()
-        plugin_cli('remove', '@alcor/secretary')
+        plugin_cli('remove', '@starpickerr/dsh-alcor-secretary')
         with desktop(pw, app, home, env, 'removed') as page:
             expect(page.get_by_role('navigation', name='Alcor 应用导航')).to_have_count(0)
             expect(page.get_by_role('treeitem', name='shared-workspace', exact=True)).to_be_visible()
@@ -404,7 +405,7 @@ def main():
             original = config.read_bytes()
             with desktop(pw, args.upgrade_app, home, env, 'official-upgrade') as page:
                 catalog = rpc(page, 'pluginManager/listBundles')
-                entry = next(b for b in catalog if b['name'] == '@alcor/secretary')
+                entry = next(b for b in catalog if b['name'] == '@starpickerr/dsh-alcor-secretary')
                 if args.expect_compatible_upgrade:
                     assert not entry.get('error'), entry
                     expect(page.get_by_role('navigation', name='Alcor 应用导航')).to_be_visible()

@@ -1,9 +1,15 @@
+import { canonicalPackage } from '../../alcor-organizer/src/package-names.js'
+
 // The editable field belongs to the bundle which enforces it, and survives UI extension removal.
 export const assignments = {
   '@alcor/mail': {entry:'alcor-mail', initial:'both'},
   '@alcor/elearning': {entry:'alcor-elearning', initial:'both'},
   '@alcor/apple-sync': {entry:'alcor-apple-sync', initial:'alcor'},
   'dsh-onebot-qq': {entry:'dsh-onebot', initial:'alcor', exclusive:true},
+}
+// Both bundle names address the same saved Cordis entry during the npm rename.
+for (const [name, assignment] of Object.entries(assignments)) {
+  assignments[canonicalPackage(name)] = assignment
 }
 export const modeNames={alcor:'Alcor',dsh:'DSH 工作台',both:'两边共用'}
 export const modeHook=Symbol.for('@alcor/product-mode')

@@ -19,7 +19,7 @@ def main():
         profile = home / 'dsh/profiles/desktop'
         profile.mkdir(parents=True)
         package = profile / 'package.json'
-        bundle = '@alcor/apple-sync'
+        bundle = '@starpickerr/dsh-apple-sync'
         base = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
         package.write_text(json.dumps({'name': 'dsh-apple-standalone-check', 'private': True,
                                        'dsh': {'profile': {'bundles': base}}}))
@@ -36,7 +36,7 @@ def main():
             assert call('sources', {'kind': 'calendar'})['sources'][0]['title'] == 'Synthetic source'
             assert call('sources', {'kind': 'reminders'})['sources'][0]['title'] == 'Synthetic source'
             page.get_by_role('button', name=re.compile(r'^(插件|Plugins)$')).first.click()
-            page.locator('[data-plugin-package="@alcor/apple-sync"] button').first.click()
+            page.locator('[data-plugin-package="@starpickerr/dsh-apple-sync"] button').first.click()
             expect(page.get_by_role('heading', name='Apple 日历与提醒事项', exact=True)).to_be_visible()
             page.get_by_role('checkbox', name=re.compile('Synthetic source')).first.check()
             page.get_by_role('button', name='保存对话访问权限', exact=True).click()
@@ -51,7 +51,7 @@ def main():
         if secretary := os.environ.get('ALCOR_SECRETARY_PACK'):
             desktop.native_cli(home, 'apple-with-alcor-install', 'add', str(Path(secretary).resolve()), '--ignore-scripts')
             manifest = json.loads(package.read_text())
-            manifest['dsh']['profile']['bundles'] = [*base, bundle, '@alcor/secretary']
+            manifest['dsh']['profile']['bundles'] = [*base, bundle, '@starpickerr/dsh-alcor-secretary']
             package.write_text(json.dumps(manifest))
             with desktop.desktop(playwright, home, 'apple-with-alcor') as (page, errors):
                 state = desktop.rpc(page, 'dshAppleSettings/state', {'request': {}})

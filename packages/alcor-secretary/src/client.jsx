@@ -6,6 +6,7 @@ import noticeStyle from '../../alcor-plugin-info/src/notice.css'
 import automationAnchorStyle from './automation-anchor.css'
 import sharedSidebarStyle from './shared-sidebar.css'
 import { Notice } from './notice.jsx'
+import { canonicalPackage } from './briefing-source-selection.js'
 import { PluginBriefingSources, BriefingPluginReturn } from './briefing-sources.jsx'
 import { startBriefingRun } from './briefing-task.js'
 import React, { useState, useSyncExternalStore } from 'react'
@@ -97,7 +98,7 @@ export async function apply(ctx) {
       return workspace ? { workspaceId: workspace.workspaceId } : {}
     }
     const SchoolSources=withModeView(ctx,'@alcor/elearning',PluginBriefingSources)
-    ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({ name: 'plugins.detail.section', id: 'alcor-briefing-sources', inject: () => ({ api: ctx.remote.alcorOrganizer }) }, props=>props.subject?.kind==='bundle' && props.subject.pkg?.name==='@alcor/elearning' ? <SchoolSources {...props}/> : null))
+    ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({ name: 'plugins.detail.section', id: 'alcor-briefing-sources', inject: () => ({ api: ctx.remote.alcorOrganizer }) }, props=>props.subject?.kind==='bundle' && canonicalPackage(props.subject.pkg?.name)==='@starpickerr/dsh-fudan-elearning' ? <SchoolSources {...props}/> : null))
     ctx.slots.inject('plugins.detail.actions', () => ctx.slots.register({
       name:'plugins.detail.actions', id:'alcor-briefing-return', order:-10,
       inject:() => ({navigation:briefingNavigation, onReturn:() => {

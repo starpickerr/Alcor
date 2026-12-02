@@ -1,5 +1,5 @@
 function pluginLabel(name,role,market=false) {
-  if(name==='@alcor/extension')return 'Alcor 环境'
+  if(name==='@starpickerr/dsh-alcor-extension' || name==='@alcor/extension')return 'Alcor 环境'
   return (market?'安装到 ':'')+(role==='alcor'?'Alcor':'DSH')+' 环境'
 }
 

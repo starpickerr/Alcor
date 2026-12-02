@@ -1,3 +1,4 @@
+import publicNames from '../../packages/alcor-organizer/src/package-names.json' with { type: 'json' }
 import { packageDirectory, loadSourceModule } from './source-test-modules.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -30,11 +31,12 @@ test('contract agrees with package manifests, stored names and active callers', 
   assert(MIGRATION_PACKAGE_NAMES.includes('agent-hub'))
   for (const name of MIGRATION_PACKAGE_NAMES.filter(name => name !== 'agent-hub')) {
     const pkg = JSON.parse(await read(`${packageDirectory(name)}/package.json`))
-    assert.equal(pkg.name, `@alcor/${name}`)
+    assert([`@alcor/${name}`, publicNames[name]].includes(pkg.name))
   }
   for (const pair of MIGRATION_BUNDLES.filter(pair => pair.name !== 'agent-hub')) {
     assert.equal(pair.old, `@stella/${pair.name}`); assert.equal(pair.current, `@alcor/${pair.name}`)
-    assert((await read(`${packageDirectory(pair.name)}/cordis.patch.yml`)).includes(pair.current))
+    const pkg = JSON.parse(await read(`${packageDirectory(pair.name)}/package.json`))
+    assert((await read(`${packageDirectory(pair.name)}/cordis.patch.yml`)).includes(pkg.name))
   }
   assert.equal(accountKey, MIGRATION_CREDENTIALS.elearning.current)
   assert.equal(mailKey, MIGRATION_CREDENTIALS.email.current)

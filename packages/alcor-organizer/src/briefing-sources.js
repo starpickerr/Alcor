@@ -1,3 +1,4 @@
+import { canonicalPackage } from './package-names.js'
 import {permits,selectedScope} from '../../alcor-plugin-info/src/assignments.js'
 import { briefingSourceGroup, briefingGroupEnabled } from './source-groups.js'
 import { randomUUID } from 'node:crypto'
@@ -81,9 +82,9 @@ export async function discoverBriefingSources(ctx) {
       const state = await connection.state()
       status = !state.configured ? 'unconfigured' : !state.connected ? 'disconnected' : type === 'email' && state.accounts?.length && !state.accounts.some(account => account.enabled) ? 'disabled' : sources.some(source => source.source === type) ? 'ready' : 'unavailable'
     } catch { /* Keep installed connections visible even when their status cannot be read. */ }
-    const oldName = name.replace('@alcor/', '@stella/')
+    const currentName = canonicalPackage(name)
     const started = ctx.get('profileContext')?.startedBundles || []
-    connections.push({ package: started.includes(oldName) && !started.includes(name) ? oldName : name, label, status })
+    connections.push({ package: [currentName, name, name.replace('@alcor/', '@stella/')].find(id => started.includes(id)) ?? currentName, label, status })
   }
   return { sources: [...new Map(sources.map(source => [source.source + ':' + source.accountId, source])).values()], connections, errors }
 }

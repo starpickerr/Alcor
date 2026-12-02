@@ -1,4 +1,5 @@
 """Upgrade all current Alcor packages between signed hosts; disposable data only."""
+from package_names import PUBLIC_NAMES
 import json
 import os
 from pathlib import Path
@@ -9,7 +10,8 @@ from playwright.sync_api import expect, sync_playwright
 import official_desktop_check as desktop
 from fresh_profile_fixture import fresh_test_home, initialize_fresh
 
-PACKAGES = {'@alcor/' + name for name in ('secretary', 'apple-sync', 'elearning', 'mail')}
+PACKAGES = ('secretary', 'apple-sync', 'elearning', 'mail')
+ALIASES = {name: slug for slug in PACKAGES for name in ('@alcor/' + slug, PUBLIC_NAMES[slug])}
 
 
 def archives(directory):
@@ -18,11 +20,12 @@ def archives(directory):
         with tarfile.open(archive) as bundle:
             manifest = json.load(bundle.extractfile('package/package.json'))
         name = manifest['name']
-        if name in PACKAGES:
-            assert name not in result, 'Only one artifact per package is allowed'
-            result[name] = archive
-    assert set(result) == PACKAGES, 'Build or provide all four Alcor packages'
-    return [str(result[name]) for name in sorted(result)]
+        slug = ALIASES.get(name)
+        if slug:
+            assert slug not in result, 'Only one artifact per plugin is allowed'
+            result[slug] = (name, str(archive))
+    assert set(result) == set(PACKAGES), 'Build or provide all four Alcor packages'
+    return result
 
 
 def check_services(page):
@@ -52,7 +55,7 @@ def main():
         desktop.APP = previous
         with desktop.desktop(playwright, home, 'previous-baseline') as (page, errors):
             assert not errors, errors
-        desktop.native_cli(home, 'previous-install', 'add', *old_packs, '--ignore-scripts')
+        desktop.native_cli(home, 'previous-install', 'add', *(old_packs[slug][1] for slug in PACKAGES), '--ignore-scripts')
         with desktop.desktop(playwright, home, 'previous-installed') as (page, errors):
             check_services(page)
             task = desktop.rpc(page, 'alcorOrganizer/business', {'request': {
@@ -74,9 +77,15 @@ def main():
         with desktop.desktop(playwright, home, 'unsupported-recovery') as (page, errors):
             expect(page.get_by_role('button', name=re.compile(r'^切换使用模式，当前 '))).to_have_count(0)
             assert desktop.rpc(page, 'agentPresets/list')['presets']
+            for slug in PACKAGES:
+                if old_packs[slug][0] != new_packs[slug][0]:
+                    desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': old_packs[slug][0], 'enabled': False})
             assert not errors, errors
-        desktop.native_cli(home, 'upgrade', 'add', *new_packs, '--ignore-scripts')
+        desktop.native_cli(home, 'upgrade', 'add', *(new_packs[slug][1] for slug in PACKAGES), '--ignore-scripts')
         after = json.loads((profile / 'package.json').read_text())
+        mapping = {old_packs[slug][0]: new_packs[slug][0] for slug in PACKAGES}
+        selected = before['dsh']['profile']['bundles']
+        before['dsh']['profile']['bundles'] = [mapping.get(name, name) for name in selected]
         assert after['dsh'] == before['dsh'], 'Selected bundles changed during upgrade'
         assert (patch.read_bytes() if patch.exists() else None) == owner_patch
         for phase in ('upgraded', 'upgraded-restart'):

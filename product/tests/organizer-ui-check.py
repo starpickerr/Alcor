@@ -11,7 +11,7 @@ from web_check import rpc, stop, open_secretary
 
 def main():
     apple_version = json.loads((ROOT / '../dsh-apple-sync/package.json').read_text())['version']
-    apple_pack = ROOT / f'.local/artifacts/alcor-apple-sync-{apple_version}.tgz'
+    apple_pack = ROOT / f'.local/artifacts/starpickerr-dsh-apple-sync-{apple_version}.tgz'
     artifacts = Path(os.environ.get('STELLA_CHECK_ARTIFACTS', '/private/tmp/stella-organizer-plugin-artifacts'))
     artifacts.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='stella-organizer-native-') as temporary, sync_playwright() as playwright:
@@ -59,7 +59,7 @@ def main():
                         plugins = page.get_by_role('button', name='插件', exact=True)
                         (plugins if plugins.count() else page.get_by_role('button', name='Plugins', exact=True)).click()
                         page.get_by_role('heading', name='Plugins', exact=True).wait_for()
-                        page.get_by_text('@alcor/apple-sync', exact=True).click()
+                        page.get_by_text('@starpickerr/dsh-apple-sync', exact=True).click()
                         page.get_by_role('heading', name='Apple 同步', exact=True).wait_for()
                         calendar = page.get_by_role('region', name='Apple 日历', exact=True)
                         reminders = page.get_by_role('region', name='Apple 提醒事项', exact=True)
@@ -96,7 +96,7 @@ def main():
                         if not page.get_by_role('heading', name='Plugins', exact=True).count():
                             plugins = page.get_by_role('button', name='插件', exact=True)
                             (plugins if plugins.count() else page.get_by_role('button', name='Plugins', exact=True)).click()
-                        page.get_by_text('@alcor/apple-sync', exact=True).click()
+                        page.get_by_text('@starpickerr/dsh-apple-sync', exact=True).click()
                         for region in (calendar, reminders):
                             expect(region.get_by_role('button', name='暂停同步', exact=True)).to_be_enabled()
                             expect(region.get_by_text('分类：Synthetic source', exact=True)).to_have_count(0)
@@ -115,14 +115,14 @@ def main():
                         assert business('calendar', 'get_category', {'id': business('calendar', 'list_events')[0]['category_id']})['name'] == 'Synthetic source'
                         check_tasks(page, business, artifacts)
                         check_calendar(page, business, artifacts)
-                        result = rpc(page, url, 'pluginManager/setBundleEnabled', {'name': '@alcor/apple-sync', 'enabled': False})
+                        result = rpc(page, url, 'pluginManager/setBundleEnabled', {'name': '@starpickerr/dsh-apple-sync', 'enabled': False})
                         assert result['application'] in ('applied', 'restart-required'), result
                         print('Apple disable:', result['application'], flush=True)
                     elif phase in ('apple-disabled', 'secretary-disabled'):
                         response = page.request.post(url.split('/?')[0] + '/api/alcorAppleSync/invoke', data={'request': {'method': 'status'}})
                         assert response.status == 404 or not response.json().get('result', {}).get('ok', False)
                         if phase == 'apple-disabled':
-                            result = rpc(page, url, 'pluginManager/setBundleEnabled', {'name': '@alcor/apple-sync', 'enabled': True})
+                            result = rpc(page, url, 'pluginManager/setBundleEnabled', {'name': '@starpickerr/dsh-apple-sync', 'enabled': True})
                             assert result['application'] in ('applied', 'restart-required'), result
                     elif phase == 'apple-enabled':
                         assert call('status')['connected']
@@ -137,10 +137,10 @@ def main():
                         assert len([row for row in business('tasks', 'list_todos') if row['title'] == 'Synthetic Apple task']) == 1
                         call('disconnect')
                         assert not call('status')['connected']
-                        result = rpc(page, url, 'pluginManager/setBundleEnabled', {'name': '@alcor/apple-sync', 'enabled': False})
+                        result = rpc(page, url, 'pluginManager/setBundleEnabled', {'name': '@starpickerr/dsh-apple-sync', 'enabled': False})
                         assert result['application'] in ('applied', 'restart-required'), result
                     elif phase == 'remove':
-                        result = rpc(page, url, 'pluginManager/removeBundle', {'name': '@alcor/apple-sync'})
+                        result = rpc(page, url, 'pluginManager/removeBundle', {'name': '@starpickerr/dsh-apple-sync'})
                         assert result['application'] in ('applied', 'restart-required'), result
                         assert any(row['title'] == 'Synthetic Apple task' for row in business('tasks', 'list_todos'))
                         assert (profile / 'alcor/apple-sync/apple-calendar.sqlite3').exists()
@@ -166,7 +166,7 @@ def main():
                   const directory={json.dumps(str(profile))};
                   const manifest=readProfileManifest('dsh', directory);
                   const previous=manifest.dsh.profile.bundles;
-                  const name='@alcor/secretary';
+                  const name='@starpickerr/dsh-alcor-secretary';
                   const bundles={str(phase == 'secretary-disabled').lower()} ? [...new Set([...previous,name])] : previous.filter(item => item!==name);
                   writeProfileBundles(directory, manifest, bundles);'''
                 with (home / 'bundle-selection.log').open('w') as log:

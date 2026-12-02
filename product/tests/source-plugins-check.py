@@ -13,8 +13,9 @@ from web_check import open_secretary, settings
 PACK=Path(os.environ.get('STELLA_SECRETARY_REVIEW_PACK',str(PACK)))
 SOURCES = []
 for name, repo in [('elearning', 'dsh-fudan-elearning'), ('mail', 'dsh-email')]:
-    version = json.loads((ROOT.parent / repo / 'plugin/package.json').read_text())['version']
-    SOURCES.append(Path(os.environ.get('STELLA_SOURCE_REVIEW_DIRECTORY',str(ROOT/'.local/artifacts'))) / f'alcor-{name}-{version}.tgz')
+    manifest = json.loads((ROOT.parent / repo / 'plugin/package.json').read_text())
+    archive = manifest['name'].removeprefix('@').replace('/', '-') + '-' + manifest['version'] + '.tgz'
+    SOURCES.append(Path(os.environ.get('STELLA_SOURCE_REVIEW_DIRECTORY',str(ROOT/'.local/artifacts'))) / archive)
 
 
 def config(page, package):
@@ -70,7 +71,7 @@ def check(page, home, profile, artifacts):
     page.set_viewport_size({'width':1440,'height':1000})
     dialog.get_by_role('button', name=re.compile(r'^(Close|关闭)$')).click()
     dialog = open_sources(page)
-    for package in ('@alcor/elearning', '@alcor/mail'):
+    for package in ('@starpickerr/dsh-fudan-elearning', '@starpickerr/dsh-email'):
         row = dialog.locator('[data-source-card="'+('elearning' if package.endswith('elearning') else 'email')+'"]')
         expect(row).to_contain_text('待配置')
         expect(row).to_be_enabled()
@@ -81,7 +82,7 @@ def check(page, home, profile, artifacts):
     page.screenshot(path=str(artifacts / 'source-setup-narrow.png'), animations='disabled')
     page.set_viewport_size({'width': 1440, 'height': 1000})
     dialog.get_by_role('button', name='管理来源：eLearning', exact=True).click()
-    page.locator('[data-plugin-detail="@alcor/elearning"] [data-plugin-config]').wait_for()
+    page.locator('[data-plugin-detail="@starpickerr/dsh-fudan-elearning"] [data-plugin-config]').wait_for()
     expect(page.locator('[data-plugin-config] details')).to_have_count(0)
     expect(page.get_by_role('button', name='测试连接', exact=True)).to_be_disabled()
     page.get_by_label('学工号', exact=True).fill('synthetic-source-user')
@@ -111,9 +112,9 @@ def check(page, home, profile, artifacts):
     page.set_viewport_size({'width': 1440, 'height': 1000})
     dialog = open_sources(page)
     expect(dialog.locator('[data-source-card="elearning"]')).to_be_visible()
-    expect(dialog.locator('[data-source-connection="@alcor/elearning"]')).to_have_count(0)
+    expect(dialog.locator('[data-source-connection="@starpickerr/dsh-fudan-elearning"]')).to_have_count(0)
     dialog.get_by_role('button', name='管理来源：Email', exact=True).click()
-    page.locator('[data-plugin-detail="@alcor/mail"] [data-plugin-config]').wait_for()
+    page.locator('[data-plugin-detail="@starpickerr/dsh-email"] [data-plugin-config]').wait_for()
     expect(page.locator('[data-plugin-config] details')).to_have_count(0)
     expect(page.locator('[data-mail-account="new"]')).to_be_visible()
     page.get_by_label('邮箱账号', exact=True).fill('synthetic@example.com')
@@ -134,7 +135,7 @@ def check(page, home, profile, artifacts):
     def chosen():
         return call('alcorOrganizer/business', {'request': {'domain': 'briefing', 'method': 'list_sources'}})
     assert any(row['source'] == 'email' for row in chosen()), 'An enabled mailbox must not require a second briefing subscription'
-    expect(page.locator('[data-plugin-briefing="@alcor/mail"]')).to_have_count(0)
+    expect(page.locator('[data-plugin-briefing="@starpickerr/dsh-email"]')).to_have_count(0)
     first.get_by_role('button', name='停用邮箱', exact=True).click()
     expect(first.get_by_role('button', name='开启邮箱', exact=True)).to_be_enabled()
     expect(first.get_by_role('button', name='测试连接', exact=True)).to_be_disabled()
@@ -201,7 +202,7 @@ def check(page, home, profile, artifacts):
             'user': f'synthetic{index}@example.com', 'password': 'synthetic-only-pass', 'host': 'imap.example.com',
             'port': 993, 'folder': 'INBOX', 'enabled': False}}})
         extra_ids.append(next(r['id'] for r in result['accounts'] if r['user'] == f'synthetic{index}@example.com'))
-    config(page, '@alcor/mail')
+    config(page, '@starpickerr/dsh-email')
     page.get_by_role('button', name='刷新状态', exact=True).click()
     expect(page.get_by_role('button', name='添加邮箱', exact=True)).to_be_disabled()
     expect(page.locator('.alcor-mail-connection:visible')).to_have_count(1)
@@ -302,7 +303,7 @@ export function apply(ctx) {
         with desktop.desktop(playwright, home, 'sources') as (page, errors):
             check(page, home, profile, artifacts)
             assert not errors, errors
-            for name in ('@alcor/elearning', '@alcor/mail'):
+            for name in ('@starpickerr/dsh-fudan-elearning', '@starpickerr/dsh-email'):
                 result = desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': name, 'enabled': False})
                 assert result['application'] in ('applied', 'restart-required')
         with desktop.desktop(playwright, home, 'sources-disabled') as (page, errors):
@@ -310,19 +311,19 @@ export function apply(ctx) {
             assert not state['installed']
             catalog = desktop.rpc(page, 'alcorOrganizer/business', {'request': {'domain': 'briefing', 'method': 'discover_sources'}})
             assert not catalog['connections']
-            for name in ('@alcor/elearning', '@alcor/mail'):
+            for name in ('@starpickerr/dsh-fudan-elearning', '@starpickerr/dsh-email'):
                 desktop.rpc(page, 'pluginManager/setBundleEnabled', {'name': name, 'enabled': True})
             assert not errors, errors
         with desktop.desktop(playwright, home, 'sources-restored') as (page, errors):
             assert desktop.rpc(page, 'alcorSchool/elearningAccount', {'request': {}})['connected']
-            config(page, '@alcor/elearning')
+            config(page, '@starpickerr/dsh-fudan-elearning')
             expect(page.get_by_label('学工号', exact=True)).to_have_value('synthetic-source-user')
             expect(page.get_by_label('eLearning 密码', exact=True)).to_have_value('')
             expect(page.get_by_label('eLearning 密码', exact=True)).to_have_attribute('placeholder', '********')
             expect(page.locator('[data-plugin-config] details')).to_have_count(0)
             state = desktop.rpc(page, 'alcorMail/state', {'request': {}})
             assert state['connected'] and len(state['accounts']) == 1
-            config(page, '@alcor/mail')
+            config(page, '@starpickerr/dsh-email')
             expect(page.locator('[data-plugin-config] details')).to_have_count(0)
             expect(page.get_by_label('邮箱账号', exact=True)).to_have_value('synthetic@example.com')
             expect(page.get_by_label('邮箱授权码', exact=True)).to_have_value('')
@@ -334,7 +335,7 @@ export function apply(ctx) {
             assert 'synthetic-mail-secret' not in (home / 'dsh/.credentials.yaml').read_text()
             assert 'updated-mail-password' not in (home / 'dsh/.credentials.yaml').read_text()
             assert not errors, errors
-        desktop.native_cli(home, 'sources-uninstall', 'remove', '@alcor/elearning', '@alcor/mail')
+        desktop.native_cli(home, 'sources-uninstall', 'remove', '@starpickerr/dsh-fudan-elearning', '@starpickerr/dsh-email')
         assert 'synthetic-school-secret' in (home / 'dsh/.credentials.yaml').read_text()
         assert (profile / 'cordis.patch.yml').read_bytes() == baseline
         assert not (home / 'dsh/storages/stella_mcp.json').exists()

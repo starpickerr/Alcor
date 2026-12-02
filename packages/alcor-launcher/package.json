@@ -1,5 +1,5 @@
 {
-  "name": "@alcor/launcher",
+  "name": "@starpickerr/dsh-alcor-launcher",
   "version": "0.1.0",
   "description": "从官方 DSH 打开独立的 Alcor 运行环境",
   "type": "module",

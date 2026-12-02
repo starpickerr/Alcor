@@ -1,3 +1,5 @@
+import { canonicalPackage } from '../../alcor-organizer/src/package-names.js'
+
 // Describe what survives navigation, not whether a particular account or job is active.
 const both = '两边共用'
 const alcor = 'Alcor'
@@ -7,13 +9,13 @@ const clientOnly = '仅界面显示，无后台任务'
 const tasks = '已启动的任务继续执行'
 const connection = '已配置的连接保持可用，按需读取'
 const bundles = new Map(Object.entries({
-  '@alcor/secretary': [alcor, '已开启的定时简报和主动交流继续运行'],
-  '@alcor/apple-sync': [alcor, '已开启的自动同步继续运行'],
-  '@alcor/elearning': [both, connection],
-  '@alcor/mail': [both, connection],
-  '@alcor/organizer': [alcor, '已配置的事务和简报任务继续运行'],
-  '@alcor/privacy': [both, '凭据服务继续按需响应'],
-  '@alcor/plugin-info': [both, clientOnly],
+  '@starpickerr/dsh-alcor-secretary': [alcor, '已开启的定时简报和主动交流继续运行'],
+  '@starpickerr/dsh-apple-sync': [alcor, '已开启的自动同步继续运行'],
+  '@starpickerr/dsh-fudan-elearning': [both, connection],
+  '@starpickerr/dsh-email': [both, connection],
+  '@starpickerr/dsh-alcor-organizer': [alcor, '已配置的事务和简报任务继续运行'],
+  '@starpickerr/dsh-alcor-privacy': [both, '凭据服务继续按需响应'],
+  '@starpickerr/dsh-alcor-plugin-information': [both, clientOnly],
   'dshmarket': [both, '市场服务保持可用'],
   'dsh-lan-memory': [both, '继续记录会话，按设置整理记忆'],
 }))
@@ -55,5 +57,5 @@ export function pluginScope(name, {item = false, version} = {}) {
   if (!item && name === 'dsh-onebot-qq' && version?.includes('-alcor.')) {
     return [alcor, '已连接的 QQ 继续收发消息']
   }
-  return (item ? items : bundles).get(name) ?? unknown
+  return (item ? items : bundles).get(item ? name : canonicalPackage(name)) ?? unknown
 }

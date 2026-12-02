@@ -11,7 +11,7 @@ from fresh_profile_fixture import fresh_test_home
 
 
 BASE = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
-CONNECTORS = ['@alcor/mail', '@alcor/elearning']
+CONNECTORS = ['@starpickerr/dsh-email', '@starpickerr/dsh-fudan-elearning']
 
 
 def settings(page, package):
@@ -33,8 +33,9 @@ def main():
     secretary = Path(os.environ.get('ALCOR_SECRETARY_PACK', desktop.PACK))
     packs = []
     for name, repo in [('mail', 'dsh-email'), ('elearning', 'dsh-fudan-elearning')]:
-        version = json.loads((desktop.ROOT.parent / repo / 'plugin/package.json').read_text())['version']
-        packs.append(directory / f'alcor-{name}-{version}.tgz')
+        manifest = json.loads((desktop.ROOT.parent / repo / 'plugin/package.json').read_text())
+        archive = manifest['name'].removeprefix('@').replace('/', '-') + '-' + manifest['version'] + '.tgz'
+        packs.append(directory / archive)
     desktop.verify_release()
     desktop.ARTIFACTS.mkdir(parents=True, exist_ok=True)
     with fresh_test_home('dsh-standalone-sources-') as temporary, sync_playwright() as playwright:
@@ -55,13 +56,13 @@ def main():
         enable(CONNECTORS)
         with desktop.desktop(playwright, home, 'standalone-sources') as (page, errors):
             assert all(result['installed'] and not result['configured'] for result in state(page))
-            school = settings(page, '@alcor/elearning')
+            school = settings(page, '@starpickerr/dsh-fudan-elearning')
             school.get_by_label('学工号', exact=True).fill('synthetic-school-account')
             school.get_by_label('eLearning 密码', exact=True).fill('synthetic-school-secret')
             school.get_by_role('button', name='保存账号', exact=True).click()
             expect(school.get_by_role('status')).to_contain_text('已保存', timeout=30000)
             expect(school.get_by_label('eLearning 密码', exact=True)).to_have_value('')
-            mail = settings(page, '@alcor/mail')
+            mail = settings(page, '@starpickerr/dsh-email')
             for label, value in [('邮箱账号', 'synthetic@example.com'), ('邮箱授权码', 'synthetic-mail-secret'), ('IMAP 服务器', 'imap.example.com')]:
                 mail.get_by_label(label, exact=True).fill(value)
             mail.get_by_role('button', name='保存邮箱', exact=True).click()
@@ -79,7 +80,7 @@ def main():
             assert mail['connected'] and school['connected']
             assert not errors, errors
         desktop.native_cli(home, 'standalone-sources-alcor-install', 'add', str(secretary.resolve()), '--ignore-scripts')
-        enable([*CONNECTORS, '@alcor/secretary'])
+        enable([*CONNECTORS, '@starpickerr/dsh-alcor-secretary'])
         with desktop.desktop(playwright, home, 'standalone-sources-with-alcor') as (page, errors):
             catalog = desktop.rpc(page, 'alcorOrganizer/business', {'request': {'domain': 'briefing', 'method': 'discover_sources'}})
             assert {row['source'] for row in catalog['sources']} >= {'email', 'elearning'}, catalog

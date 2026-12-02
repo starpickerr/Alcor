@@ -77,10 +77,15 @@ jobs:
         run: npm run product:sources:pack
       - name: Test actual frozen protocols without development paths or real accounts
         run: |
-          mkdir -p .local/source-check/@alcor/elearning .local/source-check/@alcor/mail
           for source in elearning mail; do
-            archive=$(node -e 'const name=process.argv[1]; const path=name === "mail" ? "dsh-email" : "dsh-fudan-elearning"; const p=require("../"+path+"/plugin/package.json"); console.log("alcor-"+name+"-"+p.version+".tgz")' "$source")
-            tar -xzf ".local/artifacts/$archive" --strip-components=1 -C ".local/source-check/@alcor/$source"
+            repo=dsh-email
+            if [[ "$source" == elearning ]]; then repo=dsh-fudan-elearning; fi
+            bundle=$(node -p "require('../$repo/plugin/package.json').name")
+            version=$(node -p "require('../$repo/plugin/package.json').version")
+            archive=${bundle#@}
+            archive=${archive/\//-}-$version.tgz
+            mkdir -p ".local/source-check/$bundle"
+            tar -xzf ".local/artifacts/$archive" --strip-components=1 -C ".local/source-check/$bundle"
           done
           "$SOURCE_TEST_PYTHON" product/tests/source-protocol-check.py .local/source-check
   linux-native-plugin:
@@ -211,7 +216,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: secretary-windows-x64
-          path: Alcor/.local/artifacts/alcor-secretary-*.tgz
+          path: Alcor/.local/artifacts/starpickerr-dsh-alcor-secretary-*.tgz
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 3
@@ -282,7 +287,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: secretary-macos
-          path: Alcor/.local/artifacts/alcor-secretary-*.tgz
+          path: Alcor/.local/artifacts/starpickerr-dsh-alcor-secretary-*.tgz
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 3

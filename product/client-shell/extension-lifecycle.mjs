@@ -1,7 +1,7 @@
 export function extensionSelected(manifest){
   const bundles=manifest.dsh?.profile?.bundles??[]
   if(!Array.isArray(bundles) || bundles.some(name=>typeof name!=='string'))throw Error('DSH 插件配置无效。')
-  return typeof manifest.dependencies?.['@alcor/extension']==='string' && bundles.includes('@alcor/extension')
+  return ['@starpickerr/dsh-alcor-extension','@alcor/extension'].some(name=>typeof manifest.dependencies?.[name]==='string' && bundles.includes(name))
 }
 
 export function extensionLifecycle({start,stop,selectWorkbench,changed=()=>{}}) {

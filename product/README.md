@@ -13,17 +13,17 @@ Alcor 使用官方插件接口和公开 UI 插槽，不修改或覆盖官方程�
 ## 安装与数据
 
 1. 安装官方 DSH，完成目标 Profile 的初始化。已验证的桌面版本和产物身份见[版本清单](desktop-release.lock.json)，各插件仍须满足自身 `engines.dsh` 和平台声明。
-2. 在 DSH 的「插件」页选择「添加插件」，安装从当前源码构建的秘书插件包。构建方法见[开发与打包](#开发与打包)。安装不需要单独的 Alcor 客户端或修改官方文件。
+2. 在 DSH 的「插件」页选择「添加插件」，在公共 npm 发布后输入 `@starpickerr/dsh-alcor-secretary`。发布前可安装本地构建的通用归档。旧包名迁移见[发布说明](releases.md)。构建方法见[开发与打包](#开发与打包)。安装不需要单独的 Alcor 客户端或修改官方文件。
 3. 重新打开 DSH，从最左侧图标栏选择事务、日程或其他应用。
 4. 按需安装下表中的独立插件，QQ 和微信账号在「信息通道」内配置。
 
 | 安装标识 | 用途与范围 |
 | --- | --- |
-| `@alcor/secretary` | Alcor 事务、日程、简报、账单、自动化与专用对话；双层侧栏已在 macOS Apple Silicon 验证。 |
-| `@alcor/apple-sync` | Apple 日历和提醒事项的 DSH 独立插件，安装 Alcor 后可选双向同步。源码及权限说明见 [dsh-apple-sync](https://github.com/starpickerr/dsh-apple-sync)。 |
-| `@alcor/elearning` | 复旦 eLearning 课程、作业与公告；当前安装包仅 macOS，见[MCP 接入](mcp-connections.md)。 |
-| `@alcor/mail` | 通过 IMAP 查信、下载附件，使用 SMTP 发送邮件，也可作为简报来源。 |
-| `dsh-message-channel` | QQ 与微信的通道会话、Agent 处理过程与账号设置。 |
+| `@starpickerr/dsh-alcor-secretary` | Alcor 事务、日程、简报、账单、自动化与专用对话；双层侧栏已在 macOS Apple Silicon 验证。 |
+| `@starpickerr/dsh-apple-sync` | Apple 日历和提醒事项的 DSH 独立插件，安装 Alcor 后可选双向同步。源码及权限说明见 [dsh-apple-sync](https://github.com/starpickerr/dsh-apple-sync)。 |
+| `@starpickerr/dsh-fudan-elearning` | 复旦 eLearning 课程、作业与公告；平台支持见[MCP 接入](mcp-connections.md)。 |
+| `@starpickerr/dsh-email` | 通过 IMAP 查信、下载附件，使用 SMTP 发送邮件，也可作为简报来源。 |
+| `@starpickerr/dsh-message-channels` | QQ 与微信的通道会话、Agent 处理过程与账号设置。 |
 
 桌宠来自独立 AuraBot 社区插件。秘书不加载社交人格、长期社交记忆或主动交流队列；小熊形象包与安装边界见[桌宠说明](../assets/desktop-pet/README.md)，通道设置见[QQ 社交与秘书业务](channels.md)。
 
@@ -77,7 +77,7 @@ npm test
 | --- | --- |
 | `npm run product:pack` | 秘书插件。 |
 | `npm run product:apple:pack` | macOS Apple 同步插件及原生桥。 |
-| `npm run product:sources:pack` | macOS 学校／邮件插件及冻结 MCP；依赖相邻 MCP 仓库，见[MCP 接入](mcp-connections.md)。 |
+| `npm run product:sources:pack` | 当前平台的学校／邮件本地完整归档与冻结 MCP；依赖相邻 MCP 仓库，见[MCP 接入](mcp-connections.md)。 |
 | `npm run dev` | 使用专用开发 Profile 的 Web 预览；不替代官方桌面验收。 |
 
 源码在 `packages/`，构建脚本在 `scripts/product/`，产品测试在 `product/tests/`。模式读取代码会编入各插件客户端；修改该契约时应重建所有受影响包，并分别遵守平台和宿主版本范围。旧 Python/Electron 路径的 `make test-legacy` 不作为当前原生插件交付证据。

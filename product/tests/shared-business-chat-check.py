@@ -201,7 +201,7 @@ def windows_check(playwright, home, port, app):
     cli, select = win.profile_commands(app, home, env)
     cli('add', desktop.PACK.resolve(strict=True), '--ignore-scripts')
     manifest = Path(env['DSH_HOME']) / 'profiles/desktop/package.json'
-    position = json.loads(manifest.read_text())['dsh']['profile']['bundles'].index('@alcor/secretary')
+    position = json.loads(manifest.read_text())['dsh']['profile']['bundles'].index('@starpickerr/dsh-alcor-secretary')
     with win.desktop(playwright, app, home, env, 'business-enabled') as page:
         chats(page, docs)
         empty = desktop.rpc(page, 'session/create', {'request': {'cwd': str(docs), 'agentPreset': 'standard'}})

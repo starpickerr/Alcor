@@ -68,12 +68,12 @@ test('disabling interrupts a stalled startup and a failed renderer can be restar
 })
 
 test('the native profile is authoritative; installed, disabled and removed are different states',()=>{
-  const manifest={dependencies:{'@alcor/extension':'1.0.0'},dsh:{profile:{bundles:['@alcor/extension']}}}
+  const manifest={dependencies:{'@starpickerr/dsh-alcor-extension':'1.0.0'},dsh:{profile:{bundles:['@starpickerr/dsh-alcor-extension']}}}
   assert(extensionSelected(manifest))
   assert(!extensionSelected({...manifest,dsh:{profile:{bundles:[]}}}))
   assert(!extensionSelected({...manifest,dependencies:{}}))
   assert(!extensionSelected({}))
-  assert.throws(()=>extensionSelected({...manifest,dsh:{profile:{bundles:'@alcor/extension'}}}),/配置/)
+  assert.throws(()=>extensionSelected({...manifest,dsh:{profile:{bundles:'@starpickerr/dsh-alcor-extension'}}}),/配置/)
   const previous={shell:process.env.ALCOR_CLIENT_SHELL,role:process.env.ALCOR_APPLICATION}
   try{
     delete process.env.ALCOR_CLIENT_SHELL;assert.throws(()=>apply(),/客户端/)
@@ -88,5 +88,5 @@ test('built-in scope labels describe the actual environment and keep Alcor manag
   assert.equal(badges.pluginLabel('unchanged-third-party','alcor'),'Alcor 环境')
   assert.equal(badges.pluginLabel('unchanged-third-party','dsh'),'DSH 环境')
   assert.equal(badges.pluginLabel('unchanged-third-party','dsh',true),'安装到 DSH 环境')
-  assert.equal(badges.pluginLabel('@alcor/extension','dsh'),'Alcor 环境')
+  assert.equal(badges.pluginLabel('@starpickerr/dsh-alcor-extension','dsh'),'Alcor 环境')
 })

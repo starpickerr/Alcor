@@ -69,7 +69,7 @@ def main():
             zone.fill('America/New_York')
             screen.get_by_role('tab', name='信息来源', exact=True).click()
             screen.get_by_role('button', name='管理来源：Alcor 事务', exact=True).click()
-            plugin = page.locator('[data-plugin-detail="@alcor/secretary"]')
+            plugin = page.locator('[data-plugin-detail="@starpickerr/dsh-alcor-secretary"]')
             back_to_settings = plugin.get_by_role('button', name='返回简报设置', exact=True)
             expect(plugin).to_be_visible()
             expect(back_to_settings).to_be_visible()
@@ -87,7 +87,7 @@ def main():
 
             sidebar = page.locator('.alcor-sidebar, .alcor-sidebar-actions')
             sidebar.get_by_role('button', name='插件', exact=True).click()
-            page.locator('[data-plugin-package="@alcor/secretary"]').get_by_role('button').first.click()
+            page.locator('[data-plugin-package="@starpickerr/dsh-alcor-secretary"]').get_by_role('button').first.click()
             expect(plugin).to_be_visible()
             expect(back_to_settings).to_have_count(0)
             sidebar.get_by_role('button', name='简报', exact=True).click()

@@ -35,7 +35,7 @@ export function BriefingSourceControls({ api, owner, disabled = false }) {
     const base = scoped && !selected.some(source => sourceKey(source) === sourceKey(scoped)) ? [...selected, scoped] : selected
     const next = base.map(source => scope?.key === sourceKey(source) ? selectCourseScope(source, scope.all, scope.ids) : source)
     const value = await call(api, 'configure_sources', { sources: next, expectedSources: saved })
-    setSaved(value); setSelected(value); setScope(null); setNotice(canonicalPackage(owner) === '@alcor/elearning' ? '课程范围已保存。' : '简报来源已保存。')
+    setSaved(value); setSelected(value); setScope(null); setNotice(canonicalPackage(owner) === '@starpickerr/dsh-fudan-elearning' ? '课程范围已保存。' : '简报来源已保存。')
   }
   return <section className="alcor-briefing-source-settings" data-briefing-source-controls={owner}><fieldset disabled={disabled} className="alcor-source-control-fields">
     <Notice>所选内容将在生成简报时发送给模型。</Notice>
@@ -49,16 +49,16 @@ export function BriefingSourceControls({ api, owner, disabled = false }) {
         {scope?.key === key && <fieldset className="alcor-briefing-course-scope"><legend>课程范围</legend><Checkbox label="全部可访问课程" checked={scope.all} disabled={busy} onChange={all => setScope({ ...scope, all })} />{scope.items.map(course => <Checkbox key={course.id} label={course.name} checked={scope.all || scope.ids.includes(course.id)} disabled={busy || scope.all} onChange={checked => setScope({ ...scope, ids: checked ? [...scope.ids, course.id] : scope.ids.filter(id => id !== course.id) })} />)}{!scope.items.length && <Notice>当前没有可选课程。</Notice>}</fieldset>}
       </div>
     })}
-    {canonicalPackage(owner) === '@alcor/secretary' && <Notice>定时简报仅使用所选本机来源。</Notice>}
-    <Button variant="primary" disabled={busy || !catalog} onClick={() => run(save)}>{canonicalPackage(owner) === '@alcor/elearning' ? '保存范围' : '保存来源'}</Button>
+    {canonicalPackage(owner) === '@starpickerr/dsh-alcor-secretary' && <Notice>定时简报仅使用所选本机来源。</Notice>}
+    <Button variant="primary" disabled={busy || !catalog} onClick={() => run(save)}>{canonicalPackage(owner) === '@starpickerr/dsh-fudan-elearning' ? '保存范围' : '保存来源'}</Button>
     {error && <Notice tone="error" role="alert">{error}</Notice>}{notice && <Notice tone="success" role="status">{notice}</Notice>}
   </fieldset></section>
 }
 
 
 export function PluginBriefingSources({ api, subject }) {
-  if (subject.kind !== 'bundle' || canonicalPackage(subject.pkg.name) !== '@alcor/elearning') return null
-  return <section className="alcor-plugin-briefing" data-plugin-briefing={subject.pkg.name}><h2>{canonicalPackage(subject.pkg.name) === '@alcor/elearning' ? '课程范围' : '简报来源'}</h2><BriefingSourceControls api={api} owner={subject.pkg.name} disabled={!subject.pkg.enabled} /></section>
+  if (subject.kind !== 'bundle' || canonicalPackage(subject.pkg.name) !== '@starpickerr/dsh-fudan-elearning') return null
+  return <section className="alcor-plugin-briefing" data-plugin-briefing={subject.pkg.name}><h2>{canonicalPackage(subject.pkg.name) === '@starpickerr/dsh-fudan-elearning' ? '课程范围' : '简报来源'}</h2><BriefingSourceControls api={api} owner={subject.pkg.name} disabled={!subject.pkg.enabled} /></section>
 }
 
 export function BriefingPluginReturn({ subject, navigation, onReturn }) {

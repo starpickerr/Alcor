@@ -35,7 +35,7 @@ test('installing the school bundle preserves an existing manual connection and i
   const home = join(folder, 'home'), dir = join(home, 'profiles', 'fixture')
   await mkdir(join(dir, 'alcor'), { recursive: true })
   await writeFile(join(dir, 'alcor', '.migration.json'), JSON.stringify({ schema: 1, status: 'complete', source: 'fresh', directories: { business: 'absent', appleSync: 'absent', email: 'absent', elearning: 'absent' }, domains: { organizer: 'absent', secretary: 'absent' }, credentials: { elearning: 'absent', email: 'absent' }, schedule: { mapped: 0 } }))
-  ctx.provide('profileContext', { home, dir, startedBundles: ['@alcor/elearning'] })
+  ctx.provide('profileContext', { home, dir, startedBundles: ['@starpickerr/dsh-fudan-elearning'] })
   for (const name of ['credentials', 'authorization']) ctx.provide(name, {})
   ctx.provide('tools',{guard:()=>()=>{}})
   ctx.provide('alcorElearning', legacy)

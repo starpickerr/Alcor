@@ -15,7 +15,9 @@ for (const { repo, version, sourceSha256 } of sources) {
   if (source.repo !== repo || source.version !== version || source.sourceSha256 !== sourceSha256) {
     throw new Error(`${repo} differs from Alcor's verified MCP source.`)
   }
-  execFileSync(process.execPath, [npm, 'pack', '--pack-destination', destination], {
+  const manifest = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'))
+  const args = manifest.scripts?.['pack:local'] ? ['run', 'pack:local', '--', destination] : ['pack', '--pack-destination', destination]
+  execFileSync(process.execPath, [npm, ...args], {
     cwd: directory, env: { ...process.env, ALCOR_SOURCE: alcor }, stdio: 'inherit',
   })
 }

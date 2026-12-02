@@ -1,4 +1,5 @@
 """Probe installed frozen servers without fetching personal or network data."""
+from package_names import PUBLIC_NAMES
 import asyncio
 import json
 import os
@@ -16,7 +17,11 @@ async def main():
         ('elearning', 'elearning-mcp', 'ALCOR_ELEARNING_CREDENTIAL', {'username': 'synthetic', 'password': 'synthetic-school-secret'}, {'list_courses', 'fetch', 'list_files', 'download_file', 'get_assignment', 'submit_assignment'}),
         ('mail', 'email-mcp', 'ALCOR_EMAIL_CREDENTIAL', {'accounts': [{'id': 'synthetic', 'host': 'imap.example.com', 'user': 'test@example.com', 'password': 'synthetic-mail-secret', 'port': 993, 'folder': 'INBOX', 'enabled': True}]}, {'list_accounts', 'list_sources', 'get_cursors', 'fetch_messages', 'test_connection', 'list_folders', 'download_attachment', 'send_email'}),
     ]:
-        root = Path(sys.argv[1]).resolve() / f'@alcor/{package}/server'
+        modules = Path(sys.argv[1]).resolve()
+        # Local combined archives; historical release locks still reference the old names.
+        root = modules / PUBLIC_NAMES[package] / 'server'
+        if not root.parent.exists():
+            root = modules / f'@alcor/{package}/server'
         assert not any(path.is_symlink() for path in root.rglob('*'))
         with tempfile.TemporaryDirectory(prefix='source-protocol-') as data:
             executable = binary + '.exe' if os.name == 'nt' else binary

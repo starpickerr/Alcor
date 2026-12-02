@@ -11,7 +11,7 @@ async function fixture(t) {
   t.after(() => rm(home, { recursive: true, force: true }))
   await mkdir(join(dir, 'alcor'), { recursive: true })
   await mkdir(join(home, 'storages'))
-  const profile = { dir, home, startedBundles: ['@alcor/secretary'] }
+  const profile = { dir, home, startedBundles: ['@starpickerr/dsh-alcor-secretary'] }
   const ctx = { get: name => name === 'profileContext' ? profile : undefined }
   const marker = value => writeFile(join(dir, 'alcor', '.migration.json'), JSON.stringify(value))
   return { home, dir, profile, ctx, marker }

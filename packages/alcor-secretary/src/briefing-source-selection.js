@@ -1,3 +1,4 @@
+import { canonicalPackage } from '../../alcor-organizer/src/package-names.js'
 const canonicalSource = source => ({ stella_tasks: 'alcor_tasks', stella_bills: 'alcor_bills' })[source] || source
 export const sourceKey = source => `${canonicalSource(source.source)}:${source.accountId}:${source.tool || ''}`
 export const sourceName = source => source.label || ({ email: '邮箱', elearning: 'eLearning', calendar_agenda: 'Alcor 日程', alcor_tasks: 'Alcor 事务', alcor_bills: 'Alcor 账单' })[canonicalSource(source.source)] || source.source
@@ -27,8 +28,8 @@ export function visibleBriefingDetail(detail, sources, historical = false) {
   return { ...detail, scopeChanged: changed, mail, items, briefing: { ...detail.briefing, source_windows: windows, ...(changed ? { body: '' } : {}) } }
 }
 
-export const canonicalPackage = name => typeof name === 'string' ? name.replace(/^@stella\//, '@alcor/') : name
-export const sourceOwner = source => source.source === 'email' ? '@alcor/mail' : source.source === 'elearning' ? '@alcor/elearning' : '@alcor/secretary'
+export { canonicalPackage }
+export const sourceOwner = source => source.source === 'email' ? '@starpickerr/dsh-email' : source.source === 'elearning' ? '@starpickerr/dsh-fudan-elearning' : '@starpickerr/dsh-alcor-secretary'
 export function briefingSourceCards(saved, catalog, retained = []) {
   const selected = new Set(saved.map(sourceKey))
   const available = new Set((catalog.sources || []).map(sourceKey))
@@ -41,7 +42,7 @@ export function briefingSourceCards(saved, catalog, retained = []) {
   }
   for (const connection of catalog.connections || []) {
     const name = canonicalPackage(connection.package)
-    const key = name === '@alcor/mail' ? 'email' : name === '@alcor/elearning' ? 'elearning' : null
+    const key = name === '@starpickerr/dsh-email' ? 'email' : name === '@starpickerr/dsh-fudan-elearning' ? 'elearning' : null
     if (!key) continue
     if (!cards.has(key)) cards.set(key, { key, package: connection.package, title: key === 'email' ? 'Email' : 'eLearning', count: 0, selected: 0, unavailable: 0 })
     cards.get(key).package = connection.package

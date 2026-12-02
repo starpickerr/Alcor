@@ -1,6 +1,6 @@
 # 插件版本与 DSH 兼容发布
 
-本页记录 Alcor 的 DSH 兼容验收。版本、Tag 命名和发布流程沿用[工作区开发入口](../AGENTS.md)引用的 Git 规范。Alcor 主仓的产品包为 `@alcor/secretary`；Apple 日历与提醒事项、复旦 eLearning 和邮件在独立仓库维护，各自发布。
+本页记录 Alcor 的 DSH 兼容验收。版本、Tag 命名和发布流程沿用[工作区开发入口](../AGENTS.md)引用的 Git 规范。Alcor 主仓的产品包为 `@starpickerr/dsh-alcor-secretary`；Apple 日历与提醒事项、复旦 eLearning 和邮件在独立仓库维护，各自发布。
 
 例如，Tag `secretary-v0.1.171` 对应插件版本 `0.1.171`，Release 标题为「Alcor 0.1.171 · DSH Desktop 0.2.2-rc.5」。标题中的 DSH 版本指已验证的官方宿主，不是插件版本的一部分。
 
@@ -10,24 +10,18 @@ DSH 更新后，先核对官方签名、版本与 app.asar 身份，再运行源
 
 仅因 DSH 更新而无需改包时，补充兼容验证记录；涉及接口适配或精确支持范围变更时，由受影响的插件各自发布新版本。不同平台的实际验证不能互相替代。
 
-## DSH 原生版本卡
+## 公共 npm 与 DSH 原生版本卡
 
-公开更新源只收录 Alcor、Apple 同步、邮件和 eLearning。安装包挂在各仓库的 GitHub Releases，`plugin-registry` 分支只保存 npm 版本元数据。信息通道不发布到这个分支；ChatGPT 订阅插件直接从上游 npm 安装和更新。
+发布后的安装名为 `@starpickerr/dsh-alcor-secretary`、`@starpickerr/dsh-apple-sync`、`@starpickerr/dsh-email` 和 `@starpickerr/dsh-fudan-elearning`。消息通道的新安装名是 `@starpickerr/dsh-message-channels`，继续私有交付。第三方插件保留上游名称。本节是发布流程，不是已上线的记录。
 
-macOS Apple Silicon 用户在目标 DSH Profile 的 `.npmrc` 中设置下面这一行；其他 npm 包仍使用原有源：
+主仓的其他工作区包沿用原交付方式：`@starpickerr/dsh-alcor-organizer` 是打入秘书的私有实现，不单独安装；`@starpickerr/dsh-alcor-privacy`、`@starpickerr/dsh-alcor-plugin-information`、`@starpickerr/dsh-alcor-extension`、`@starpickerr/dsh-alcor-launcher` 是对应的凭据、插件信息、客户端扩展和启动器组件。改名不代表它们已公开上传。
 
-```ini
-@alcor:registry=https://raw.githubusercontent.com/starpickerr/Alcor/refs/heads/plugin-registry/macos-arm64/
-```
+维护者用 `npm whoami --registry=https://registry.npmjs.org/` 核对发布身份。在 macOS 上执行 `npm run product:pack` 生成含通用 macOS 确认工具的秘书归档；Windows 不运行该工具。核对包名、版本、内容与完整性，确认同一归档跨平台可用后，对该归档执行 `npm publish <archive.tgz> --access public --registry=https://registry.npmjs.org/`。邮件和 eLearning 要先发布同版本的平台依赖，再发布公共入口；Apple 同步只支持 macOS。
 
-Windows x64 使用同一个公开分支的独立端点：
+新用户在 DSH「添加插件」输入公共包名，不需要 npm 账号或自定义更新源。市场收录与发布独立：索引使用 npm 来源，安装确认框中应能看到正确的 npm 包和注册表，而非固定的平台下载链接。
 
-```ini
-@alcor:registry=https://raw.githubusercontent.com/starpickerr/Alcor/refs/heads/plugin-registry/windows-x64/
-```
+已有 `@alcor/*` 的 Profile 中，新包是另一个插件，不会覆盖旧依赖。待新版发布并通过验证后，在原 Profile **先停用旧包，不卸载**；重启使旧服务退出，再按新包名添加并启用。保留原数据、Cordis 配置和凭据。先核对账单、事务、日程与其他插件，再使用新插件的版本卡；需要回退时先停用新版，再切回旧版。旧 `plugin-registry` 与 GitHub Releases 是旧安装的历史来源，不改写其元数据，也不要求用户新设 `.npmrc`。
 
-每个 Profile 只配置对应平台的一行。Apple 同步只在 macOS 上提供。用包名和精确版本从仓库安装，例如在 DSH「插件 → 添加插件」中输入 `@alcor/secretary@0.1.184`。已有 `file:` 安装需一次改为同包名的仓库安装，不先卸载。之后在插件详情的「版本」检查并手动更新；不接管 DSH 客户端自身的更新。未适配的平台不使用此索引。
+验收分别使用未设更新源的全新 Windows Profile 和旧本地 0.1.171 Profile，确认三类业务记录的 ID 与内容，重启并实际点更新。用同一归档核对 npm 官方及国内默认镜像的版本、摘要和实际下载源；回退至 npm 官方源不算镜像成功。隔离本地注册表测试只证明安装和更新机制。
 
-新增版本：公开对应 GitHub Release 并核对附件后，将该 Release 的 API JSON 和**同一份归档**交给 [索引脚本](../scripts/product/index-public-release.py)（Python 3.11+）：`python3 scripts/product/index-public-release.py <registry checkout>/macos-arm64 <archive> <release.json>`。Windows 归档对应的索引目录是 `windows-x64`。核对差异只增加相应平台和包的版本，再推送 `plugin-registry` 分支。已上线的版本不替换字节。
-
-原生升级验收：指定已通过签名校验的 `STELLA_CHECK_DESKTOP_APP`，执行 `python3 product/tests/registry_upgrade_check.py --pair <old.tgz> <new.tgz>`。可重复指定 `--pair`；[升级检查](tests/registry_upgrade_check.py)在临时 Profile 中实际点版本卡升级、重启及保留状态，不使用个人凭据。
+在已验证的官方 macOS 客户端可用 `python3 product/tests/registry_upgrade_check.py --legacy-secretary <旧本地归档> --pair <新名首版归档> <同名下一版本归档>` 复测。此次在官方 macOS 和 Windows 0.2.2-rc.5 的隔离 Profile 上，分别从旧名本地 0.1.171 迁移到新名 0.1.185，实际点击版本卡更新到仅用于测试的 0.1.186，重启后核对了原账单、事务和日程。该结果来自隔离注册表，不是公网发布或国内镜像验收。

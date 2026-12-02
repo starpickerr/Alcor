@@ -4,11 +4,11 @@
 
 ## 插件管理入口与封装方向
 
-邮件 `@alcor/mail` 和复旦 eLearning `@alcor/elearning` 从 0.2.0 起在各自服务仓的 `plugin/` 目录开发和打包。可在官方 DSH Desktop 0.2.2-rc.5 的原生插件页单独配置。安装 Alcor 后，简报使用原有连接和账号标识。插件沿用 DSH 凭据键与既有存储路径，连接设置仅接受本机所有者的调用。
+邮件与复旦 eLearning 的新包名分别为 `@starpickerr/dsh-email`、`@starpickerr/dsh-fudan-elearning`。两个插件从 0.2.0 起在各自服务仓的 `plugin/` 目录开发和打包。可在官方 DSH Desktop 0.2.2-rc.5 的原生插件页单独配置。安装 Alcor 后，简报使用原有连接和账号标识。插件沿用 DSH 凭据键与既有存储路径，连接设置仅接受本机所有者的调用。
 
 Alcor 侧栏「插件」直接打开宿主原生插件页面。保留当前 Profile、插件生命周期、配置和 `pluginManager/listBundles` 的访问检查；不另建安装器、账号表单或工具授权列表。
 
-本机 Profile 已完成跨包迁移；安装版本以实际 Profile 为准，每个来源只启用一个版本。当前邮件插件 `@alcor/mail@0.3.0` 冻结 MCP 1.1.0。eLearning 插件 `@alcor/elearning@0.2.2` 冻结 MCP 1.0.14。Bundle 管理安装、启停、配置、原生凭据与 MCP Client，不依赖开发目录或用户另装 Python。学校连接复用现有适配器和课程来源身份，候选凭据键为 `alcor-elearning/account`；邮件候选键为 `alcor-email/accounts`，多邮箱编辑保留其他账号。旧键必须先通过受控离线迁移核验，不能直接安装新包后假设账号已迁入。账号表单始终展开，测试连接位于各表单下方；已保存授权码以固定星号占位，空值保留原授权码。不同表单的未提交编辑保留原版本，冲突时拒绝覆盖并允许撤销修改。两包均不安装 DSH 核心组件。
+本机 Profile 已完成跨包迁移；安装版本以实际 Profile 为准，每个来源只启用一个版本。此前安装的邮件插件 `@alcor/mail@0.3.0` 冻结 MCP 1.1.0。eLearning 插件 `@alcor/elearning@0.2.2` 冻结 MCP 1.0.14。Bundle 管理安装、启停、配置、原生凭据与 MCP Client，不依赖开发目录或用户另装 Python。学校连接复用现有适配器和课程来源身份，候选凭据键为 `alcor-elearning/account`；邮件候选键为 `alcor-email/accounts`，多邮箱编辑保留其他账号。旧键必须先通过受控离线迁移核验，不能直接安装新包后假设账号已迁入。账号表单始终展开，测试连接位于各表单下方；已保存授权码以固定星号占位，空值保留原授权码。不同表单的未提交编辑保留原版本，冲突时拒绝覆盖并允许撤销修改。两包均不安装 DSH 核心组件。
 
 在原生插件页打开相应包：学校填写学工号和密码；邮件填写邮箱、IMAP SSL 地址、客户端授权码与文件夹。需要发信时填写同一账号的 SMTP 服务器、端口和加密方式。保存仅建立本地 MCP 连接，不登录外部网站或读取正文；用户点击「测试连接」才请求课程列表或测试 IMAP 登录和文件夹。真实网站的额外认证由用户处理。对话使用 DSH 策略；邮箱开启/停用统一控制读取、附件下载与发信，简报还需启用独立来源开关，两层都开启才会采集。
 
@@ -42,7 +42,7 @@ Alcor 侧栏「插件」直接打开宿主原生插件页面。保留当前 Prof
 
 此插件在内部启动 `python -m elearning_mcp.server --data-dir ... --dsh-credentials`，发布 `list_courses`、`fetch`、`list_files`、`download_file`、`get_assignment`、`submit_assignment`。账号管理与游标写入仍不开放。不要再同时配置同名 `elearning` 原生 Client；不要使用依赖旧 Core 的 `--hosted-connector`。普通独立 MCP 模式保持原有行为，新凭据路径仅在显式 DSH 模式生效。
 
-候选包通过 DSH 插件 → @alcor/elearning 的原生插件页保存账号并测试连接。连接成功后，查询、下载与作业提交工具随宿主目录提供给 Alcor 主对话；简报课程范围在该插件的「课程范围」中设置。连接测试仅读取课程元数据；主对话查询结果会发送给当前模型。
+候选包通过 DSH 插件 → @starpickerr/dsh-fudan-elearning 的原生插件页保存账号并测试连接。连接成功后，查询、下载与作业提交工具随宿主目录提供给 Alcor 主对话；简报课程范围在该插件的「课程范围」中设置。连接测试仅读取课程元数据；主对话查询结果会发送给当前模型。
 
 `download_file` 接受课程文件 ID 或 eLearning 文件网页链接，写入明确的本地绝对路径，父目录须存在、不覆盖已有文件、单文件最大 512 MB。`get_assignment` 读取具体作业的要求和当前提交次数，独立于近期简报窗口。`submit_assignment` 支持 Canvas 原生 online_upload 作业，将 1 至 20 个普通文件直接上传到学校指定的 HTTPS 服务器并提交；不向上传服务器转发 Canvas Cookie、Token 或 CSRF 头。提交校验文件格式、锁定状态、允许次数和 expected_attempt。重交可能替换上一轮附件，由用户明确要求；保持既有宿主权限和主动主对话限制，不强制跳转页面确认。
 

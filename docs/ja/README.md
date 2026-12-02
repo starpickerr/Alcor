@@ -12,7 +12,7 @@ Alcor の各ページでクマにポインターを合わせるかクリック�
 
 デスクトップ版は Apple Silicon 搭載の Mac に対応しています。[対応バージョン一覧](../../product/desktop-release.lock.json)に掲載されている公式 DSH クライアントを使用してください。
 
-1. 初期化済みの DSH プロファイルでプラグインマネージャーを開き、`.tgz` ファイルから `@alcor/secretary` をインストールします。
+1. 初期化済みの DSH プロファイルでプラグインマネージャーを開き、npm 公開後にパッケージ名で（公開前はビルドした `.tgz` から） `@starpickerr/dsh-alcor-secretary` をインストールします。
 2. 必要に応じて、以下のオプションのプラグインを追加します。
 3. DSH を終了して開き直し、ウィンドウ上部のモードメニューで **Alcor** を選びます。
 
@@ -20,11 +20,10 @@ Alcor の各ページでクマにポインターを合わせるかクリック�
 
 | プラグイン | 機能 |
 | --- | --- |
-| `@alcor/secretary` | タスクとサブタスク、予定、家計、ブリーフィングと定期実行を管理します。 |
-| `@alcor/apple-sync` | 同期元を選択して許可すると、Apple カレンダーやリマインダーと同期します。 |
-| `@alcor/elearning` | 復旦大学の eLearning アカウントから授業、課題、お知らせを読み取ります。 |
-| `@alcor/mail` | IMAP メールを読み取り専用で検索し、ブリーフィングの情報源にできます。 |
-| `@alcor/agent-hub` | DSH ワークベンチで開発タスクやエージェントの実行履歴を確認できます。 |
+| `@starpickerr/dsh-alcor-secretary` | タスクとサブタスク、予定、家計、ブリーフィングと定期実行を管理します。 |
+| `@starpickerr/dsh-apple-sync` | 同期元を選択して許可すると、Apple カレンダーやリマインダーと同期します。 |
+| `@starpickerr/dsh-fudan-elearning` | 復旦大学の eLearning アカウントから授業、課題、お知らせを読み取ります。 |
+| `@starpickerr/dsh-email` | IMAP メールを読み取り専用で検索し、ブリーフィングの情報源にできます。 |
 
 ## ローカル開発
 

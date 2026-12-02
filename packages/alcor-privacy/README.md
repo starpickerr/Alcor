@@ -1,4 +1,4 @@
-# @alcor/privacy
+# @starpickerr/dsh-alcor-privacy
 
 当前为更名候选源码，旧包迁移和 Keychain 系统授权尚未验收，不要同时启用新旧包。
 
