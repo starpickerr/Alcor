@@ -17,7 +17,7 @@ import {
 import { markdownLabels } from './briefing-report.jsx'
 import { KnowledgeGraph } from './knowledge-graph.jsx'
 import { Notice } from './notice.jsx'
-import { Empty } from './business-pages.jsx'
+import { AppHeader, Empty } from './business-pages.jsx'
 
 const isMarkdownFile = (source) => source?.kind === 'text' && /\.md$/i.test(source.filename)
 const labels = { note: '笔记', web: '网页', pdf: 'PDF', image: '图片', text: '文档' }
@@ -1210,8 +1210,7 @@ export function KnowledgePage({ api }) {
   }
   return (
     <main className="alcor-knowledge alcor-business">
-      <header className="alcor-app-header">
-        <h1>知识库</h1>
+      <AppHeader title="知识库" icon={IconFolderOpenRegular}>
         <div className="alcor-knowledge-actions">
           <div className="alcor-library-views" role="group" aria-label="知识库视图">
             {[
@@ -1239,7 +1238,7 @@ export function KnowledgePage({ api }) {
             导入文件
           </Button>
         </div>
-      </header>
+      </AppHeader>
       <input
         hidden
         type="file"

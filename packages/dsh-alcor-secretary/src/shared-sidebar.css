@@ -27,11 +27,11 @@ html[data-platform='darwin'] .alcor-app-rail { padding-top:50px; }
 /* Keep the native toolbar where DSH places it; its 28px controls start at 11px. */
 [data-sidebar-collapsed]:has(> [data-shell-overlay] .alcor-app-rail):has(> [data-shell-leading] [data-sidebar-opener])
   > [class$='_centerCol']:has(:is(.alcor-desk,.dsh-message-channels)) {
+  --alcor-page-header-height:64px;
   border-block-start:40px solid var(--alcor-toolbar-fill,var(--dsw-alias-bg-base));
-  & :is(.alcor-app-header,.mc-settings-header,.mc-detail-header) { min-block-size:0; padding-block:8px 12px; }
-  & .mc-chat-index { padding-block-start:8px; }
+  & :is(.alcor-app-header,.mc-page-header) { padding-block:8px 12px; }
 }
-[class$='_centerCol']:has(.alcor-app-header) { --alcor-toolbar-fill:var(--dsw-alias-bg-layer-1); }
+[class$='_centerCol']:has(:is(.alcor-app-header,.mc-page-header)) { --alcor-toolbar-fill:var(--dsw-alias-bg-layer-1); }
 .alcor-app-rail nav { flex:1 1 auto; align-items:center; gap:12px; }
 .alcor-app-rail nav .alcor-nav-group { gap:4px; }
 .alcor-app-rail nav button {

@@ -1,10 +1,30 @@
 import mascotImage from './assets/alcor-mascot.svg'
-import React from 'react'
+import React, { useLayoutEffect, useRef } from 'react'
 import { IconCheckOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { localDate, monthDays, eventOnDay } from './presentation.js'
 
 export const showTime = value => new Date(value).toLocaleString('zh-CN')
 export { Field } from '../../dsh-alcor-plugin-information/src/field.jsx'
+export function AppHeader({ title, icon: Icon, back, headingRef, children }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const header = ref.current
+    const desk = header.closest('.alcor-desk')
+    if (!desk) return
+    const update = () => desk.style.setProperty('--alcor-app-header-height', `${header.offsetHeight}px`)
+    const observer = new ResizeObserver(update)
+    observer.observe(header)
+    update()
+    return () => {
+      observer.disconnect()
+      desk.style.removeProperty('--alcor-app-header-height')
+    }
+  }, [])
+  return <header ref={ref} className="alcor-app-header">
+    <div className="alcor-business-title">{back}<Icon size={23} aria-hidden="true" /><h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{title}</h1></div>
+    {children}
+  </header>
+}
 export function Empty({ title, description, icon, mascot = false }) { return <div className="alcor-empty">{mascot ? <img className="alcor-empty-mascot" src={mascotImage} width="124" height="121" alt="" aria-hidden="true" draggable={false} /> : icon && <div className="alcor-empty-icon" aria-hidden="true">{icon}</div>}<h2>{title}</h2>{description && <p>{description}</p>}</div> }
 const weekdayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 export function MonthGrid({ day, selected, records, select, compact = false, categories = {}, open, recordTrigger, recordSelected }) {

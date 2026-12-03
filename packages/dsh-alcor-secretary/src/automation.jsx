@@ -1,6 +1,7 @@
+import { AppHeader } from './business-pages.jsx'
 import { Notice } from './notice.jsx'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Modal, Menu, MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Modal, Menu, MenuItemButton, IconAlarmClockOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { createAutomationPageRemote } from '../../dsh-alcor-organizer/src/page-tools.js'
 
 export const automationTemplates = [
@@ -29,7 +30,7 @@ export function AutomationPage({ scope, api, schedule, renderFactorySlot, availa
     return () => { adapter.dispose(); answer.current?.(false); answer.current = null }
   }, [adapter])
   const settle = accepted => { const resolve = answer.current; answer.current = null; setConfirmation(null); resolve?.(accepted) }
-  if (!available) return <section className="alcor-business"><header className="alcor-app-header"><h1>自动化</h1></header><Notice>请在 DSH 中管理自动化。</Notice><Button variant="outline" onClick={openNative}>打开 DSH 自动化</Button></section>
+  if (!available) return <section className="alcor-business"><AppHeader title="自动化" icon={IconAlarmClockOutlineRegular} /><Notice>请在 DSH 中管理自动化。</Notice><Button variant="outline" onClick={openNative}>打开 DSH 自动化</Button></section>
   return <section style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
     {notice && <Notice tone="warning" role="status">{notice}</Notice>}
     <div style={{ flex: 1, minHeight: 0 }}>{renderFactorySlot(managerFactory, { remote: adapter.remote, managerHeader, ...(scope === 'alcor' || alcorControls ? { scopeLabel: 'Alcor', hideScopeLabel: alcorControls, manualCreation: true, templates: automationTemplates } : {}) })}</div>

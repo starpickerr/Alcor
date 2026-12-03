@@ -168,7 +168,7 @@ export function TasksPage({ commitDelete, records, edit, toggle, mutate, api, re
       {contextMenu}{removeDialog}
     </>
   }
-  return <div className="alcor-tasks-page alcor-page-content">
+  return <><div className="alcor-tasks-page alcor-page-content">
     <aside className="alcor-task-sidebar alcor-organizer-sidebar"><nav aria-label="事务清单">
       <Button variant="ghost" className="alcor-task-all-lists" aria-label="全部清单" aria-pressed={list === 'all'} onClick={() => setList('all')}><IconChecklistOutlineRegular size={16} /><span>全部清单</span><small aria-hidden="true">{focused.length}</small></Button>
       {categorySources(categories).map(source => <section className="alcor-organizer-source" key={source.id} role="group" aria-label={source.name}><h3>{source.name}</h3><ul>{source.items.map(group => <li className="alcor-organizer-source-row" key={group.id}><Button variant="ghost" aria-label={group.display_name ?? group.name} title={`${group.display_name ?? group.name} · ${source.name}`} aria-pressed={list === group.id} onClick={() => setList(group.id)}><span className="alcor-task-list-icon" style={{background:group.color}}><IconChecklistOutlineRegular size={12} /></span><span>{group.display_name ?? group.name}</span><small aria-hidden="true">{focused.filter(item => item.business?.category_id === group.id).length}</small></Button></li>)}</ul></section>)}
@@ -183,8 +183,7 @@ export function TasksPage({ commitDelete, records, edit, toggle, mutate, api, re
         {!loading && !filtered.length && <Empty mascot={!error && !records.length} icon={<IconCheckOutlineRegular size={26} />} title={!records.length ? '还没有事务' : search.trim() || tag !== 'all' ? '没有符合条件的事务' : ({ today: '今天暂无事务', plan: '暂无后续计划', completed: '暂无已完成事务' }[view] || '此清单暂无事务')} />}
       </div>
     </div>
-    {contextMenu}{removeDialog}
-  </div>
+  </div>{contextMenu}{removeDialog}</>
 }
 
 function FieldDate({ value, change }) { return <label className="alcor-field"><span>重复事务开始日期</span><Input type="date" required value={value} onChange={event => { if (event.target.value) change(event.target.value) }} /></label> }
